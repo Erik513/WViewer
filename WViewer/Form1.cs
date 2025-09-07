@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using HtmlAgilityPack;
+using System.Net.Http;
 
 namespace WViewer
 {
@@ -17,7 +19,7 @@ namespace WViewer
             InitializeComponent();
             btnOpenStream.Click += btnOpenStream_Click;
         }
-        private void btnOpenStream_Click(object sender, EventArgs e)
+        private async void btnOpenStream_Click(object sender, EventArgs e)
         {
             string url = txtUrl.Text.Trim();
 
@@ -29,6 +31,17 @@ namespace WViewer
 
             string embedUrl = ConvertToEmbedUrl(txtUrl.Text);
             var viewer = new WViewerForm(embedUrl);
+
+            // HTML Parsing: Wenn kein bekannter Stream, prüfen ob <video> Tag vorhanden
+            if (embedUrl == url) // kein bekannter Embed-Link
+            {
+                string videoUrl = await GetVideoUrlFromPage(url);
+                if (!string.IsNullOrEmpty(videoUrl))
+                {
+                    viewer.SetVideoUrl(videoUrl); // Funktion in WViewerForm, die PlayVideoInWebView aufruft
+                }
+            }
+
             viewer.Show();
             txtUrl.Text = null;
         }
@@ -91,6 +104,31 @@ namespace WViewer
 
             // 🔹 Fallback: Original-URL laden
             return url;
+        }
+        private async Task<string> GetVideoUrlFromPage(string url)
+        {
+            try
+            {
+                HttpClient client = new HttpClient();
+                var html = await client.GetStringAsync(url);
+
+                var doc = new HtmlAgilityPack.HtmlDocument();
+                doc.LoadHtml(html);
+
+                var videoNode = doc.DocumentNode.SelectSingleNode("//video[@src]");
+                if (videoNode != null)
+                    return videoNode.GetAttributeValue("src", "");
+
+                var sourceNode = doc.DocumentNode.SelectSingleNode("//video/source[@src]");
+                if (sourceNode != null)
+                    return sourceNode.GetAttributeValue("src", "");
+
+                return null;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }
