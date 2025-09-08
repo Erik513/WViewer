@@ -1,4 +1,5 @@
-﻿using System;
+﻿using FolderSync;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -10,13 +11,18 @@ using System.Windows.Forms;
 
 namespace WViewer
 {
-    public partial class LayoutForm : Form
+    public partial class LayoutForm : BorderlessResizableForm
     {
+        private DraggableControl draggableControl;
         public LayoutForm(int rows, int cols, List<string> urls)
         {
             InitializeComponent();
+            this.CenterToScreen();
+            btnClose.Click += (e, s) => this.Close();
+            draggableControl = new DraggableControl(lblTitle);
             this.TopMost = true;
             this.Size = new Size(800, 600);
+            this.MinimumSize = new Size(200, 150);
             this.Text = "Multi-Stream Layout";
             this.BackColor = Color.Black;
 
@@ -25,7 +31,7 @@ namespace WViewer
                 Dock = DockStyle.Fill,
                 RowCount = rows,
                 ColumnCount = cols,
-                Margin = new Padding(5)
+                Margin = new Padding(2)
             };
 
             // Row- und Column Styles
@@ -35,40 +41,39 @@ namespace WViewer
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
 
             int urlIndex = 0;
-        for (int r = 0; r < rows; r++)
-        {
-            for (int c = 0; c < cols; c++)
+            for (int r = 0; r < rows; r++)
             {
-                var cellPanel = new Panel
+                for (int c = 0; c < cols; c++)
                 {
-                    Dock = DockStyle.Fill,
-                    BorderStyle = BorderStyle.None,
-                    Margin = new Padding(2),
-                    BackColor = Color.Black
-                };
-
-                // Prüfen, ob noch eine URL vorhanden ist und nicht leer
-                if (urlIndex < urls.Count && !string.IsNullOrWhiteSpace(urls[urlIndex]))
-                {
-                    try
+                    var cellPanel = new Panel
                     {
-                        var streamCtrl = new StreamControl(urls[urlIndex]);
-                        streamCtrl.Dock = DockStyle.Fill;
-                        cellPanel.Controls.Add(streamCtrl);
-                    }
-                    catch
+                        Dock = DockStyle.Fill,
+                        Margin = new Padding(2),
+                        BackColor = Color.Black
+                    };
+
+                    // Prüfen, ob noch eine URL vorhanden ist und nicht leer
+                    if (urlIndex < urls.Count && !string.IsNullOrWhiteSpace(urls[urlIndex]))
                     {
-                        // Fehlerhafte URL -> Zelle bleibt leer
+                        try
+                        {
+                            var streamCtrl = new StreamControl(urls[urlIndex]);
+                            streamCtrl.Dock = DockStyle.Fill;
+                            cellPanel.Controls.Add(streamCtrl);
+                        }
+                        catch
+                        {
+                            // Fehlerhafte URL -> Zelle bleibt leer
+                        }
+
+                        urlIndex++;
                     }
 
-                    urlIndex++;
+                    table.Controls.Add(cellPanel, c, r);
                 }
-
-                table.Controls.Add(cellPanel, c, r);
             }
-        }
-
-        this.Controls.Add(table);
+            this.Controls.Add(table);
+            table.BringToFront();
         }
     }
 }

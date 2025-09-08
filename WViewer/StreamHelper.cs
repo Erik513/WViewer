@@ -77,8 +77,30 @@ namespace WViewer
                     }
                 }
 
-                // Unbekannt → Rückgabe original URL prüfen?
-                return null; // explizit null zurückgeben
+                // TikTok-Feed laden
+                else if (url.Contains("tiktok.com/"))
+                {
+                    // Wenn ein Benutzerprofil angegeben ist
+                    if (url.Contains("/@"))
+                        return url; // z.B. https://www.tiktok.com/@username
+                    else
+                        return "https://www.tiktok.com/trending"; // Standard-Feed
+                }
+
+                // Instagram Reel
+                else if (url.Contains("instagram.com/reel/"))
+                {
+                    return url.Replace("www.instagram.com", "www.instagram.com/embed");
+                }
+                // Andere URLs prüfen
+                if (Uri.TryCreate(url, UriKind.Absolute, out Uri result) &&
+                    (result.Scheme == Uri.UriSchemeHttp || result.Scheme == Uri.UriSchemeHttps))
+                {
+                    return url; // gültige andere URL
+                }
+
+                // Ungültiger "Link" -> null
+                return null;
             }
             catch
             {
