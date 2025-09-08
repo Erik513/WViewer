@@ -69,6 +69,8 @@ namespace WViewer
                 case "2x3": rows = 2; cols = 3; break;
                 case "3x2": rows = 3; cols = 2; break;
                 case "3x3": rows = 3; cols = 3; break;
+                case "1x3": rows = 1; cols = 3; break;
+                case "3x1": rows = 3; cols = 1; break;
                 case "4x1": rows = 4; cols = 1; break;
                 case "1x4": rows = 1; cols = 4; break;
                 case "4x2": rows = 4; cols = 2; break;

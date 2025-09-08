@@ -82,7 +82,7 @@
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Size = new System.Drawing.Size(799, 38);
             this.lblTitle.TabIndex = 6;
-            this.lblTitle.Text = "WViewer";
+            this.lblTitle.Text = "WViewer Settings";
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // btnClose
