@@ -26,7 +26,25 @@ namespace WViewer
         private async void Initialize(string url)
         {
             await webView.EnsureCoreWebView2Async(null);
+
             string embedUrl = StreamHelper.ConvertToEmbedUrl(url);
+
+            if (string.IsNullOrEmpty(embedUrl))
+            {
+                // Kein gültiger Stream → Platzhalter anzeigen
+                Label lbl = new Label
+                {
+                    Text = "Ungültiger oder nicht unterstützter Link",
+                    ForeColor = System.Drawing.Color.White,
+                    Dock = DockStyle.Fill,
+                    TextAlign = System.Drawing.ContentAlignment.MiddleCenter
+                };
+
+                this.Controls.Clear();
+                this.Controls.Add(lbl);
+                return;
+            }
+
             webView.Source = new Uri(embedUrl);
         }
     }

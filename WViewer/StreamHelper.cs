@@ -10,33 +10,80 @@ namespace WViewer
     {
         public static string ConvertToEmbedUrl(string url)
         {
-            if (url.Contains("youtube.com/watch"))
-            {
-                var videoId = url.Split(new[] { "v=" }, StringSplitOptions.None)[1].Split('&')[0];
-                return $"https://www.youtube.com/embed/{videoId}?autoplay=1&controls=1";
-            }
-            else if (url.Contains("youtube.com/shorts/"))
-            {
-                var videoId = url.Split(new[] { "shorts/" }, StringSplitOptions.None)[1].Split('?')[0].Split('/')[0];
-                return $"https://www.youtube.com/embed/{videoId}?autoplay=1&controls=1";
-            }
-            else if (url.Contains("youtu.be/"))
-            {
-                var videoId = url.Split(new[] { "youtu.be/" }, StringSplitOptions.None)[1].Split('?')[0].Split('/')[0];
-                return $"https://www.youtube.com/embed/{videoId}?autoplay=1&controls=1";
-            }
-            else if (url.Contains("twitch.tv/"))
-            {
-                var part = url.Split(new[] { "twitch.tv/" }, StringSplitOptions.None)[1].Split('?')[0].Split('/')[0].Trim();
-                return $"https://player.twitch.tv/?channel={part}&parent=localhost&autoplay=true&controls=true";
-            }
-            else if (url.Contains("kick.com/"))
-            {
-                var part = url.Split(new[] { "kick.com/" }, StringSplitOptions.None)[1].Split('?')[0].Split('/')[0].Trim();
-                return $"https://player.kick.com/{part}?autoplay=false&controls=true";
-            }
+            if (string.IsNullOrWhiteSpace(url))
+                return null;
 
-            return url;
+            try
+            {
+                url = url.Trim();
+
+                // YouTube Watch
+                if (url.Contains("youtube.com/watch"))
+                {
+                    var parts = url.Split(new[] { "v=" }, StringSplitOptions.None);
+                    if (parts.Length > 1)
+                    {
+                        var videoId = parts[1].Split('&')[0];
+                        if (!string.IsNullOrEmpty(videoId))
+                            return $"https://www.youtube.com/embed/{videoId}?autoplay=1&controls=1";
+                    }
+                }
+
+                // YouTube Shorts
+                else if (url.Contains("youtube.com/shorts/"))
+                {
+                    var parts = url.Split(new[] { "shorts/" }, StringSplitOptions.None);
+                    if (parts.Length > 1)
+                    {
+                        var videoId = parts[1].Split('?')[0].Split('/')[0];
+                        if (!string.IsNullOrEmpty(videoId))
+                            return $"https://www.youtube.com/embed/{videoId}?autoplay=1&controls=1";
+                    }
+                }
+
+                // YouTube Shortlinks
+                else if (url.Contains("youtu.be/"))
+                {
+                    var parts = url.Split(new[] { "youtu.be/" }, StringSplitOptions.None);
+                    if (parts.Length > 1)
+                    {
+                        var videoId = parts[1].Split('?')[0].Split('/')[0];
+                        if (!string.IsNullOrEmpty(videoId))
+                            return $"https://www.youtube.com/embed/{videoId}?autoplay=1&controls=1";
+                    }
+                }
+
+                // Twitch
+                else if (url.Contains("twitch.tv/"))
+                {
+                    var parts = url.Split(new[] { "twitch.tv/" }, StringSplitOptions.None);
+                    if (parts.Length > 1)
+                    {
+                        var channel = parts[1].Split('?', '/', '&')[0].Trim();
+                        if (!string.IsNullOrEmpty(channel))
+                            return $"https://player.twitch.tv/?channel={channel}&parent=localhost&autoplay=true&controls=true";
+                    }
+                }
+
+                // Kick
+                else if (url.Contains("kick.com/"))
+                {
+                    var parts = url.Split(new[] { "kick.com/" }, StringSplitOptions.None);
+                    if (parts.Length > 1)
+                    {
+                        var channel = parts[1].Split('?', '/', '&')[0].Trim();
+                        if (!string.IsNullOrEmpty(channel))
+                            return $"https://player.kick.com/{channel}?autoplay=false&controls=true";
+                    }
+                }
+
+                // Unbekannt → Rückgabe original URL prüfen?
+                return null; // explizit null zurückgeben
+            }
+            catch
+            {
+                return null; // Fehler abfangen, statt Exception weiterzuwerfen
+            }
         }
     }
 }
