@@ -40,20 +40,23 @@
             // btnOpenStream
             // 
             this.btnOpenStream.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnOpenStream.Location = new System.Drawing.Point(647, 10);
+            this.btnOpenStream.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.btnOpenStream.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnOpenStream.ForeColor = System.Drawing.Color.White;
+            this.btnOpenStream.Location = new System.Drawing.Point(659, 5);
             this.btnOpenStream.Name = "btnOpenStream";
-            this.btnOpenStream.Size = new System.Drawing.Size(101, 21);
+            this.btnOpenStream.Size = new System.Drawing.Size(101, 28);
             this.btnOpenStream.TabIndex = 2;
             this.btnOpenStream.Text = "Open Stream";
-            this.btnOpenStream.UseVisualStyleBackColor = true;
+            this.btnOpenStream.UseVisualStyleBackColor = false;
             // 
             // cmbLayout
             // 
             this.cmbLayout.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.cmbLayout.FormattingEnabled = true;
-            this.cmbLayout.Location = new System.Drawing.Point(560, 10);
+            this.cmbLayout.Location = new System.Drawing.Point(590, 5);
             this.cmbLayout.Name = "cmbLayout";
-            this.cmbLayout.Size = new System.Drawing.Size(81, 21);
+            this.cmbLayout.Size = new System.Drawing.Size(63, 21);
             this.cmbLayout.TabIndex = 4;
             // 
             // pnlLinks
@@ -61,6 +64,7 @@
             this.pnlLinks.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlLinks.BackColor = System.Drawing.SystemColors.ControlDarkDark;
             this.pnlLinks.ColumnCount = 2;
             this.pnlLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.pnlLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
@@ -74,9 +78,10 @@
             // 
             // lblTitle
             // 
-            this.lblTitle.BackColor = System.Drawing.Color.DarkBlue;
+            this.lblTitle.BackColor = System.Drawing.Color.Black;
+            this.lblTitle.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Top;
-            this.lblTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblTitle.ForeColor = System.Drawing.Color.White;
             this.lblTitle.Location = new System.Drawing.Point(0, 0);
             this.lblTitle.Name = "lblTitle";
@@ -88,39 +93,46 @@
             // btnClose
             // 
             this.btnClose.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnClose.BackColor = System.Drawing.Color.Red;
+            this.btnClose.BackColor = System.Drawing.Color.DarkRed;
             this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClose.Location = new System.Drawing.Point(754, 0);
+            this.btnClose.Location = new System.Drawing.Point(766, 5);
             this.btnClose.Name = "btnClose";
-            this.btnClose.Size = new System.Drawing.Size(46, 38);
+            this.btnClose.Size = new System.Drawing.Size(28, 28);
             this.btnClose.TabIndex = 7;
-            this.btnClose.Text = "X";
+            this.btnClose.Text = "❌";
             this.btnClose.UseVisualStyleBackColor = false;
             // 
             // btnRight
             // 
             this.btnRight.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnRight.Location = new System.Drawing.Point(518, 10);
+            this.btnRight.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.btnRight.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRight.ForeColor = System.Drawing.Color.White;
+            this.btnRight.Location = new System.Drawing.Point(548, 5);
             this.btnRight.Name = "btnRight";
             this.btnRight.Size = new System.Drawing.Size(36, 23);
             this.btnRight.TabIndex = 9;
             this.btnRight.Text = "->";
-            this.btnRight.UseVisualStyleBackColor = true;
+            this.btnRight.UseVisualStyleBackColor = false;
             // 
             // btnLeft
             // 
             this.btnLeft.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnLeft.Location = new System.Drawing.Point(476, 10);
+            this.btnLeft.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.btnLeft.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLeft.ForeColor = System.Drawing.Color.White;
+            this.btnLeft.Location = new System.Drawing.Point(506, 5);
             this.btnLeft.Name = "btnLeft";
             this.btnLeft.Size = new System.Drawing.Size(36, 23);
             this.btnLeft.TabIndex = 10;
             this.btnLeft.Text = "<-";
-            this.btnLeft.UseVisualStyleBackColor = true;
+            this.btnLeft.UseVisualStyleBackColor = false;
             // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
             this.ClientSize = new System.Drawing.Size(800, 450);
             this.Controls.Add(this.btnLeft);
             this.Controls.Add(this.btnRight);

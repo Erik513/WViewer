@@ -20,7 +20,7 @@ namespace WViewer
             this.CenterToScreen();
             btnClose.Click += (e, s) => this.Close();
             draggableControl = new DraggableControl(lblTitle);
-            this.TopMost = true;
+            this.TopMost = false;
             this.Size = new Size(800, 600);
             this.MinimumSize = new Size(320, 180);
             this.Text = "Multi-Stream Layout";
