@@ -40,9 +40,9 @@
             // btnOpenStream
             // 
             this.btnOpenStream.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnOpenStream.Location = new System.Drawing.Point(626, 0);
+            this.btnOpenStream.Location = new System.Drawing.Point(647, 10);
             this.btnOpenStream.Name = "btnOpenStream";
-            this.btnOpenStream.Size = new System.Drawing.Size(122, 38);
+            this.btnOpenStream.Size = new System.Drawing.Size(101, 21);
             this.btnOpenStream.TabIndex = 2;
             this.btnOpenStream.Text = "Open Stream";
             this.btnOpenStream.UseVisualStyleBackColor = true;
@@ -51,7 +51,7 @@
             // 
             this.cmbLayout.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.cmbLayout.FormattingEnabled = true;
-            this.cmbLayout.Location = new System.Drawing.Point(539, 10);
+            this.cmbLayout.Location = new System.Drawing.Point(560, 10);
             this.cmbLayout.Name = "cmbLayout";
             this.cmbLayout.Size = new System.Drawing.Size(81, 21);
             this.cmbLayout.TabIndex = 4;
@@ -80,7 +80,7 @@
             this.lblTitle.ForeColor = System.Drawing.Color.White;
             this.lblTitle.Location = new System.Drawing.Point(0, 0);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(800, 38);
+            this.lblTitle.Size = new System.Drawing.Size(799, 38);
             this.lblTitle.TabIndex = 6;
             this.lblTitle.Text = "WViewer";
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -100,7 +100,7 @@
             // btnRight
             // 
             this.btnRight.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnRight.Location = new System.Drawing.Point(497, 8);
+            this.btnRight.Location = new System.Drawing.Point(518, 10);
             this.btnRight.Name = "btnRight";
             this.btnRight.Size = new System.Drawing.Size(36, 23);
             this.btnRight.TabIndex = 9;
@@ -110,7 +110,7 @@
             // btnLeft
             // 
             this.btnLeft.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnLeft.Location = new System.Drawing.Point(455, 8);
+            this.btnLeft.Location = new System.Drawing.Point(476, 10);
             this.btnLeft.Name = "btnLeft";
             this.btnLeft.Size = new System.Drawing.Size(36, 23);
             this.btnLeft.TabIndex = 10;
@@ -129,7 +129,6 @@
             this.Controls.Add(this.cmbLayout);
             this.Controls.Add(this.lblTitle);
             this.Controls.Add(this.pnlLinks);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
             this.Name = "MainForm";
             this.Text = "WViewer";
             this.ResumeLayout(false);
