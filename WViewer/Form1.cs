@@ -17,117 +17,69 @@ namespace WViewer
         public MainForm()
         {
             InitializeComponent();
+            cmbLayout.Items.AddRange(new string[] { "1", "1x2", "2x2" });
+            cmbLayout.SelectedIndex = 0;
+            cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
             btnOpenStream.Click += btnOpenStream_Click;
+            GenerateLinkCells(1, 1);
         }
-        private async void btnOpenStream_Click(object sender, EventArgs e)
+        private void btnOpenStream_Click(object sender, EventArgs e)
         {
-            string url = txtUrl.Text.Trim();
+            int rows = pnlLinks.RowCount;
+            int cols = pnlLinks.ColumnCount;
 
-            if (string.IsNullOrEmpty(url))
+            List<string> urls = new List<string>();
+            foreach (Control ctrl in pnlLinks.Controls)
             {
-                MessageBox.Show("Bitte eine gültige URL eingeben.");
+                if (ctrl is TextBox txt && !string.IsNullOrWhiteSpace(txt.Text))
+                    urls.Add(txt.Text.Trim());
+            }
+
+            if (urls.Count == 0)
+            {
+                MessageBox.Show("Bitte mindestens einen Link eintragen.");
                 return;
             }
 
-            string embedUrl = ConvertToEmbedUrl(txtUrl.Text);
-            var viewer = new WViewerForm(embedUrl);
-
-            // HTML Parsing: Wenn kein bekannter Stream, prüfen ob <video> Tag vorhanden
-            if (embedUrl == url) // kein bekannter Embed-Link
+            var layoutForm = new LayoutForm(rows, cols, urls);
+            layoutForm.Show();
+        }
+        private void CmbLayout_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            int rows = 1, cols = 1;
+            switch (cmbLayout.SelectedItem.ToString())
             {
-                string videoUrl = await GetVideoUrlFromPage(url);
-                if (!string.IsNullOrEmpty(videoUrl))
+                case "1x1": rows = 1; cols = 1; break;
+                case "1x2": rows = 1; cols = 2; break;
+                case "2x2": rows = 2; cols = 2; break;
+            }
+            GenerateLinkCells(rows, cols);
+        }
+        private void GenerateLinkCells(int rows, int cols)
+        {
+            pnlLinks.Controls.Clear();
+            pnlLinks.RowStyles.Clear();
+            pnlLinks.ColumnStyles.Clear();
+            pnlLinks.RowCount = rows;
+            pnlLinks.ColumnCount = cols;
+
+            for (int r = 0; r < rows; r++)
+                pnlLinks.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+            for (int c = 0; c < cols; c++)
+                pnlLinks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
                 {
-                    viewer.SetVideoUrl(videoUrl); // Funktion in WViewerForm, die PlayVideoInWebView aufruft
+                    var txt = new TextBox
+                    {
+                        Dock = DockStyle.Fill,
+                        Multiline = true,
+                        Font = new Font("Segoe UI", 10)
+                    };
+                    pnlLinks.Controls.Add(txt, c, r);
                 }
-            }
-
-            viewer.Show();
-            txtUrl.Text = null;
-        }
-        private string ConvertToEmbedUrl(string url)
-        {
-            // 🔹 YouTube "watch" Links
-            if (url.Contains("youtube.com/watch"))
-            {
-                // Beispiel: https://www.youtube.com/watch?v=dQw4w9WgXcQ&ab_channel=RickAstley
-                var videoId = url.Split(new[] { "v=" }, StringSplitOptions.None)[1]
-                                 .Split('&')[0];
-                return $"https://www.youtube.com/embed/{videoId}?autoplay=1&fs=1";
-            }
-
-            // 🔹 YouTube Shorts
-            else if (url.Contains("youtube.com/shorts/"))
-            {
-                // Beispiel: https://www.youtube.com/shorts/abc123xyz
-                var videoId = url.Split(new[] { "shorts/" }, StringSplitOptions.None)[1]
-                                 .Split('?')[0]
-                                 .Split('/')[0];
-                return $"https://www.youtube.com/embed/{videoId}?autoplay=1&fs=1";
-            }
-
-            // 🔹 YouTube Kurzlinks (youtu.be)
-            else if (url.Contains("youtu.be/"))
-            {
-                // Beispiel: https://youtu.be/dQw4w9WgXcQ?t=43
-                var videoId = url.Split(new[] { "youtu.be/" }, StringSplitOptions.None)[1]
-                                 .Split('?')[0]
-                                 .Split('/')[0];
-                return $"https://www.youtube.com/embed/{videoId}?autoplay=1&fs=1";
-            }
-            // 🔹 Twitch
-            else if (url.Contains("twitch.tv/"))
-            {
-                // Beispiel: https://www.twitch.tv/summit1g oder https://www.twitch.tv/summit1g?param=123
-                var part = url.Split(new[] { "twitch.tv/" }, StringSplitOptions.None)[1];
-
-                // Parameter & Slashes entfernen
-                if (part.Contains("?")) part = part.Split('?')[0];
-                if (part.Contains("&")) part = part.Split('&')[0];
-                if (part.Contains("/")) part = part.Split('/')[0];
-
-                var channel = part.Trim();
-                return $"https://player.twitch.tv/?channel={channel}&parent=localhost&autoplay=true";
-            }
-
-            // 🔹 Kick
-            else if (url.Contains("kick.com/"))
-            {
-                var part = url.Split(new[] { "kick.com/" }, StringSplitOptions.None)[1];
-                if (part.Contains("?")) part = part.Split('?')[0];
-                if (part.Contains("&")) part = part.Split('&')[0];
-                if (part.Contains("/")) part = part.Split('/')[0];
-
-                var channel = part.Trim();
-                return $"https://player.kick.com/{channel}";
-            }
-
-            // 🔹 Fallback: Original-URL laden
-            return url;
-        }
-        private async Task<string> GetVideoUrlFromPage(string url)
-        {
-            try
-            {
-                HttpClient client = new HttpClient();
-                var html = await client.GetStringAsync(url);
-
-                var doc = new HtmlAgilityPack.HtmlDocument();
-                doc.LoadHtml(html);
-
-                var videoNode = doc.DocumentNode.SelectSingleNode("//video[@src]");
-                if (videoNode != null)
-                    return videoNode.GetAttributeValue("src", "");
-
-                var sourceNode = doc.DocumentNode.SelectSingleNode("//video/source[@src]");
-                if (sourceNode != null)
-                    return sourceNode.GetAttributeValue("src", "");
-
-                return null;
-            }
-            catch
-            {
-                return null;
             }
         }
     }

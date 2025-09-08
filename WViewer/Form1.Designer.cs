@@ -29,18 +29,11 @@
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            this.txtUrl = new System.Windows.Forms.TextBox();
             this.contextMenuStrip1 = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.btnOpenStream = new System.Windows.Forms.Button();
+            this.cmbLayout = new System.Windows.Forms.ComboBox();
+            this.pnlLinks = new System.Windows.Forms.TableLayoutPanel();
             this.SuspendLayout();
-            // 
-            // txtUrl
-            // 
-            this.txtUrl.Location = new System.Drawing.Point(175, 12);
-            this.txtUrl.Multiline = true;
-            this.txtUrl.Name = "txtUrl";
-            this.txtUrl.Size = new System.Drawing.Size(613, 45);
-            this.txtUrl.TabIndex = 0;
             // 
             // contextMenuStrip1
             // 
@@ -49,32 +42,53 @@
             // 
             // btnOpenStream
             // 
-            this.btnOpenStream.Location = new System.Drawing.Point(12, 12);
+            this.btnOpenStream.Location = new System.Drawing.Point(631, 12);
             this.btnOpenStream.Name = "btnOpenStream";
             this.btnOpenStream.Size = new System.Drawing.Size(157, 45);
             this.btnOpenStream.TabIndex = 2;
             this.btnOpenStream.Text = "Open Stream";
             this.btnOpenStream.UseVisualStyleBackColor = true;
             // 
-            // Form1
+            // cmbLayout
+            // 
+            this.cmbLayout.FormattingEnabled = true;
+            this.cmbLayout.Location = new System.Drawing.Point(12, 12);
+            this.cmbLayout.Name = "cmbLayout";
+            this.cmbLayout.Size = new System.Drawing.Size(191, 21);
+            this.cmbLayout.TabIndex = 4;
+            // 
+            // pnlLinks
+            // 
+            this.pnlLinks.ColumnCount = 2;
+            this.pnlLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.pnlLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.pnlLinks.Location = new System.Drawing.Point(12, 92);
+            this.pnlLinks.Name = "pnlLinks";
+            this.pnlLinks.RowCount = 2;
+            this.pnlLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.pnlLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.pnlLinks.Size = new System.Drawing.Size(776, 346);
+            this.pnlLinks.TabIndex = 5;
+            // 
+            // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 450);
+            this.Controls.Add(this.pnlLinks);
+            this.Controls.Add(this.cmbLayout);
             this.Controls.Add(this.btnOpenStream);
-            this.Controls.Add(this.txtUrl);
-            this.Name = "Form1";
+            this.Name = "MainForm";
             this.Text = "Form1";
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 
         #endregion
-
-        private System.Windows.Forms.TextBox txtUrl;
         private System.Windows.Forms.ContextMenuStrip contextMenuStrip1;
         private System.Windows.Forms.Button btnOpenStream;
+        private System.Windows.Forms.ComboBox cmbLayout;
+        private System.Windows.Forms.TableLayoutPanel pnlLinks;
     }
 }
 

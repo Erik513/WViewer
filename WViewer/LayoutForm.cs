@@ -1,0 +1,74 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace WViewer
+{
+    public partial class LayoutForm : Form
+    {
+        public LayoutForm(int rows, int cols, List<string> urls)
+        {
+            InitializeComponent();
+            this.TopMost = true;
+            this.Size = new Size(800, 600);
+            this.Text = "Multi-Stream Layout";
+            this.BackColor = Color.Black;
+
+            var table = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                RowCount = rows,
+                ColumnCount = cols,
+                Margin = new Padding(5)
+            };
+
+            // Row- und Column Styles
+            for (int r = 0; r < rows; r++)
+                table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+            for (int c = 0; c < cols; c++)
+                table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
+
+            int urlIndex = 0;
+        for (int r = 0; r < rows; r++)
+        {
+            for (int c = 0; c < cols; c++)
+            {
+                var cellPanel = new Panel
+                {
+                    Dock = DockStyle.Fill,
+                    BorderStyle = BorderStyle.None,
+                    Margin = new Padding(2),
+                    BackColor = Color.Black
+                };
+
+                // Prüfen, ob noch eine URL vorhanden ist und nicht leer
+                if (urlIndex < urls.Count && !string.IsNullOrWhiteSpace(urls[urlIndex]))
+                {
+                    try
+                    {
+                        var streamCtrl = new StreamControl(urls[urlIndex]);
+                        streamCtrl.Dock = DockStyle.Fill;
+                        cellPanel.Controls.Add(streamCtrl);
+                    }
+                    catch
+                    {
+                        // Fehlerhafte URL -> Zelle bleibt leer
+                    }
+
+                    urlIndex++;
+                }
+
+                table.Controls.Add(cellPanel, c, r);
+            }
+        }
+
+        this.Controls.Add(table);
+        }
+    }
+}
