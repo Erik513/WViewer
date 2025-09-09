@@ -18,6 +18,8 @@ namespace WViewer
         {
             InitializeComponent();
             this.CenterToScreen();
+            btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
+            btnMaximize.Click += (e, s) => this.WindowState = FormWindowState.Maximized; 
             btnClose.Click += (e, s) => this.Close();
             draggableControl = new DraggableControl(lblTitle);
             this.TopMost = false;

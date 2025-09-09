@@ -32,8 +32,6 @@ namespace WViewer
             btnOpenStream.Click += btnOpenStream_Click;
             btnClose.Click += (s, e) => this.Close();
             draggableControl = new DraggableControl(lblTitle);
-            btnRight.Click += btnRotateClockwise_Click;
-            btnLeft.Click += btnRotateCounterClockwise_Click;
             GenerateLinkCells(1, 1);
         }
         private void btnOpenStream_Click(object sender, EventArgs e)
@@ -127,56 +125,6 @@ namespace WViewer
                     }
 
                     pnlLinks.Controls.Add(txt, c, r);
-                }
-            }
-        }
-        private void btnRotateClockwise_Click(object sender, EventArgs e)
-        {
-            RotateLinksLinear(true); // im Uhrzeigersinn
-        }
-
-        private void btnRotateCounterClockwise_Click(object sender, EventArgs e)
-        {
-            RotateLinksLinear(false); // gegen den Uhrzeigersinn
-        }
-
-        private void RotateLinksLinear(bool clockwise)
-        {
-            int count = pnlLinks.Controls.Count;
-            if (count == 0) return;
-
-            // Werte sammeln
-            List<string> values = new List<string>();
-            foreach (Control ctrl in pnlLinks.Controls)
-            {
-                if (ctrl is TextBox txt)
-                    values.Add(txt.Text);
-            }
-
-            // Rotation
-            if (clockwise)
-            {
-                // letztes nach vorne
-                var last = values[count - 1];
-                values.RemoveAt(count - 1);
-                values.Insert(0, last);
-            }
-            else
-            {
-                // erstes nach hinten
-                var first = values[0];
-                values.RemoveAt(0);
-                values.Add(first);
-            }
-
-            // wieder zuweisen
-            int i = 0;
-            foreach (Control ctrl in pnlLinks.Controls)
-            {
-                if (ctrl is TextBox txt)
-                {
-                    txt.Text = values[i];
-                    i++;
                 }
             }
         }
