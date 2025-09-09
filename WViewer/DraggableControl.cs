@@ -37,7 +37,6 @@ namespace FolderSync
                     : FormWindowState.Normal;
             }
         }
-
         private void TargetControl_MouseMove(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)

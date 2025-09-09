@@ -28,9 +28,12 @@ namespace WViewer
                 "2x4", "4x3", "3x4", "4x4"
             });
             cmbLayout.SelectedIndex = 0;
-            cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
+            
             btnOpenStream.Click += btnOpenStream_Click;
+            btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
+            btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (s, e) => this.Close();
+            cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
             draggableControl = new DraggableControl(lblTitle);
             GenerateLinkCells(1, 1);
         }
@@ -38,20 +41,17 @@ namespace WViewer
         {
             int rows = pnlLinks.RowCount;
             int cols = pnlLinks.ColumnCount;
-
             List<string> urls = new List<string>();
             foreach (Control ctrl in pnlLinks.Controls)
             {
                 if (ctrl is TextBox txt && !string.IsNullOrWhiteSpace(txt.Text))
                     urls.Add(txt.Text.Trim());
             }
-
             if (urls.Count == 0)
             {
                 MessageBox.Show("Bitte mindestens einen Link eintragen.");
                 return;
             }
-
             var layoutForm = new LayoutForm(rows, cols, urls);
             layoutForm.Show();
         }

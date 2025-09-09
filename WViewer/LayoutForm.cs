@@ -14,20 +14,23 @@ namespace WViewer
     public partial class LayoutForm : BorderlessResizableForm
     {
         private DraggableControl draggableControl;
-        public LayoutForm(int rows, int cols, List<string> urls)
+        public LayoutForm()
         {
             InitializeComponent();
             this.CenterToScreen();
-            btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
-            btnMaximize.Click += (e, s) => this.WindowState = FormWindowState.Maximized; 
-            btnClose.Click += (e, s) => this.Close();
             draggableControl = new DraggableControl(lblTitle);
+
+            btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
+            btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+            btnClose.Click += (e, s) => this.Close();
+
             this.TopMost = false;
             this.Size = new Size(800, 600);
             this.MinimumSize = new Size(320, 180);
-            this.Text = "Multi-Stream Layout";
             this.BackColor = Color.Black;
-
+        }
+        public LayoutForm(int rows, int cols, List<string> urls) : this()
+        {
             var table = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -35,8 +38,6 @@ namespace WViewer
                 ColumnCount = cols,
                 Margin = new Padding(2)
             };
-
-            // Row- und Column Styles
             for (int r = 0; r < rows; r++)
                 table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
             for (int c = 0; c < cols; c++)

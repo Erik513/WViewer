@@ -14,37 +14,35 @@ namespace WViewer
     public partial class StreamControl : UserControl
     {
         private WebView2 webView;
-
-        public StreamControl(string url)
+        public StreamControl()
         {
             this.Dock = DockStyle.Fill;
             webView = new WebView2 { Dock = DockStyle.Fill };
             this.Controls.Add(webView);
+        }
+        public StreamControl(string url) : this()
+        {
             Initialize(url);
         }
-
         private async void Initialize(string url)
         {
             await webView.EnsureCoreWebView2Async(null);
-
             string embedUrl = StreamHelper.ConvertToEmbedUrl(url);
-
             if (string.IsNullOrEmpty(embedUrl))
             {
                 // Kein gültiger Stream → Platzhalter anzeigen
                 Label lbl = new Label
                 {
-                    Text = "Ungültiger oder nicht unterstützter Link",
-                    ForeColor = System.Drawing.Color.White,
+                    Text = "Invalid Link",
+                    ForeColor = Color.White,
                     Dock = DockStyle.Fill,
-                    TextAlign = System.Drawing.ContentAlignment.MiddleCenter
+                    TextAlign = ContentAlignment.MiddleCenter
                 };
 
                 this.Controls.Clear();
                 this.Controls.Add(lbl);
                 return;
             }
-
             webView.Source = new Uri(embedUrl);
         }
     }

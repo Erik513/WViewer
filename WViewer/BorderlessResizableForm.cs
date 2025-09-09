@@ -20,7 +20,7 @@ namespace WViewer
         private const int HTBOTTOM = 15;
         private const int HTBOTTOMLEFT = 16;
         private const int HTBOTTOMRIGHT = 17;
-        private const int RESIZE_BORDER = 6; // Größe des "resizable" Bereichs
+        private const int RESIZE_BORDER = 6; // Size of "resizable" Area
 
         protected override void WndProc(ref Message m)
         {
@@ -53,7 +53,7 @@ namespace WViewer
         public BorderlessResizableForm()
         {
             InitializeComponent();
-            this.FormBorderStyle = FormBorderStyle.None; // keine Standardleiste
+            this.FormBorderStyle = FormBorderStyle.None; // No Standard-bar
             this.DoubleBuffered = true;
             this.Padding = new Padding(0,0,1,1);
         }
