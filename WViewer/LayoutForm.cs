@@ -23,8 +23,16 @@ namespace WViewer
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (e, s) => this.Close();
-
+            cbTopMost.CheckedChanged += (s, e) => this.TopMost = cbTopMost.Checked;
             this.TopMost = false;
+            cbTopMost.Checked = false;
+
+            ToolTip toolTip = new ToolTip();
+            toolTip.SetToolTip(cbTopMost, "Keep window always on top");
+            toolTip.AutoPopDelay = 5000;
+            toolTip.InitialDelay = 500;
+            toolTip.ReshowDelay = 100;
+            toolTip.ShowAlways = true;
             this.Size = new Size(800, 600);
             this.MinimumSize = new Size(320, 180);
             this.BackColor = Color.Black;

@@ -49,7 +49,7 @@ namespace WViewer
             }
             if (urls.Count == 0)
             {
-                MessageBox.Show("Bitte mindestens einen Link eintragen.");
+                MessageBox.Show("Please Add at least one link.");
                 return;
             }
             var layoutForm = new LayoutForm(rows, cols, urls);

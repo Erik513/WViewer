@@ -55,7 +55,7 @@ namespace WViewer
             InitializeComponent();
             this.FormBorderStyle = FormBorderStyle.None; // No Standard-bar
             this.DoubleBuffered = true;
-            this.Padding = new Padding(0,0,1,1);
+            this.Padding = new Padding(1,1,1,1);
         }
     }
 
