@@ -14,6 +14,7 @@ namespace WViewer
     public partial class StreamControl : UserControl
     {
         private WebView2 webView;
+        public event EventHandler MouseMoved;
         public StreamControl()
         {
             this.Dock = DockStyle.Fill;

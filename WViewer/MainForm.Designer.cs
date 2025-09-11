@@ -34,10 +34,9 @@
             this.btnClose = new System.Windows.Forms.Button();
             this.btnAddStream = new System.Windows.Forms.Button();
             this.tabPage1 = new System.Windows.Forms.TabPage();
+            this.textBox1 = new System.Windows.Forms.TextBox();
             this.pnlLinks = new System.Windows.Forms.TableLayoutPanel();
             this.tabControl1 = new System.Windows.Forms.TabControl();
-            this.cbTopMost = new System.Windows.Forms.CheckBox();
-            this.textBox1 = new System.Windows.Forms.TextBox();
             this.btnMinimize = new System.Windows.Forms.Button();
             this.btnMaximize = new System.Windows.Forms.Button();
             this.tabPage1.SuspendLayout();
@@ -75,9 +74,9 @@
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTitle.Location = new System.Drawing.Point(0, 0);
+            this.lblTitle.Location = new System.Drawing.Point(1, 1);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(799, 38);
+            this.lblTitle.Size = new System.Drawing.Size(798, 38);
             this.lblTitle.TabIndex = 6;
             this.lblTitle.Text = "WViewer Settings";
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -87,7 +86,7 @@
             this.btnClose.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnClose.BackColor = System.Drawing.Color.DarkRed;
             this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClose.Location = new System.Drawing.Point(766, 5);
+            this.btnClose.Location = new System.Drawing.Point(768, 5);
             this.btnClose.Name = "btnClose";
             this.btnClose.Size = new System.Drawing.Size(28, 28);
             this.btnClose.TabIndex = 7;
@@ -111,7 +110,6 @@
             // 
             this.tabPage1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
             this.tabPage1.Controls.Add(this.textBox1);
-            this.tabPage1.Controls.Add(this.cbTopMost);
             this.tabPage1.Controls.Add(this.pnlLinks);
             this.tabPage1.Controls.Add(this.btnAddStream);
             this.tabPage1.Controls.Add(this.btnOpenStream);
@@ -122,6 +120,15 @@
             this.tabPage1.Size = new System.Drawing.Size(783, 379);
             this.tabPage1.TabIndex = 0;
             this.tabPage1.Text = "1";
+            // 
+            // textBox1
+            // 
+            this.textBox1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.textBox1.Location = new System.Drawing.Point(6, 6);
+            this.textBox1.Name = "textBox1";
+            this.textBox1.Size = new System.Drawing.Size(511, 20);
+            this.textBox1.TabIndex = 12;
             // 
             // pnlLinks
             // 
@@ -152,32 +159,12 @@
             this.tabControl1.Size = new System.Drawing.Size(791, 405);
             this.tabControl1.TabIndex = 11;
             // 
-            // cbTopMost
-            // 
-            this.cbTopMost.AutoSize = true;
-            this.cbTopMost.ForeColor = System.Drawing.Color.White;
-            this.cbTopMost.Location = new System.Drawing.Point(6, 6);
-            this.cbTopMost.Name = "cbTopMost";
-            this.cbTopMost.Size = new System.Drawing.Size(68, 17);
-            this.cbTopMost.TabIndex = 11;
-            this.cbTopMost.Text = "TopMost";
-            this.cbTopMost.UseVisualStyleBackColor = true;
-            // 
-            // textBox1
-            // 
-            this.textBox1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
-            this.textBox1.Location = new System.Drawing.Point(80, 6);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(437, 20);
-            this.textBox1.TabIndex = 12;
-            // 
             // btnMinimize
             // 
             this.btnMinimize.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnMinimize.BackColor = System.Drawing.Color.DimGray;
             this.btnMinimize.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnMinimize.Location = new System.Drawing.Point(706, 5);
+            this.btnMinimize.Location = new System.Drawing.Point(708, 5);
             this.btnMinimize.Name = "btnMinimize";
             this.btnMinimize.Size = new System.Drawing.Size(28, 28);
             this.btnMinimize.TabIndex = 13;
@@ -189,7 +176,7 @@
             this.btnMaximize.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnMaximize.BackColor = System.Drawing.Color.DimGray;
             this.btnMaximize.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnMaximize.Location = new System.Drawing.Point(736, 5);
+            this.btnMaximize.Location = new System.Drawing.Point(738, 5);
             this.btnMaximize.Name = "btnMaximize";
             this.btnMaximize.Size = new System.Drawing.Size(28, 28);
             this.btnMaximize.TabIndex = 12;
@@ -225,7 +212,6 @@
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TableLayoutPanel pnlLinks;
         private System.Windows.Forms.TabControl tabControl1;
-        private System.Windows.Forms.CheckBox cbTopMost;
         private System.Windows.Forms.TextBox textBox1;
         private System.Windows.Forms.Button btnMinimize;
         private System.Windows.Forms.Button btnMaximize;

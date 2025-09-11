@@ -14,7 +14,9 @@ namespace WViewer
     public partial class LayoutForm : BorderlessResizableForm
     {
         private DraggableControl draggableControl;
-        private MainForm mainForm;
+        private Timer hideTimer;
+        private int inactivitySeconds = 3;
+        private DateTime lastMoveTime = DateTime.Now;
         public LayoutForm()
         {
             InitializeComponent();
@@ -24,6 +26,7 @@ namespace WViewer
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (e, s) => this.Close();
+
             cbTopMost.CheckedChanged += (s, e) => this.TopMost = cbTopMost.Checked;
             this.TopMost = false;
             cbTopMost.Checked = false;
@@ -35,30 +38,71 @@ namespace WViewer
             toolTip.ReshowDelay = 100;
             toolTip.ShowAlways = true;
 
-            this.Size = new Size(800, 600);
+            this.Size = new Size(960, 540);
             this.MinimumSize = new Size(320, 180);
             this.BackColor = Color.Black;
+
+            SetupAutoHideTopBar();
+        }
+
+        private void SetupAutoHideTopBar()
+        {
+            lastMoveTime = DateTime.Now;
+
+            hideTimer = new Timer();
+            hideTimer.Interval = 500; // check every 0,5 Sec.
+            hideTimer.Tick += HideTimer_Tick;
+            hideTimer.Start();
+        }
+        private void HideTimer_Tick(object sender, EventArgs e)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return; // If Form doesnt exist, timer wont do anything
+
+            var screenRect = this.RectangleToScreen(this.ClientRectangle);
+            Point mousePos = Cursor.Position;
+
+            if (screenRect.Contains(mousePos))
+            {
+                lblTitle.Visible = true;
+                lastMoveTime = DateTime.Now;
+            }
+            else
+            {
+                if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
+                    lblTitle.Visible = false;
+            }
+        }
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            hideTimer?.Stop();
+            hideTimer?.Dispose();
+            base.OnFormClosing(e);
         }
 
         private void PboxSettings_Click(object sender, EventArgs e)
         {
-            // MainForm existiert immer
             var mainForm = Application.OpenForms.OfType<MainForm>().First();
 
-            // Falls minimiert, wieder normalisieren
-            if (mainForm.WindowState == FormWindowState.Minimized)
-                mainForm.WindowState = FormWindowState.Normal;
+            // if minimized -> normalize
+            if (mainForm.WindowState == FormWindowState.Minimized) mainForm.WindowState = FormWindowState.Normal;
+            if (mainForm != null)
+            {
+                var screen = Screen.FromControl(mainForm).WorkingArea;
 
-            var screen = Screen.FromControl(mainForm).WorkingArea;
+                // Form mittig platzieren
+                mainForm.Location = new Point(
+                    screen.Left + (screen.Width - mainForm.Width) / 2,
+                    screen.Top + (screen.Height - mainForm.Height) / 2
+                );
 
-            // Form mittig platzieren
-            mainForm.Location = new Point(
-                screen.Left + (screen.Width - mainForm.Width) / 2,
-                screen.Top + (screen.Height - mainForm.Height) / 2
-            );
-
-            mainForm.BringToFront();
-            mainForm.Activate();
+                mainForm.BringToFront();
+                mainForm.Activate();
+            }
+            else
+            {
+                MessageBox.Show("Form does not exist");
+            }
         }
 
         public LayoutForm(int rows, int cols, List<string> urls) : this()
