@@ -33,6 +33,7 @@ namespace WViewer
             toolTip.InitialDelay = 500;
             toolTip.ReshowDelay = 100;
             toolTip.ShowAlways = true;
+
             this.Size = new Size(800, 600);
             this.MinimumSize = new Size(320, 180);
             this.BackColor = Color.Black;

@@ -30,6 +30,11 @@ namespace WViewer
 
             if (m.Msg == WM_NCHITTEST)
             {
+                if (this.WindowState == FormWindowState.Maximized)
+                {
+                    m.Result = (IntPtr)0;
+                    return;
+                }
                 Point pos = PointToClient(new Point(m.LParam.ToInt32()));
                 if (pos.X < RESIZE_BORDER && pos.Y < RESIZE_BORDER)
                     m.Result = (IntPtr)HTTOPLEFT;
@@ -58,5 +63,4 @@ namespace WViewer
             this.Padding = new Padding(1,1,1,1);
         }
     }
-
 }
