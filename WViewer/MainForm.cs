@@ -52,8 +52,15 @@ namespace WViewer
                 MessageBox.Show("Please Add at least one link.");
                 return;
             }
-            var layoutForm = new LayoutForm(rows, cols, urls);
-            layoutForm.Show();
+            var currentTab = tabControl1.SelectedTab;
+            if (currentTab != null)
+            {
+                string tabName = currentTab.Text;
+
+                var layoutForm = new LayoutForm(tabName, rows, cols, urls);
+                layoutForm.Show();
+            }
+
         }
         private void CmbLayout_SelectedIndexChanged(object sender, EventArgs e)
         {

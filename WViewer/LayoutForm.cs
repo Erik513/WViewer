@@ -90,7 +90,7 @@ namespace WViewer
             {
                 var screen = Screen.FromControl(mainForm).WorkingArea;
 
-                // Form mittig platzieren
+                // Form center to screen
                 mainForm.Location = new Point(
                     screen.Left + (screen.Width - mainForm.Width) / 2,
                     screen.Top + (screen.Height - mainForm.Height) / 2
@@ -105,8 +105,9 @@ namespace WViewer
             }
         }
 
-        public LayoutForm(int rows, int cols, List<string> urls) : this()
+        public LayoutForm(string tabName, int rows, int cols, List<string> urls) : this()
         {
+            lblTitle.Text = $"WViewer - ({tabName})";
             var table = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
