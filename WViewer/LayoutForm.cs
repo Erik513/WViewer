@@ -14,12 +14,13 @@ namespace WViewer
     public partial class LayoutForm : BorderlessResizableForm
     {
         private DraggableControl draggableControl;
+        private MainForm mainForm;
         public LayoutForm()
         {
             InitializeComponent();
             this.CenterToScreen();
             draggableControl = new DraggableControl(lblTitle);
-
+            pboxSettings.Click += PboxSettings_Click;
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (e, s) => this.Close();
@@ -38,6 +39,28 @@ namespace WViewer
             this.MinimumSize = new Size(320, 180);
             this.BackColor = Color.Black;
         }
+
+        private void PboxSettings_Click(object sender, EventArgs e)
+        {
+            // MainForm existiert immer
+            var mainForm = Application.OpenForms.OfType<MainForm>().First();
+
+            // Falls minimiert, wieder normalisieren
+            if (mainForm.WindowState == FormWindowState.Minimized)
+                mainForm.WindowState = FormWindowState.Normal;
+
+            var screen = Screen.FromControl(mainForm).WorkingArea;
+
+            // Form mittig platzieren
+            mainForm.Location = new Point(
+                screen.Left + (screen.Width - mainForm.Width) / 2,
+                screen.Top + (screen.Height - mainForm.Height) / 2
+            );
+
+            mainForm.BringToFront();
+            mainForm.Activate();
+        }
+
         public LayoutForm(int rows, int cols, List<string> urls) : this()
         {
             var table = new TableLayoutPanel

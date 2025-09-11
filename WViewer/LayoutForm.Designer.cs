@@ -33,6 +33,8 @@
             this.btnMaximize = new System.Windows.Forms.Button();
             this.btnMinimize = new System.Windows.Forms.Button();
             this.cbTopMost = new System.Windows.Forms.CheckBox();
+            this.pboxSettings = new System.Windows.Forms.PictureBox();
+            ((System.ComponentModel.ISupportInitialize)(this.pboxSettings)).BeginInit();
             this.SuspendLayout();
             // 
             // lblTitle
@@ -47,7 +49,7 @@
             this.lblTitle.Size = new System.Drawing.Size(799, 22);
             this.lblTitle.TabIndex = 7;
             this.lblTitle.Text = "WViewer";
-            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // btnClose
             // 
@@ -89,12 +91,23 @@
             // 
             this.cbTopMost.AutoSize = true;
             this.cbTopMost.ForeColor = System.Drawing.Color.White;
-            this.cbTopMost.Location = new System.Drawing.Point(89, 4);
+            this.cbTopMost.Location = new System.Drawing.Point(29, 4);
             this.cbTopMost.Name = "cbTopMost";
             this.cbTopMost.Size = new System.Drawing.Size(45, 17);
             this.cbTopMost.TabIndex = 11;
             this.cbTopMost.Text = "Top";
             this.cbTopMost.UseVisualStyleBackColor = true;
+            // 
+            // pboxSettings
+            // 
+            this.pboxSettings.BackColor = System.Drawing.Color.Transparent;
+            this.pboxSettings.Image = global::WViewer.Properties.Resources.gear;
+            this.pboxSettings.Location = new System.Drawing.Point(3, 2);
+            this.pboxSettings.Name = "pboxSettings";
+            this.pboxSettings.Size = new System.Drawing.Size(20, 20);
+            this.pboxSettings.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pboxSettings.TabIndex = 12;
+            this.pboxSettings.TabStop = false;
             // 
             // LayoutForm
             // 
@@ -102,6 +115,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
             this.ClientSize = new System.Drawing.Size(800, 450);
+            this.Controls.Add(this.pboxSettings);
             this.Controls.Add(this.cbTopMost);
             this.Controls.Add(this.btnMinimize);
             this.Controls.Add(this.btnMaximize);
@@ -109,6 +123,7 @@
             this.Controls.Add(this.lblTitle);
             this.Name = "LayoutForm";
             this.Text = "LayoutForm";
+            ((System.ComponentModel.ISupportInitialize)(this.pboxSettings)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -121,5 +136,6 @@
         private System.Windows.Forms.Button btnMaximize;
         private System.Windows.Forms.Button btnMinimize;
         private System.Windows.Forms.CheckBox cbTopMost;
+        private System.Windows.Forms.PictureBox pboxSettings;
     }
 }
