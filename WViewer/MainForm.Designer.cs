@@ -32,9 +32,9 @@
             this.cmbLayout = new System.Windows.Forms.ComboBox();
             this.lblTitle = new System.Windows.Forms.Label();
             this.btnClose = new System.Windows.Forms.Button();
-            this.btnAddStream = new System.Windows.Forms.Button();
+            this.btnAddLink = new System.Windows.Forms.Button();
             this.tabPage1 = new System.Windows.Forms.TabPage();
-            this.textBox1 = new System.Windows.Forms.TextBox();
+            this.txtLink = new System.Windows.Forms.TextBox();
             this.pnlLinks = new System.Windows.Forms.TableLayoutPanel();
             this.tabControl1 = new System.Windows.Forms.TabControl();
             this.btnMinimize = new System.Windows.Forms.Button();
@@ -60,11 +60,13 @@
             // 
             this.cmbLayout.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.cmbLayout.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.cmbLayout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.cmbLayout.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.cmbLayout.ForeColor = System.Drawing.Color.White;
             this.cmbLayout.FormattingEnabled = true;
             this.cmbLayout.Location = new System.Drawing.Point(607, 6);
             this.cmbLayout.Name = "cmbLayout";
-            this.cmbLayout.Size = new System.Drawing.Size(63, 21);
+            this.cmbLayout.Size = new System.Drawing.Size(63, 24);
             this.cmbLayout.TabIndex = 4;
             // 
             // lblTitle
@@ -93,25 +95,25 @@
             this.btnClose.Text = "❌";
             this.btnClose.UseVisualStyleBackColor = false;
             // 
-            // btnAddStream
+            // btnAddLink
             // 
-            this.btnAddStream.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnAddStream.BackColor = System.Drawing.SystemColors.ControlDarkDark;
-            this.btnAddStream.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnAddStream.ForeColor = System.Drawing.Color.White;
-            this.btnAddStream.Location = new System.Drawing.Point(523, 6);
-            this.btnAddStream.Name = "btnAddStream";
-            this.btnAddStream.Size = new System.Drawing.Size(78, 23);
-            this.btnAddStream.TabIndex = 9;
-            this.btnAddStream.Text = "Add/Edit";
-            this.btnAddStream.UseVisualStyleBackColor = false;
+            this.btnAddLink.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnAddLink.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.btnAddLink.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAddLink.ForeColor = System.Drawing.Color.White;
+            this.btnAddLink.Location = new System.Drawing.Point(523, 6);
+            this.btnAddLink.Name = "btnAddLink";
+            this.btnAddLink.Size = new System.Drawing.Size(78, 23);
+            this.btnAddLink.TabIndex = 9;
+            this.btnAddLink.Text = "Add/Edit";
+            this.btnAddLink.UseVisualStyleBackColor = false;
             // 
             // tabPage1
             // 
             this.tabPage1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
-            this.tabPage1.Controls.Add(this.textBox1);
+            this.tabPage1.Controls.Add(this.txtLink);
             this.tabPage1.Controls.Add(this.pnlLinks);
-            this.tabPage1.Controls.Add(this.btnAddStream);
+            this.tabPage1.Controls.Add(this.btnAddLink);
             this.tabPage1.Controls.Add(this.btnOpenStream);
             this.tabPage1.Controls.Add(this.cmbLayout);
             this.tabPage1.Location = new System.Drawing.Point(4, 22);
@@ -121,14 +123,14 @@
             this.tabPage1.TabIndex = 0;
             this.tabPage1.Text = "1";
             // 
-            // textBox1
+            // txtLink
             // 
-            this.textBox1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.txtLink.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.textBox1.Location = new System.Drawing.Point(6, 6);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(511, 20);
-            this.textBox1.TabIndex = 12;
+            this.txtLink.Location = new System.Drawing.Point(6, 6);
+            this.txtLink.Name = "txtLink";
+            this.txtLink.Size = new System.Drawing.Size(511, 20);
+            this.txtLink.TabIndex = 12;
             // 
             // pnlLinks
             // 
@@ -208,11 +210,11 @@
         private System.Windows.Forms.ComboBox cmbLayout;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Button btnClose;
-        private System.Windows.Forms.Button btnAddStream;
+        private System.Windows.Forms.Button btnAddLink;
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TableLayoutPanel pnlLinks;
         private System.Windows.Forms.TabControl tabControl1;
-        private System.Windows.Forms.TextBox textBox1;
+        private System.Windows.Forms.TextBox txtLink;
         private System.Windows.Forms.Button btnMinimize;
         private System.Windows.Forms.Button btnMaximize;
     }

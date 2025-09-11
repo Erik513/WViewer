@@ -17,10 +17,13 @@ namespace WViewer
     {
         private DraggableControl draggableControl;
         private List<string> streamUrls = new List<string>();
+        private StreamPanel selectedPanel;
         public MainForm()
         {
             InitializeComponent();
             this.CenterToScreen();
+            this.MinimumSize = new Size(600, 500);
+            this.Size = new Size(600, 500);
             cmbLayout.Items.AddRange(new string[]
             {
                 "1x1", "1x2", "2x1", "2x2", "2x3", "3x2",
@@ -29,39 +32,121 @@ namespace WViewer
             });
             cmbLayout.SelectedIndex = 0;
             
-            btnOpenStream.Click += btnOpenStream_Click;
+            btnOpenStream.Click += BtnOpenStream_Click;
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (s, e) => this.Close();
+
+            txtLink.KeyDown += TxtLink_KeyDown; ;
+            btnAddLink.Click += BtnAddLink_Click;
+            pnlLinks.Click += PnlLinks_Click;
+
             cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
             draggableControl = new DraggableControl(lblTitle);
             GenerateLinkCells(1, 1);
         }
-        private void btnOpenStream_Click(object sender, EventArgs e)
+
+        private void TxtLink_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                AddOrRenameLink();
+            }
+        }
+
+        private void PnlLinks_Click(object sender, EventArgs e)
+        {
+            var panel = sender as StreamPanel;
+            if (panel == null) return;
+
+            txtLink.Text = panel.Tag?.ToString() ?? "";
+            selectedPanel = panel;            
+        }
+
+        private void BtnAddLink_Click(object sender, EventArgs e)
+        {
+            AddOrRenameLink();
+        }
+
+        private void AddOrRenameLink()
+        {
+            string link = txtLink.Text.Trim();
+            if (string.IsNullOrEmpty(link)) return;
+
+            // Wenn ein Panel ausgewählt ist → rename
+            if (selectedPanel != null)
+            {
+                selectedPanel.StreamUrl = link;
+                selectedPanel.CenterLabel();
+                selectedPanel = null; // nach dem Ändern deselecten
+                txtLink.Text = "";
+                return;
+            }
+
+            // sonst erste leere Zelle nehmen
+            var target = pnlLinks.Controls.OfType<StreamPanel>()
+                             .FirstOrDefault(sp => string.IsNullOrEmpty(sp.StreamUrl));
+
+            if (target == null) return;
+
+            target.StreamUrl = link;
+            target.CenterLabel();
+            txtLink.Text = "";
+        }
+
+        public class StreamCell
+        {
+            public string Url { get; set; } = "";
+            public bool IsEmpty => string.IsNullOrWhiteSpace(Url);
+            public bool IsValid { get; set; } = true;
+        }
+        private void BtnOpenStream_Click(object sender, EventArgs e)
         {
             int rows = pnlLinks.RowCount;
             int cols = pnlLinks.ColumnCount;
-            List<string> urls = new List<string>();
-            foreach (Control ctrl in pnlLinks.Controls)
+
+            List<StreamCell> cells = new List<StreamCell>();
+
+            foreach (var panel in pnlLinks.Controls.OfType<StreamPanel>())
             {
-                if (ctrl is TextBox txt && !string.IsNullOrWhiteSpace(txt.Text))
-                    urls.Add(txt.Text.Trim());
+                string url = panel.StreamUrl ?? "";
+
+                var cell = new StreamCell
+                {
+                    Url = url,
+                    IsValid = string.IsNullOrWhiteSpace(url) ? true : ValidateUrl(url)
+                };
+
+                cells.Add(cell);
             }
-            if (urls.Count == 0)
+
+            if (cells.All(c => c.IsEmpty))
             {
-                MessageBox.Show("Please Add at least one link.");
+                MessageBox.Show("Bitte füge mindestens einen Link hinzu.");
                 return;
             }
+
             var currentTab = tabControl1.SelectedTab;
             if (currentTab != null)
             {
                 string tabName = currentTab.Text;
-
-                var layoutForm = new LayoutForm(tabName, rows, cols, urls);
+                // LayoutForm muss nun List<StreamCell> statt List<string> akzeptieren
+                var layoutForm = new LayoutForm(tabName, rows, cols, cells);
                 layoutForm.Show();
             }
-
         }
+
+        private bool ValidateUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return false;
+
+            return Uri.TryCreate(url, UriKind.Absolute, out _);
+        }
+
+
+
         private void CmbLayout_SelectedIndexChanged(object sender, EventArgs e)
         {
             int rows = 1, cols = 1;
@@ -88,21 +173,15 @@ namespace WViewer
         }
         private void GenerateLinkCells(int rows, int cols)
         {
-            // 1️⃣ Vorherige Werte sichern
-            string[,] previousValues = new string[pnlLinks.RowCount, pnlLinks.ColumnCount];
-            for (int i = 0; i < pnlLinks.Controls.Count; i++)
+            var previousLinks = new Dictionary<TableLayoutPanelCellPosition, string>();
+            foreach (StreamPanel sp in pnlLinks.Controls.OfType<StreamPanel>())
             {
-                var txtBox = pnlLinks.Controls[i] as TextBox;
-                if (txtBox != null)
-                {
-                    int col = pnlLinks.GetColumn(txtBox);
-                    int row = pnlLinks.GetRow(txtBox);
-                    previousValues[row, col] = txtBox.Text;
-                }
+                var pos = pnlLinks.GetPositionFromControl(sp);
+                previousLinks[pos] = sp.StreamUrl;
             }
 
-            // 2️⃣ Alte Controls entfernen
             pnlLinks.Controls.Clear();
+            selectedPanel = null;
             pnlLinks.RowStyles.Clear();
             pnlLinks.ColumnStyles.Clear();
             pnlLinks.RowCount = rows;
@@ -113,27 +192,63 @@ namespace WViewer
             for (int c = 0; c < cols; c++)
                 pnlLinks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
 
-            // 3️⃣ Neue TextBoxen erstellen und alte Werte wieder einsetzen
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < cols; c++)
                 {
-                    var txt = new TextBox
-                    {
-                        Dock = DockStyle.Fill,
-                        Multiline = true,
-                        Font = new Font("Segoe UI", 10)
-                    };
+                    var sp = new StreamPanel();
+                    sp.MouseDown += StreamPanel_MouseDown;
+                    sp.DragEnter += StreamPanel_DragEnter;
+                    sp.DragDrop += StreamPanel_DragDrop;
+                    sp.AllowDrop = true;
 
-                    // Alten Wert wieder einfügen, falls vorhanden
-                    if (r < previousValues.GetLength(0) && c < previousValues.GetLength(1))
+                    var pos = new TableLayoutPanelCellPosition(c, r);
+                    if (previousLinks.ContainsKey(pos))
                     {
-                        txt.Text = previousValues[r, c] ?? "";
+                        sp.StreamUrl = previousLinks[pos];
+                        sp.lblLink.Text = previousLinks[pos];
+                        sp.CenterLabel();
                     }
 
-                    pnlLinks.Controls.Add(txt, c, r);
+                    pnlLinks.Controls.Add(sp, c, r);
                 }
             }
         }
+        private void StreamPanel_MouseDown(object sender, MouseEventArgs e)
+        {
+            selectedPanel = sender as StreamPanel;
+            if (selectedPanel != null)
+            {
+                // Text vom Label ins Textfeld übernehmen
+                txtLink.Text = selectedPanel.StreamUrl ?? "";
+                txtLink.Focus();
+            }
+        }
+
+        private void StreamPanel_DragEnter(object sender, DragEventArgs e)
+        {
+            e.Effect = DragDropEffects.Move;
+        }
+
+        private void StreamPanel_DragDrop(object sender, DragEventArgs e)
+        {
+            var target = sender as StreamPanel;
+            if (selectedPanel == null || target == null || selectedPanel == target) return;
+
+            var posSource = pnlLinks.GetPositionFromControl(selectedPanel);
+            var posTarget = pnlLinks.GetPositionFromControl(target);
+
+            pnlLinks.SetCellPosition(selectedPanel, posTarget);
+            pnlLinks.SetCellPosition(target, posSource);
+
+            // Optionale: Streams tauschen
+            var tempUrl = selectedPanel.StreamUrl;
+            selectedPanel.StreamUrl = target.StreamUrl;
+            target.StreamUrl = tempUrl;
+
+            selectedPanel.lblLink.Text = selectedPanel.StreamUrl;
+            target.lblLink.Text = target.StreamUrl;
+        }
+
     }
 }

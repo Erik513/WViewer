@@ -88,6 +88,12 @@
       <DependentUpon>StreamControl.cs</DependentUpon>
     </Compile>
     <Compile Include="StreamHelper.cs" />
+    <Compile Include="StreamPanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="StreamPanel.Designer.cs">
+      <DependentUpon>StreamPanel.cs</DependentUpon>
+    </Compile>
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>
     </EmbeddedResource>
@@ -106,6 +112,9 @@
     </Compile>
     <EmbeddedResource Include="StreamControl.resx">
       <DependentUpon>StreamControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="StreamPanel.resx">
+      <DependentUpon>StreamPanel.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">

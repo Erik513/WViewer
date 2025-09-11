@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using static WViewer.MainForm;
 
 namespace WViewer
 {
@@ -105,7 +106,7 @@ namespace WViewer
             }
         }
 
-        public LayoutForm(string tabName, int rows, int cols, List<string> urls) : this()
+        public LayoutForm(string tabName, int rows, int cols, List<StreamCell> cells) : this()
         {
             lblTitle.Text = $"WViewer - ({tabName})";
             var table = new TableLayoutPanel
@@ -120,7 +121,7 @@ namespace WViewer
             for (int c = 0; c < cols; c++)
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
 
-            int urlIndex = 0;
+            int cellIndex = 0;
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < cols; c++)
@@ -132,21 +133,43 @@ namespace WViewer
                         BackColor = Color.Black
                     };
 
-                    // Prüfen, ob noch eine URL vorhanden ist und nicht leer
-                    if (urlIndex < urls.Count && !string.IsNullOrWhiteSpace(urls[urlIndex]))
+                    if (cellIndex < cells.Count)
                     {
-                        try
+                        var cell = cells[cellIndex];
+
+                        Label lbl = new Label
                         {
-                            var streamCtrl = new StreamControl(urls[urlIndex]);
-                            streamCtrl.Dock = DockStyle.Fill;
-                            cellPanel.Controls.Add(streamCtrl);
+                            Dock = DockStyle.Fill,
+                            ForeColor = Color.White,
+                            TextAlign = ContentAlignment.MiddleCenter
+                        };
+
+                        if (cell.IsEmpty)
+                        {
+                            lbl.Text = "";
                         }
-                        catch
+                        else if (!cell.IsValid)
                         {
-                            // Fehlerhafte URL -> Zelle bleibt leer
+                            lbl.Text = "invalid Link.";
+                        }
+                        else
+                        {
+                            try
+                            {
+                                var streamCtrl = new StreamControl(cell.Url);
+                                streamCtrl.Dock = DockStyle.Fill;
+                                cellPanel.Controls.Add(streamCtrl);
+                            }
+                            catch
+                            {
+                                lbl.Text = "(invalid Link)";
+                            }
                         }
 
-                        urlIndex++;
+                        if (lbl.Parent == null) // Label nur hinzufügen, wenn StreamControl nicht gesetzt wurde
+                            cellPanel.Controls.Add(lbl);
+
+                        cellIndex++;
                     }
 
                     table.Controls.Add(cellPanel, c, r);
