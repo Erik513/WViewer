@@ -12,10 +12,18 @@ namespace WViewer
 {
     public partial class StreamPanel : Panel
     {
+        public Panel topBar;
         public Label lblLink;
+
+        public Button btnOpenBrowser;
+        public Button btnCopyLink;
+        public Button btnPasteLink;
+
         public Button btnRefresh;
         public Button btnClose;
         public Button btnFullscreen;
+
+        public event EventHandler<string> LinkClicked;
 
         public string StreamUrl
         {
@@ -35,69 +43,94 @@ namespace WViewer
             this.BorderStyle = BorderStyle.None;
             this.BackColor = Color.Gray;
 
-            int btnSize = 25;
+            // --- Top Panel für Buttons ---
+            topBar = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 30,
+                BackColor = Color.DarkGray
+            };
+            topBar.Click += (s, e) => LinkClicked?.Invoke(this, null);
+            this.Controls.Add(topBar);
 
+            // Top-Bar Buttons
+
+            // Links
+            btnOpenBrowser = new Button { Text = "🌐", Size = new Size(25, 25), Dock = DockStyle.Left };
+            btnCopyLink = new Button { Text = "📋", Size = new Size(25, 25), Dock = DockStyle.Left };
+            btnPasteLink = new Button { Text = "📥", Size = new Size(25, 25), Dock = DockStyle.Left };
+
+            // Rechte Buttons
+            btnRefresh = new Button { Text = "R", Size = new Size(25, 25), Dock = DockStyle.Right };
+            btnFullscreen = new Button { Text = "F", Size = new Size(25, 25), Dock = DockStyle.Right };
+            btnClose = new Button { Text = "X", Size = new Size(25, 25), Dock = DockStyle.Right };
+
+            // Borders hinzufügen
+            AddButtonBorders(btnOpenBrowser);
+            AddButtonBorders(btnCopyLink);
+            AddButtonBorders(btnPasteLink);
+            AddButtonBorders(btnRefresh);
+            AddButtonBorders(btnFullscreen);
+            AddButtonBorders(btnClose);
+
+            // ToolTip erstellen
+            ToolTip tt = new ToolTip
+            {
+                AutoPopDelay = 5000,
+                InitialDelay = 500,
+                ReshowDelay = 200,
+                ShowAlways = true
+            };
+
+            // **WICHTIG: Reihenfolge beim Hinzufügen zu Controls**
+            // Links (Openbrowser, Copylink, Pastelink)
+            topBar.Controls.Add(btnPasteLink);
+            topBar.Controls.Add(btnCopyLink);
+            topBar.Controls.Add(btnOpenBrowser);
+
+            tt.SetToolTip(btnOpenBrowser, "Open link in browser");
+            tt.SetToolTip(btnCopyLink, "Copy link to clipboard");
+            tt.SetToolTip(btnPasteLink, "Paste clipboard text");
+
+            // Rechts (Refresh, Fullscreen, Close)
+            topBar.Controls.Add(btnRefresh);
+            topBar.Controls.Add(btnFullscreen);
+            topBar.Controls.Add(btnClose);
+
+            tt.SetToolTip(btnRefresh, "Refresh stream");
+            tt.SetToolTip(btnFullscreen, "Fullscreen mode");
+            tt.SetToolTip(btnClose, "Close stream");
+
+            // Label für Link
             lblLink = new Label
             {
                 Text = "",
-                AutoSize = true,
-                TextAlign = ContentAlignment.MiddleCenter
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = Color.White,
+                AutoEllipsis = true
             };
+            lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
             this.Controls.Add(lblLink);
-
-            // Buttons
-            btnClose = new Button { Text = "X", Size = new Size(btnSize, btnSize) };
-            btnRefresh = new Button { Text = "R", Size = new Size(btnSize, btnSize) };
-            btnFullscreen = new Button { Text = "F", Size = new Size(btnSize, btnSize) };
-
-            AddButtonBorders(btnRefresh);
-            AddButtonBorders(btnClose);
-            AddButtonBorders(btnFullscreen);
-
-            btnClose.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnFullscreen.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-
-            this.Controls.Add(btnClose);
-            this.Controls.Add(btnRefresh);
-            this.Controls.Add(btnFullscreen);
-
-            // Positionierung beim Resize
-            this.Resize += (s, e) =>
-            {
-                PositionButtons();
-                CenterLabel();
-            };
+            lblLink.BringToFront(); // sicherstellen, dass Label sichtbar ist
 
             // Button Events
-            btnClose.Click += BtnClose_Click;
-            btnRefresh.Click += BtnRefresh_Click;
-            btnFullscreen.Click += BtnFullscreen_Click;
+            btnClose.Click += (s, e) => StreamUrl = "";
+            btnRefresh.Click += (s, e) => { /* Refresh Stream */ };
+            btnFullscreen.Click += (s, e) => { /* Fullscreen */ };
 
-            this.AllowDrop = true;
+            btnOpenBrowser.Click += (s, e) => OpenInBrowser();
+            btnCopyLink.Click += (s, e) => CopyLink();
+            btnPasteLink.Click += (s, e) => PasteLink();
+
+            this.Resize += (s, e) => CenterLabel();
         }
         public void CenterLabel()
         {
             if (lblLink == null) return;
-
-            lblLink.AutoSize = true;
-            lblLink.Location = new Point(
-                (this.Width - lblLink.Width) / 2,
-                (this.Height - lblLink.Height) / 2
-            );
+            lblLink.TextAlign = ContentAlignment.MiddleCenter;
         }
-        private void StreamPanel_Resize(object sender, EventArgs e) => PositionButtons();
-        private void PositionButtons()
-        {
-            int spacing = 5;
-            int btnSize = 25;
-            int panelWidth = this.ClientSize.Width;
-            int panelHeight = this.ClientSize.Height;
 
-            btnClose.Location = new Point(panelWidth - btnSize - spacing, spacing);
-            btnRefresh.Location = new Point(panelWidth - 2 * (btnSize + spacing), spacing);
-            btnFullscreen.Location = new Point(panelWidth - btnSize - spacing, panelHeight - btnSize - spacing);
-        }
         private void AddButtonBorders(Button btn)
         {
             btn.FlatStyle = FlatStyle.Flat;
@@ -115,24 +148,29 @@ namespace WViewer
             using (Pen pen = new Pen(Color.Black, 3))
                 e.Graphics.DrawRectangle(pen, 0, 0, this.Width - 1, this.Height - 1);
         }
-
-
-        private void BtnClose_Click(object sender, EventArgs e)
+        private void OpenInBrowser()
         {
-            StreamUrl = null;
-            //lblLink.Text = "";
-            // Optional: WebView2 entfernen / leeren
+            if (!string.IsNullOrWhiteSpace(StreamUrl))
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(StreamUrl) { UseShellExecute = true }); }
+                catch { MessageBox.Show("Ungültige URL"); }
+            }
         }
 
-        private void BtnRefresh_Click(object sender, EventArgs e)
+        private void CopyLink()
         {
-            // Optional: Stream neu laden
+            if (!string.IsNullOrWhiteSpace(StreamUrl))
+            {
+                Clipboard.SetText(StreamUrl);
+            }
         }
 
-        private void BtnFullscreen_Click(object sender, EventArgs e)
+        private void PasteLink()
         {
-            // Optional: Fullscreen Logik
+            if (Clipboard.ContainsText())
+            {
+                StreamUrl = Clipboard.GetText();
+            }
         }
     }
-
 }

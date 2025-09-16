@@ -1,15 +1,17 @@
-﻿using System;
+﻿using FolderSync;
+using HtmlAgilityPack;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Linq;
+using System.Net.Http;
+using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using HtmlAgilityPack;
-using System.Net.Http;
-using FolderSync;
+using static System.Windows.Forms.LinkLabel;
 
 namespace WViewer
 {
@@ -44,6 +46,12 @@ namespace WViewer
             cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
             draggableControl = new DraggableControl(lblTitle);
             GenerateLinkCells(1, 1);
+        }
+
+        private void StreamPanel_LinkClicked(object sender, string url)
+        {
+            txtLink.Text = url;
+            selectedPanel = sender as StreamPanel;
         }
 
         private void TxtLink_KeyDown(object sender, KeyEventArgs e)
@@ -197,18 +205,8 @@ namespace WViewer
                 for (int c = 0; c < cols; c++)
                 {
                     var sp = new StreamPanel();
-                    sp.MouseDown += StreamPanel_MouseDown;
-                    sp.DragEnter += StreamPanel_DragEnter;
-                    sp.DragDrop += StreamPanel_DragDrop;
-                    sp.AllowDrop = true;
-
-                    var pos = new TableLayoutPanelCellPosition(c, r);
-                    if (previousLinks.ContainsKey(pos))
-                    {
-                        sp.StreamUrl = previousLinks[pos];
-                        sp.lblLink.Text = previousLinks[pos];
-                        sp.CenterLabel();
-                    }
+                    sp.StreamUrl = ""; // optional initial leer
+                    sp.LinkClicked += StreamPanel_LinkClicked; // Event abonnieren
 
                     pnlLinks.Controls.Add(sp, c, r);
                 }
