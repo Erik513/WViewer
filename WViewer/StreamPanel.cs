@@ -125,7 +125,7 @@ namespace WViewer
             DragDropHelper.EnableTextDragDrop(lblLink, text =>
             {
                 StreamUrl = text;
-                LinkClicked?.Invoke(this, StreamUrl);
+                //LinkClicked?.Invoke(this, StreamUrl);
             });
 
             this.Controls.Add(lblLink);

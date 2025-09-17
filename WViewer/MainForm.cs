@@ -118,7 +118,19 @@ namespace WViewer
             var container = panel.Parent as Panel;
             if (container == null) return;
 
-            // Deselect if same container is clicked again
+            // Keine Selektion bisher → einfach auswählen
+            if (selectedContainer == null)
+            {
+                selectedContainer = container;
+                selectedContainer.BackColor = Color.Green;
+                selectedPanel = panel;
+                txtLink.Text = panel.StreamUrl ?? "";
+                txtLink.SelectAll();
+                txtLink.Focus();
+                return;
+            }
+
+            // Klick auf denselben Container → deselect
             if (selectedContainer == container)
             {
                 selectedContainer.BackColor = Color.Black;
@@ -128,18 +140,26 @@ namespace WViewer
                 return;
             }
 
-            // Reset old selection
-            if (selectedContainer != null)
-                selectedContainer.BackColor = Color.Black;
+            // Unterschiedliche Container → swap Inhalte
+            var otherPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
+            if (otherPanel != null && selectedPanel != null)
+            {
+                // Tausche StreamUrls
+                string tempUrl = selectedPanel.StreamUrl;
+                selectedPanel.StreamUrl = otherPanel.StreamUrl;
+                otherPanel.StreamUrl = tempUrl;
 
-            // Apply new selection
-            selectedContainer = container;
-            selectedContainer.BackColor = Color.Green;
-            selectedPanel = panel;
+                // Optional: Labels aktualisieren
+                selectedPanel.CenterLabel();
+                otherPanel.CenterLabel();
+            }
 
-            txtLink.Text = url;
-            txtLink.SelectAll();
-            txtLink.Focus();
+            // Beide deselecten
+            selectedContainer.BackColor = Color.Black;
+            container.BackColor = Color.Black;
+            selectedContainer = null;
+            selectedPanel = null;
+            txtLink.Text = "";
         }
         private void StreamPanel_Deselected(object sender, EventArgs e)
         {
