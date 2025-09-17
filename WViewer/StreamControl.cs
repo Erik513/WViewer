@@ -17,20 +17,38 @@ namespace WViewer
         public StreamControl()
         {
             this.Dock = DockStyle.Fill;
-            webView = new WebView2 { Dock = DockStyle.Fill };
+            
+            // Initialize WebView2
+            webView = new WebView2
+            {
+                Dock = DockStyle.Fill
+            };
+
             this.Controls.Add(webView);
         }
+        /// <summary>
+        /// Constructor with URL, initializes the WebView2 with the given stream link.
+        /// </summary>
+        /// <param name="url">URL of the stream</param>
         public StreamControl(string url) : this()
         {
             Initialize(url);
         }
+        /// <summary>
+        /// Initializes the WebView2 with a converted embed URL.
+        /// Shows placeholder if URL is invalid.
+        /// </summary>
+        /// <param name="url">Original stream URL</param>
         private async void Initialize(string url)
         {
             await webView.EnsureCoreWebView2Async(null);
+
+            // Convert the URL to an embeddable format (YouTube, Twitch, etc.)
             string embedUrl = StreamHelper.ConvertToEmbedUrl(url);
+
+            // Show placeholder if the URL is invalid
             if (string.IsNullOrEmpty(embedUrl))
             {
-                // Kein gültiger Stream → Platzhalter anzeigen
                 Label lbl = new Label
                 {
                     Text = "Invalid Link",
@@ -43,6 +61,8 @@ namespace WViewer
                 this.Controls.Add(lbl);
                 return;
             }
+
+            // Load the stream
             webView.Source = new Uri(embedUrl);
         }
     }
