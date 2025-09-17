@@ -28,6 +28,9 @@ namespace WViewer
         public event EventHandler<string> LinkClicked;
         public event EventHandler Deselected;
 
+        public event EventHandler RefreshClicked;
+        public event EventHandler<string> UrlChanged;
+
         // Property to get/set the displayed URL
         public string StreamUrl
         {
@@ -104,8 +107,17 @@ namespace WViewer
             btnOpenBrowser.Click += (s, e) => { OpenInBrowser(); deselect(); };
             btnCopyLink.Click += (s, e) => { CopyLink(); deselect(); };
             btnPasteLink.Click += (s, e) => { PasteLink(); deselect(); };
-            btnRefresh.Click += (s, e) => { /* Refresh */ deselect(); };
+            btnRefresh.Click += (s, e) => { RefreshLink(); deselect(); };
             btnFullscreen.Click += (s, e) => { /* Fullscreen */ deselect(); };
+        }
+
+        private void RefreshLink()
+        {
+            RefreshClicked?.Invoke(this, EventArgs.Empty);
+        }
+        private void OnUrlChanged(string newUrl)
+        {
+            UrlChanged?.Invoke(this, newUrl);
         }
         private void InitializeLinkLabel()
         {
@@ -125,7 +137,7 @@ namespace WViewer
             DragDropHelper.EnableTextDragDrop(lblLink, text =>
             {
                 StreamUrl = text;
-                //LinkClicked?.Invoke(this, StreamUrl);
+                OnUrlChanged(text);
             });
 
             this.Controls.Add(lblLink);

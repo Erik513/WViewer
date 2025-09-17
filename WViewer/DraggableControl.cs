@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace FolderSync
+namespace WViewer
 {
     public partial class DraggableControl
     {

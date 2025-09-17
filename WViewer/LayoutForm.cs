@@ -1,5 +1,4 @@
-﻿using FolderSync;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -23,6 +22,7 @@ namespace WViewer
         private bool topBarVisible = true; // current state of top bar
         private Timer animationTimer;
         private DateTime lastMoveTime = DateTime.Now;
+        private TableLayoutPanel table;
         public LayoutForm()
         {
             InitializeComponent();
@@ -139,7 +139,7 @@ namespace WViewer
             lblTitle.Text = $"WViewer - ({tabName})";
 
             // Setup table layout
-            var table = new TableLayoutPanel
+            table = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 RowCount = rows,
@@ -197,7 +197,7 @@ namespace WViewer
                             }
                         }
                         // Add label only if no StreamControl is present
-                        if (lbl.Parent == null) 
+                        if (lbl.Parent == null)
                             cellPanel.Controls.Add(lbl);
 
                         cellIndex++;
@@ -208,6 +208,130 @@ namespace WViewer
             }
             this.Controls.Add(table);
             table.BringToFront();
+        }
+        public void RefreshPanels(List<MainForm.StreamCell> cells)
+        {
+            for (int i = 0; i < cells.Count && i < table.Controls.Count; i++)
+            {
+                var cellPanel = table.Controls[i] as Panel;
+                if (cellPanel == null) continue;
+
+                var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+                if (streamCtrl != null)
+                {
+                    // wirklich neu laden
+                    streamCtrl.UpdateUrl(cells[i].Url);
+                }
+                else
+                {
+                    // Optional: falls kein Control existiert
+                    if (!string.IsNullOrEmpty(cells[i].Url))
+                        cellPanel.Controls.Add(new StreamControl(cells[i].Url) { Dock = DockStyle.Fill });
+                }
+            }
+        }
+        public void SwapPanels(int index1, int index2)
+        {
+            if (table == null) return;
+            if (index1 == index2) return;
+
+            int cols = Math.Max(1, table.ColumnCount);
+            int rows = Math.Max(1, table.RowCount);
+
+            // bounds check (use total cells = rows * cols)
+            int total = rows * cols;
+            if (index1 < 0 || index1 >= total) return;
+            if (index2 < 0 || index2 >= total) return;
+
+            int row1 = index1 / cols;
+            int col1 = index1 % cols;
+            int row2 = index2 / cols;
+            int col2 = index2 % cols;
+
+            var ctrl1 = table.GetControlFromPosition(col1, row1); // may be null
+            var ctrl2 = table.GetControlFromPosition(col2, row2); // may be null
+
+            // If both null, nothing to swap
+            if (ctrl1 == null && ctrl2 == null) return;
+
+            // Move them by setting their target cells
+            if (ctrl1 != null)
+                table.SetCellPosition(ctrl1, new TableLayoutPanelCellPosition(col2, row2));
+            if (ctrl2 != null)
+                table.SetCellPosition(ctrl2, new TableLayoutPanelCellPosition(col1, row1));
+        }
+        public void UpdatePanelUrl(int index, string newUrl)
+        {
+            if (index < 0 || index >= table.Controls.Count) return;
+
+            var cellPanel = table.Controls[index] as Panel;
+            if (cellPanel == null) return;
+
+            var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+            if (streamCtrl != null)
+                streamCtrl.UpdateUrl(newUrl);
+            else
+            {
+                cellPanel.Controls.Clear();
+                cellPanel.Controls.Add(new StreamControl(newUrl) { Dock = DockStyle.Fill });
+            }
+        }
+        public void UpdatePanelUrls(List<MainForm.StreamCell> cells)
+        {
+            for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
+            {
+                var cellPanel = table.Controls[i] as Panel;
+                if (cellPanel == null) continue;
+
+                var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+                if (streamCtrl != null)
+                    streamCtrl.UpdateUrl(cells[i].Url);
+            }
+        }
+
+        public void UpdateLayout(int rows, int cols, List<MainForm.StreamCell> cells)
+        {
+            // Alte StreamControls merken
+            var oldControls = table.Controls
+                .OfType<Panel>()
+                .Select(p => p.Controls.OfType<StreamControl>().FirstOrDefault())
+                .ToList();
+
+            table.Controls.Clear();
+            table.RowCount = rows;
+            table.ColumnCount = cols;
+            table.RowStyles.Clear();
+            table.ColumnStyles.Clear();
+
+            for (int r = 0; r < rows; r++)
+                table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+            for (int c = 0; c < cols; c++)
+                table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
+
+            int idx = 0;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    var cellPanel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(2), BackColor = Color.Black };
+                    StreamControl streamCtrl = null;
+
+                    if (idx < oldControls.Count && oldControls[idx] != null)
+                    {
+                        streamCtrl = oldControls[idx];
+                        streamCtrl.Dock = DockStyle.Fill;
+                        if (idx < cells.Count) streamCtrl.UpdateUrl(cells[idx].Url);
+                    }
+                    else if (idx < cells.Count && !string.IsNullOrEmpty(cells[idx].Url))
+                    {
+                        streamCtrl = new StreamControl(cells[idx].Url) { Dock = DockStyle.Fill };
+                    }
+
+                    if (streamCtrl != null) cellPanel.Controls.Add(streamCtrl);
+                    table.Controls.Add(cellPanel, c, r);
+                    idx++;
+                }
+            }
         }
     }
 }

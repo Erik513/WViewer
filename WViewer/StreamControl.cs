@@ -8,12 +8,15 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Xml;
 
 namespace WViewer
 {
     public partial class StreamControl : UserControl
     {
         private WebView2 webView;
+        private string embedUrl;
+        public string Url { get; private set; }
         public StreamControl()
         {
             this.Dock = DockStyle.Fill;
@@ -64,6 +67,43 @@ namespace WViewer
 
             // Load the stream
             webView.Source = new Uri(embedUrl);
+        }
+        public async void UpdateUrl(string newUrl)
+        {
+            this.Url = newUrl;
+            string newEmbedUrl = StreamHelper.ConvertToEmbedUrl(newUrl);
+
+            if (newEmbedUrl == embedUrl)
+                return; // URL unverändert, nichts tun
+
+            embedUrl = newEmbedUrl;
+
+            await webView.EnsureCoreWebView2Async(null);
+
+            if (string.IsNullOrEmpty(embedUrl))
+            {
+                Label lbl = new Label
+                {
+                    Text = "Invalid Link",
+                    ForeColor = Color.White,
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+
+                this.Controls.Clear();
+                this.Controls.Add(lbl);
+            }
+            else
+            {
+                // WebView2 nur neu laden, wenn nötig
+                if (!this.Controls.Contains(webView))
+                {
+                    this.Controls.Clear();
+                    this.Controls.Add(webView);
+                }
+
+                webView.Source = new Uri(embedUrl);
+            }
         }
     }
 }
