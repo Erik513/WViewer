@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 using static WViewer.MainForm;
 
 namespace WViewer
@@ -17,6 +18,10 @@ namespace WViewer
         private DraggableControl draggableControl;
         private Timer hideTimer;
         private int inactivitySeconds = 3; // Time in seconds before top bar hides
+        private int topBarHeight = 27; // Original height of the top bar
+        private int animationStep = 2; // Pixels per timer tick for animation
+        private bool topBarVisible = true; // current state of top bar
+        private Timer animationTimer;
         private DateTime lastMoveTime = DateTime.Now;
         public LayoutForm()
         {
@@ -30,7 +35,6 @@ namespace WViewer
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (e, s) => this.Close();
 
-
             pboxSettings.Click += PboxSettings_Click;
 
             cbTopMost.CheckedChanged += (s, e) => this.TopMost = cbTopMost.Checked;
@@ -38,7 +42,7 @@ namespace WViewer
             cbTopMost.Checked = false;
 
             // Tooltip for TopMost checkbox
-            ToolTip toolTip = new ToolTip
+            System.Windows.Forms.ToolTip toolTip = new System.Windows.Forms.ToolTip
             {
                 AutoPopDelay = 5000,
                 InitialDelay = 500,
@@ -59,30 +63,46 @@ namespace WViewer
         {
             lastMoveTime = DateTime.Now;
 
-            hideTimer = new Timer
-            {
-                Interval = 500 // Check every 0.5 seconds
-            };
+            // Timer for checking mouse inactivity
+            hideTimer = new Timer { Interval = 500 };
             hideTimer.Tick += HideTimer_Tick;
             hideTimer.Start();
+
+            // Timer for animation
+            animationTimer = new Timer { Interval = 15 }; // small interval for smooth animation
+            animationTimer.Tick += AnimationTimer_Tick;
+            animationTimer.Start();
         }
         // Timer tick to hide/show top bar based on mouse inactivity
         private void HideTimer_Tick(object sender, EventArgs e)
         {
-            if (this.IsDisposed || !this.IsHandleCreated)
-                return;
+            if (this.IsDisposed || !this.IsHandleCreated) return;
 
             var screenRect = this.RectangleToScreen(this.ClientRectangle);
             Point mousePos = Cursor.Position;
 
             if (screenRect.Contains(mousePos))
             {
-                lblTitle.Visible = true;
+                topBarVisible = true;
                 lastMoveTime = DateTime.Now;
             }
             else if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
             {
-                lblTitle.Visible = false;
+                topBarVisible = false;
+            }
+        }
+        // Smooth animation for top bar
+        private void AnimationTimer_Tick(object sender, EventArgs e)
+        {
+            if (lblTitle == null) return;
+
+            if (topBarVisible && lblTitle.Height < topBarHeight)
+            {
+                lblTitle.Height = Math.Min(topBarHeight, lblTitle.Height + animationStep);
+            }
+            else if (!topBarVisible && lblTitle.Height > 0)
+            {
+                lblTitle.Height = Math.Max(0, lblTitle.Height - animationStep);
             }
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
