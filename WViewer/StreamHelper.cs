@@ -17,7 +17,7 @@ namespace WViewer
             {
                 url = url.Trim();
 
-                // YouTube Watch
+                // YouTube Watch URLs
                 if (url.Contains("youtube.com/watch"))
                 {
                     var parts = url.Split(new[] { "v=" }, StringSplitOptions.None);
@@ -41,7 +41,7 @@ namespace WViewer
                     }
                 }
 
-                // YouTube Shortlinks
+                // YouTube shortlinks
                 else if (url.Contains("youtu.be/"))
                 {
                     var parts = url.Split(new[] { "youtu.be/" }, StringSplitOptions.None);
@@ -53,7 +53,7 @@ namespace WViewer
                     }
                 }
 
-                // Twitch
+                // Twitch streams
                 else if (url.Contains("twitch.tv/"))
                 {
                     var parts = url.Split(new[] { "twitch.tv/" }, StringSplitOptions.None);
@@ -65,7 +65,7 @@ namespace WViewer
                     }
                 }
 
-                // Kick
+                // Kick streams
                 else if (url.Contains("kick.com/"))
                 {
                     var parts = url.Split(new[] { "kick.com/" }, StringSplitOptions.None);
@@ -77,34 +77,34 @@ namespace WViewer
                     }
                 }
 
-                // TikTok-Feed laden
+                // TikTok profiles or feed
                 else if (url.Contains("tiktok.com/"))
                 {
-                    // Wenn ein Benutzerprofil angegeben ist
                     if (url.Contains("/@"))
                         return url; // z.B. https://www.tiktok.com/@username
                     else
-                        return "https://www.tiktok.com/trending"; // Standard-Feed
+                        return "https://www.tiktok.com/trending"; // default trending feed
                 }
 
-                // Instagram Reel
+                // Instagram Reels
                 else if (url.Contains("instagram.com/reel/"))
                 {
                     return url.Replace("www.instagram.com", "www.instagram.com/embed");
                 }
-                // Andere URLs prüfen
+                // Other valid URLs
                 if (Uri.TryCreate(url, UriKind.Absolute, out Uri result) &&
                     (result.Scheme == Uri.UriSchemeHttp || result.Scheme == Uri.UriSchemeHttps))
                 {
-                    return url; // gültige andere URL
+                    return url;
                 }
 
-                // Ungültiger "Link" -> null
+                // Invalid or unsupported URL
                 return null;
             }
             catch
             {
-                return null; // Fehler abfangen, statt Exception weiterzuwerfen
+                // Catch any errors and return null
+                return null;
             }
         }
     }
