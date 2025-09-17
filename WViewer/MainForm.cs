@@ -100,6 +100,8 @@ namespace WViewer
         private void StreamPanel_LinkClicked(object sender, string url)
         {
             txtLink.Text = url;
+            txtLink.SelectAll();
+            txtLink.Focus();
             selectedPanel = sender as StreamPanel;
         }
         private void TxtLink_KeyDown(object sender, KeyEventArgs e)
@@ -115,8 +117,8 @@ namespace WViewer
             var panel = sender as StreamPanel;
             if (panel == null) return;
 
-            txtLink.Text = panel.Tag?.ToString() ?? "";
-            selectedPanel = panel;            
+            txtLink.Text = panel.StreamUrl ?? "";
+            selectedPanel = panel;
         }      
         // Add a new link or rename the selected panel
         private void AddOrRenameLink()
