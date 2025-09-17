@@ -16,28 +16,36 @@ namespace WViewer
     {
         private DraggableControl draggableControl;
         private Timer hideTimer;
-        private int inactivitySeconds = 3;
+        private int inactivitySeconds = 3; // Time in seconds before top bar hides
         private DateTime lastMoveTime = DateTime.Now;
         public LayoutForm()
         {
             InitializeComponent();
             this.CenterToScreen();
+
             draggableControl = new DraggableControl(lblTitle);
-            pboxSettings.Click += PboxSettings_Click;
+
+            // Window buttons
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (e, s) => this.Close();
+
+
+            pboxSettings.Click += PboxSettings_Click;
 
             cbTopMost.CheckedChanged += (s, e) => this.TopMost = cbTopMost.Checked;
             this.TopMost = false;
             cbTopMost.Checked = false;
 
-            ToolTip toolTip = new ToolTip();
+            // Tooltip for TopMost checkbox
+            ToolTip toolTip = new ToolTip
+            {
+                AutoPopDelay = 5000,
+                InitialDelay = 500,
+                ReshowDelay = 100,
+                ShowAlways = true
+            };
             toolTip.SetToolTip(cbTopMost, "Keep window always on top");
-            toolTip.AutoPopDelay = 5000;
-            toolTip.InitialDelay = 500;
-            toolTip.ReshowDelay = 100;
-            toolTip.ShowAlways = true;
 
             this.Size = new Size(960, 540);
             this.MinimumSize = new Size(320, 180);
@@ -46,19 +54,23 @@ namespace WViewer
             SetupAutoHideTopBar();
         }
 
+        // Setup auto-hide behavior for the top bar
         private void SetupAutoHideTopBar()
         {
             lastMoveTime = DateTime.Now;
 
-            hideTimer = new Timer();
-            hideTimer.Interval = 500; // check every 0,5 Sec.
+            hideTimer = new Timer
+            {
+                Interval = 500 // Check every 0.5 seconds
+            };
             hideTimer.Tick += HideTimer_Tick;
             hideTimer.Start();
         }
+        // Timer tick to hide/show top bar based on mouse inactivity
         private void HideTimer_Tick(object sender, EventArgs e)
         {
             if (this.IsDisposed || !this.IsHandleCreated)
-                return; // If Form doesnt exist, timer wont do anything
+                return;
 
             var screenRect = this.RectangleToScreen(this.ClientRectangle);
             Point mousePos = Cursor.Position;
@@ -68,10 +80,9 @@ namespace WViewer
                 lblTitle.Visible = true;
                 lastMoveTime = DateTime.Now;
             }
-            else
+            else if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
             {
-                if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
-                    lblTitle.Visible = false;
+                lblTitle.Visible = false;
             }
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -83,32 +94,31 @@ namespace WViewer
 
         private void PboxSettings_Click(object sender, EventArgs e)
         {
-            var mainForm = Application.OpenForms.OfType<MainForm>().First();
-
-            // if minimized -> normalize
-            if (mainForm.WindowState == FormWindowState.Minimized) mainForm.WindowState = FormWindowState.Normal;
-            if (mainForm != null)
-            {
-                var screen = Screen.FromControl(mainForm).WorkingArea;
-
-                // Form center to screen
-                mainForm.Location = new Point(
-                    screen.Left + (screen.Width - mainForm.Width) / 2,
-                    screen.Top + (screen.Height - mainForm.Height) / 2
-                );
-
-                mainForm.BringToFront();
-                mainForm.Activate();
-            }
-            else
+            var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
+            if (mainForm == null)
             {
                 MessageBox.Show("Form does not exist");
+                return;
             }
-        }
 
+            // Restore if minimized
+            if (mainForm.WindowState == FormWindowState.Minimized) mainForm.WindowState = FormWindowState.Normal;
+            // Center main form on screen
+            var screen = Screen.FromControl(mainForm).WorkingArea;
+            mainForm.Location = new Point(
+                screen.Left + (screen.Width - mainForm.Width) / 2,
+                screen.Top + (screen.Height - mainForm.Height) / 2
+            );
+
+            mainForm.BringToFront();
+            mainForm.Activate();
+        }
+        // Constructor to build layout with streams
         public LayoutForm(string tabName, int rows, int cols, List<StreamCell> cells) : this()
         {
             lblTitle.Text = $"WViewer - ({tabName})";
+
+            // Setup table layout
             var table = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -116,12 +126,14 @@ namespace WViewer
                 ColumnCount = cols,
                 Margin = new Padding(2)
             };
+
             for (int r = 0; r < rows; r++)
                 table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
             for (int c = 0; c < cols; c++)
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
 
             int cellIndex = 0;
+            // Populate each cell
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < cols; c++)
@@ -132,18 +144,15 @@ namespace WViewer
                         Margin = new Padding(2),
                         BackColor = Color.Black
                     };
-
                     if (cellIndex < cells.Count)
                     {
                         var cell = cells[cellIndex];
-
                         Label lbl = new Label
                         {
                             Dock = DockStyle.Fill,
                             ForeColor = Color.White,
                             TextAlign = ContentAlignment.MiddleCenter
                         };
-
                         if (cell.IsEmpty)
                         {
                             lbl.Text = "";
@@ -156,8 +165,10 @@ namespace WViewer
                         {
                             try
                             {
-                                var streamCtrl = new StreamControl(cell.Url);
-                                streamCtrl.Dock = DockStyle.Fill;
+                                var streamCtrl = new StreamControl(cell.Url)
+                                {
+                                    Dock = DockStyle.Fill
+                                };
                                 cellPanel.Controls.Add(streamCtrl);
                             }
                             catch
@@ -165,8 +176,8 @@ namespace WViewer
                                 lbl.Text = "(invalid Link)";
                             }
                         }
-
-                        if (lbl.Parent == null) // Label nur hinzufügen, wenn StreamControl nicht gesetzt wurde
+                        // Add label only if no StreamControl is present
+                        if (lbl.Parent == null) 
                             cellPanel.Controls.Add(lbl);
 
                         cellIndex++;
