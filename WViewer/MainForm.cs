@@ -38,8 +38,26 @@ namespace WViewer
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
             btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
             btnClose.Click += (s, e) => this.Close();
+            
+            txtLink.AllowDrop = true;
 
-            txtLink.KeyDown += TxtLink_KeyDown; ;
+            txtLink.DragEnter += (s, e) =>
+            {
+                if (e.Data.GetDataPresent(DataFormats.Text))
+                    e.Effect = DragDropEffects.Copy;
+                else
+                    e.Effect = DragDropEffects.None;
+            };
+
+            txtLink.DragDrop += (s, e) =>
+            {
+                string droppedText = (string)e.Data.GetData(DataFormats.Text);
+                if (!string.IsNullOrWhiteSpace(droppedText))
+                {
+                    txtLink.Text = droppedText;
+                }
+            };
+            txtLink.KeyDown += TxtLink_KeyDown;
             btnAddLink.Click += BtnAddLink_Click;
             pnlLinks.Click += PnlLinks_Click;
 

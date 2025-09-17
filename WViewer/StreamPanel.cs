@@ -61,9 +61,9 @@ namespace WViewer
             btnPasteLink = new Button { Text = "📥", Size = new Size(25, 25), Dock = DockStyle.Left };
 
             // Rechte Buttons
-            btnRefresh = new Button { Text = "R", Size = new Size(25, 25), Dock = DockStyle.Right };
-            btnFullscreen = new Button { Text = "F", Size = new Size(25, 25), Dock = DockStyle.Right };
-            btnClose = new Button { Text = "X", Size = new Size(25, 25), Dock = DockStyle.Right };
+            btnRefresh = new Button { Text = "🔄", Size = new Size(25, 25), Dock = DockStyle.Right };
+            btnFullscreen = new Button { Text = "⛶", Size = new Size(25, 25), Dock = DockStyle.Right };
+            btnClose = new Button { Text = "✖", Size = new Size(25, 25), Dock = DockStyle.Right };
 
             // Borders hinzufügen
             AddButtonBorders(btnOpenBrowser);
@@ -105,12 +105,19 @@ namespace WViewer
             lblLink = new Label
             {
                 Text = "",
-                Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = Color.White,
-                AutoEllipsis = true
+                AutoEllipsis = true,
+                AllowDrop = true,
+                AutoSize = false, // wichtig, sonst nur Textfläche
+            };
+            lblLink.MouseHover += (s, e) =>
+            {
+                tt.SetToolTip(lblLink, lblLink.Text);
             };
             lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
+            lblLink.DragEnter += LblLink_DragEnter;
+            lblLink.DragDrop += LblLink_DragDrop;
             this.Controls.Add(lblLink);
             lblLink.BringToFront(); // sicherstellen, dass Label sichtbar ist
 
@@ -128,7 +135,34 @@ namespace WViewer
         public void CenterLabel()
         {
             if (lblLink == null) return;
-            lblLink.TextAlign = ContentAlignment.MiddleCenter;
+
+            int topBarHeight = topBar?.Height ?? 0;
+
+            lblLink.Width = (int)(this.Width);
+            lblLink.Height = (int)(this.Height - topBarHeight);
+
+            lblLink.Location = new Point(
+                (this.Width - lblLink.Width) / 2,
+                topBarHeight + ((this.Height - topBarHeight - lblLink.Height) / 2)
+            );
+        }
+
+        private void LblLink_DragEnter(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.Text))
+                e.Effect = DragDropEffects.Copy;
+            else
+                e.Effect = DragDropEffects.None;
+        }
+
+        private void LblLink_DragDrop(object sender, DragEventArgs e)
+        {
+            string droppedText = (string)e.Data.GetData(DataFormats.Text);
+            if (!string.IsNullOrWhiteSpace(droppedText))
+            {
+                StreamUrl = droppedText;
+                LinkClicked?.Invoke(this, StreamUrl);
+            }
         }
 
         private void AddButtonBorders(Button btn)
@@ -138,7 +172,7 @@ namespace WViewer
 
             btn.Paint += (s, e) =>
             {
-                using (Pen pen = new Pen(Color.Black, 2))
+                using (Pen pen = new Pen(Color.Black, 1))
                     e.Graphics.DrawRectangle(pen, 0, 0, btn.Width - 1, btn.Height - 1);
             };
         }
