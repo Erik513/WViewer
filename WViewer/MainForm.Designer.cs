@@ -35,7 +35,7 @@
             this.btnAddLink = new System.Windows.Forms.Button();
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this.txtLink = new System.Windows.Forms.TextBox();
-            this.pnlLinks = new System.Windows.Forms.TableLayoutPanel();
+            this.tlpLinks = new System.Windows.Forms.TableLayoutPanel();
             this.tabControl1 = new System.Windows.Forms.TabControl();
             this.btnMinimize = new System.Windows.Forms.Button();
             this.btnMaximize = new System.Windows.Forms.Button();
@@ -113,7 +113,7 @@
             // 
             this.tabPage1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
             this.tabPage1.Controls.Add(this.txtLink);
-            this.tabPage1.Controls.Add(this.pnlLinks);
+            this.tabPage1.Controls.Add(this.tlpLinks);
             this.tabPage1.Controls.Add(this.btnAddLink);
             this.tabPage1.Controls.Add(this.btnOpenStream);
             this.tabPage1.Controls.Add(this.cmbLayout);
@@ -135,20 +135,20 @@
             // 
             // pnlLinks
             // 
-            this.pnlLinks.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.tlpLinks.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.pnlLinks.BackColor = System.Drawing.SystemColors.ControlDarkDark;
-            this.pnlLinks.ColumnCount = 2;
-            this.pnlLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.pnlLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.pnlLinks.Location = new System.Drawing.Point(6, 40);
-            this.pnlLinks.Name = "pnlLinks";
-            this.pnlLinks.RowCount = 2;
-            this.pnlLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.pnlLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.pnlLinks.Size = new System.Drawing.Size(771, 333);
-            this.pnlLinks.TabIndex = 5;
+            this.tlpLinks.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.tlpLinks.ColumnCount = 2;
+            this.tlpLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpLinks.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpLinks.Location = new System.Drawing.Point(6, 40);
+            this.tlpLinks.Name = "pnlLinks";
+            this.tlpLinks.RowCount = 2;
+            this.tlpLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpLinks.Size = new System.Drawing.Size(771, 333);
+            this.tlpLinks.TabIndex = 5;
             // 
             // tabControl1
             // 
@@ -213,7 +213,7 @@
         private System.Windows.Forms.Button btnClose;
         private System.Windows.Forms.Button btnAddLink;
         private System.Windows.Forms.TabPage tabPage1;
-        private System.Windows.Forms.TableLayoutPanel pnlLinks;
+        private System.Windows.Forms.TableLayoutPanel tlpLinks;
         private System.Windows.Forms.TabControl tabControl1;
         private System.Windows.Forms.TextBox txtLink;
         private System.Windows.Forms.Button btnMinimize;
