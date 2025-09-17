@@ -66,6 +66,7 @@
     <Compile Include="BorderlessResizableForm.Designer.cs">
       <DependentUpon>BorderlessResizableForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="DragDropHelper.cs" />
     <Compile Include="DraggableControl.cs" />
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>

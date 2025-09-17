@@ -7,24 +7,27 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using WViewer.Helpers;
 
 namespace WViewer
 {
     public partial class StreamPanel : Panel
     {
+        // UI elements
         public Panel topBar;
         public Label lblLink;
 
         public Button btnOpenBrowser;
         public Button btnCopyLink;
         public Button btnPasteLink;
-
         public Button btnRefresh;
         public Button btnClose;
         public Button btnFullscreen;
 
+        // Events
         public event EventHandler<string> LinkClicked;
 
+        // Property to get/set the displayed URL
         public string StreamUrl
         {
             get => lblLink.Text;
@@ -38,12 +41,25 @@ namespace WViewer
         public StreamPanel()
         {
             InitializeComponent();
+            // Panel appearance
             this.Font = new Font("Segoe UI", 10);
             this.Dock = DockStyle.Fill;
             this.BorderStyle = BorderStyle.None;
             this.BackColor = Color.Gray;
 
-            // --- Top Panel für Buttons ---
+            // Top bar for control buttons
+            InitializeTopBar();
+
+            // Label that displays the stream link
+            InitializeLinkLabel();
+
+            // Subscribe to resize event for keeping label centered
+            this.Resize += (s, e) => CenterLabel();
+        }
+        #region Initialization
+
+        private void InitializeTopBar()
+        {
             topBar = new Panel
             {
                 Dock = DockStyle.Top,
@@ -53,55 +69,47 @@ namespace WViewer
             topBar.Click += (s, e) => LinkClicked?.Invoke(this, null);
             this.Controls.Add(topBar);
 
-            // Top-Bar Buttons
+            // Initialize buttons
+            btnOpenBrowser = CreateButton("🌐", DockStyle.Left);
+            btnCopyLink = CreateButton("📋", DockStyle.Left);
+            btnPasteLink = CreateButton("📥", DockStyle.Left);
+            btnRefresh = CreateButton("🔄", DockStyle.Right);
+            btnFullscreen = CreateButton("⛶", DockStyle.Right);
+            btnClose = CreateButton("✖", DockStyle.Right);
 
-            // Links
-            btnOpenBrowser = new Button { Text = "🌐", Size = new Size(25, 25), Dock = DockStyle.Left };
-            btnCopyLink = new Button { Text = "📋", Size = new Size(25, 25), Dock = DockStyle.Left };
-            btnPasteLink = new Button { Text = "📥", Size = new Size(25, 25), Dock = DockStyle.Left };
-
-            // Rechte Buttons
-            btnRefresh = new Button { Text = "🔄", Size = new Size(25, 25), Dock = DockStyle.Right };
-            btnFullscreen = new Button { Text = "⛶", Size = new Size(25, 25), Dock = DockStyle.Right };
-            btnClose = new Button { Text = "✖", Size = new Size(25, 25), Dock = DockStyle.Right };
-
-            // Borders hinzufügen
-            AddButtonBorders(btnOpenBrowser);
-            AddButtonBorders(btnCopyLink);
-            AddButtonBorders(btnPasteLink);
-            AddButtonBorders(btnRefresh);
-            AddButtonBorders(btnFullscreen);
-            AddButtonBorders(btnClose);
-
-            // ToolTip erstellen
-            ToolTip tt = new ToolTip
-            {
-                AutoPopDelay = 5000,
-                InitialDelay = 500,
-                ReshowDelay = 200,
-                ShowAlways = true
-            };
-
-            // **WICHTIG: Reihenfolge beim Hinzufügen zu Controls**
-            // Links (Openbrowser, Copylink, Pastelink)
+            // Add buttons to topBar (left side first, then right side)
             topBar.Controls.Add(btnPasteLink);
             topBar.Controls.Add(btnCopyLink);
             topBar.Controls.Add(btnOpenBrowser);
-
-            tt.SetToolTip(btnOpenBrowser, "Open link in browser");
-            tt.SetToolTip(btnCopyLink, "Copy link to clipboard");
-            tt.SetToolTip(btnPasteLink, "Paste clipboard text");
-
-            // Rechts (Refresh, Fullscreen, Close)
             topBar.Controls.Add(btnRefresh);
             topBar.Controls.Add(btnFullscreen);
             topBar.Controls.Add(btnClose);
 
+            // Tooltips
+            ToolTip tt = CreateToolTip();
+            tt.SetToolTip(btnOpenBrowser, "Open link in browser");
+            tt.SetToolTip(btnCopyLink, "Copy link to clipboard");
+            tt.SetToolTip(btnPasteLink, "Paste clipboard text");
             tt.SetToolTip(btnRefresh, "Refresh stream");
             tt.SetToolTip(btnFullscreen, "Fullscreen mode");
             tt.SetToolTip(btnClose, "Close stream");
 
-            // Label für Link
+            // Button events
+            btnClose.Click += (s, e) =>
+            {
+                StreamUrl = null;
+                LinkClicked?.Invoke(this, StreamUrl);
+            };
+            btnRefresh.Click += (s, e) => { /* TODO: implement refresh */ };
+            btnFullscreen.Click += (s, e) => { /* TODO: implement fullscreen */ };
+            btnOpenBrowser.Click += (s, e) => OpenInBrowser();
+            btnCopyLink.Click += (s, e) => CopyLink();
+            btnPasteLink.Click += (s, e) => PasteLink();
+        }
+        private void InitializeLinkLabel()
+        {
+            ToolTip tt = CreateToolTip();
+
             lblLink = new Label
             {
                 Text = "",
@@ -109,44 +117,38 @@ namespace WViewer
                 ForeColor = Color.White,
                 AutoEllipsis = true,
                 AllowDrop = true,
-                AutoSize = false, // wichtig, sonst nur Textfläche
+                AutoSize = false
             };
-            lblLink.MouseHover += (s, e) =>
-            {
-                tt.SetToolTip(lblLink, lblLink.Text);
-            };
+
+            lblLink.MouseHover += (s, e) => tt.SetToolTip(lblLink, lblLink.Text);
             lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
-            lblLink.DragEnter += LblLink_DragEnter;
-            lblLink.DragDrop += LblLink_DragDrop;
+            DragDropHelper.EnableTextDragDrop(lblLink, text =>
+            {
+                StreamUrl = text;
+                LinkClicked?.Invoke(this, StreamUrl);
+            });
+
             this.Controls.Add(lblLink);
-            lblLink.BringToFront(); // sicherstellen, dass Label sichtbar ist
-
-            // Button Events
-            btnClose.Click += (s, e) => StreamUrl = "";
-            btnRefresh.Click += (s, e) => { /* Refresh Stream */ };
-            btnFullscreen.Click += (s, e) => { /* Fullscreen */ };
-
-            btnOpenBrowser.Click += (s, e) => OpenInBrowser();
-            btnCopyLink.Click += (s, e) => CopyLink();
-            btnPasteLink.Click += (s, e) => PasteLink();
-
-            this.Resize += (s, e) => CenterLabel();
+            lblLink.BringToFront();
         }
+
+        #endregion
+
+        #region Public Methods
         public void CenterLabel()
         {
             if (lblLink == null) return;
-
             int topBarHeight = topBar?.Height ?? 0;
-
             lblLink.Width = (int)(this.Width);
             lblLink.Height = (int)(this.Height - topBarHeight);
-
             lblLink.Location = new Point(
                 (this.Width - lblLink.Width) / 2,
                 topBarHeight + ((this.Height - topBarHeight - lblLink.Height) / 2)
             );
         }
+        #endregion
 
+        #region Drag & Drop Handlers
         private void LblLink_DragEnter(object sender, DragEventArgs e)
         {
             if (e.Data.GetDataPresent(DataFormats.Text))
@@ -164,23 +166,39 @@ namespace WViewer
                 LinkClicked?.Invoke(this, StreamUrl);
             }
         }
+        #endregion
 
-        private void AddButtonBorders(Button btn)
+        #region Private Helpers
+
+        private Button CreateButton(string text, DockStyle dock)
         {
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderSize = 0; // no Standard-border
+            var btn = new Button
+            {
+                Text = text,
+                Size = new Size(25, 25),
+                Dock = dock,
+                FlatStyle = FlatStyle.Flat
+            };
+            btn.FlatAppearance.BorderSize = 0;
 
+            // Custom border
             btn.Paint += (s, e) =>
             {
                 using (Pen pen = new Pen(Color.Black, 1))
                     e.Graphics.DrawRectangle(pen, 0, 0, btn.Width - 1, btn.Height - 1);
             };
+
+            return btn;
         }
-        protected override void OnPaint(PaintEventArgs e)
+        private ToolTip CreateToolTip()
         {
-            base.OnPaint(e);
-            using (Pen pen = new Pen(Color.Black, 3))
-                e.Graphics.DrawRectangle(pen, 0, 0, this.Width - 1, this.Height - 1);
+            return new ToolTip
+            {
+                AutoPopDelay = 5000,
+                InitialDelay = 500,
+                ReshowDelay = 200,
+                ShowAlways = true
+            };
         }
         private void OpenInBrowser()
         {
@@ -190,21 +208,26 @@ namespace WViewer
                 catch { MessageBox.Show("Ungültige URL"); }
             }
         }
-
         private void CopyLink()
         {
-            if (!string.IsNullOrWhiteSpace(StreamUrl))
-            {
-                Clipboard.SetText(StreamUrl);
-            }
+            if (!string.IsNullOrWhiteSpace(StreamUrl)) Clipboard.SetText(StreamUrl);
         }
 
         private void PasteLink()
         {
-            if (Clipboard.ContainsText())
-            {
-                StreamUrl = Clipboard.GetText();
-            }
+            if (Clipboard.ContainsText()) StreamUrl = Clipboard.GetText();
         }
+        #endregion
+
+        #region Overrides
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            using (Pen pen = new Pen(Color.Black, 3))
+                e.Graphics.DrawRectangle(pen, 0, 0, this.Width - 1, this.Height - 1);
+        }
+
+        #endregion
     }
 }

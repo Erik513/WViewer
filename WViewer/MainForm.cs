@@ -11,6 +11,7 @@ using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using WViewer.Helpers;
 using static System.Windows.Forms.LinkLabel;
 
 namespace WViewer
@@ -50,21 +51,10 @@ namespace WViewer
             
             txtLink.AllowDrop = true;
             txtLink.KeyDown += TxtLink_KeyDown;
-            txtLink.DragEnter += (s, e) =>
-                {
-                    if (e.Data.GetDataPresent(DataFormats.Text))
-                        e.Effect = DragDropEffects.Copy;
-                    else
-                        e.Effect = DragDropEffects.None;
-                };
-            txtLink.DragDrop += (s, e) =>
-                {
-                    string droppedText = (string)e.Data.GetData(DataFormats.Text);
-                    if (!string.IsNullOrWhiteSpace(droppedText))
-                    {
-                        txtLink.Text = droppedText;
-                    }
-                };
+            DragDropHelper.EnableTextDragDrop(txtLink, text =>
+            {
+                txtLink.Text = text;
+            });
 
             GenerateLinkCells(1, 1);
         }
