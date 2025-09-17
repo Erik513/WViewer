@@ -26,6 +26,7 @@ namespace WViewer
 
         // Events
         public event EventHandler<string> LinkClicked;
+        public event EventHandler Deselected;
 
         // Property to get/set the displayed URL
         public string StreamUrl
@@ -53,6 +54,8 @@ namespace WViewer
             // Label that displays the stream link
             InitializeLinkLabel();
 
+            InitializeEvents();
+
             // Subscribe to resize event for keeping label centered
             this.Resize += (s, e) => CenterLabel();
         }
@@ -66,7 +69,6 @@ namespace WViewer
                 Height = 30,
                 BackColor = Color.DarkGray
             };
-            topBar.Click += (s, e) => LinkClicked?.Invoke(this, null);
             this.Controls.Add(topBar);
 
             // Initialize buttons
@@ -78,12 +80,10 @@ namespace WViewer
             btnClose = CreateButton("✖", DockStyle.Right);
 
             // Add buttons to topBar (left side first, then right side)
-            topBar.Controls.Add(btnPasteLink);
-            topBar.Controls.Add(btnCopyLink);
-            topBar.Controls.Add(btnOpenBrowser);
-            topBar.Controls.Add(btnRefresh);
-            topBar.Controls.Add(btnFullscreen);
-            topBar.Controls.Add(btnClose);
+            topBar.Controls.AddRange(new Control[] 
+            {
+                btnPasteLink, btnCopyLink, btnOpenBrowser, btnRefresh, btnFullscreen, btnClose
+            });
 
             // Tooltips
             ToolTip tt = CreateToolTip();
@@ -93,18 +93,19 @@ namespace WViewer
             tt.SetToolTip(btnRefresh, "Refresh stream");
             tt.SetToolTip(btnFullscreen, "Fullscreen mode");
             tt.SetToolTip(btnClose, "Close stream");
+        }
+        private void InitializeEvents()
+        {
+            topBar.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
+            lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
 
-            // Button events
-            btnClose.Click += (s, e) =>
-            {
-                StreamUrl = null;
-                LinkClicked?.Invoke(this, StreamUrl);
-            };
-            btnRefresh.Click += (s, e) => { /* TODO: implement refresh */ };
-            btnFullscreen.Click += (s, e) => { /* TODO: implement fullscreen */ };
-            btnOpenBrowser.Click += (s, e) => OpenInBrowser();
-            btnCopyLink.Click += (s, e) => CopyLink();
-            btnPasteLink.Click += (s, e) => PasteLink();
+            Action deselect = () => Deselected?.Invoke(this, EventArgs.Empty);
+            btnClose.Click += (s, e) => { StreamUrl = null; deselect(); };
+            btnOpenBrowser.Click += (s, e) => { OpenInBrowser(); deselect(); };
+            btnCopyLink.Click += (s, e) => { CopyLink(); deselect(); };
+            btnPasteLink.Click += (s, e) => { PasteLink(); deselect(); };
+            btnRefresh.Click += (s, e) => { /* Refresh */ deselect(); };
+            btnFullscreen.Click += (s, e) => { /* Fullscreen */ deselect(); };
         }
         private void InitializeLinkLabel()
         {
@@ -121,7 +122,6 @@ namespace WViewer
             };
 
             lblLink.MouseHover += (s, e) => tt.SetToolTip(lblLink, lblLink.Text);
-            lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
             DragDropHelper.EnableTextDragDrop(lblLink, text =>
             {
                 StreamUrl = text;
@@ -145,26 +145,6 @@ namespace WViewer
                 (this.Width - lblLink.Width) / 2,
                 topBarHeight + ((this.Height - topBarHeight - lblLink.Height) / 2)
             );
-        }
-        #endregion
-
-        #region Drag & Drop Handlers
-        private void LblLink_DragEnter(object sender, DragEventArgs e)
-        {
-            if (e.Data.GetDataPresent(DataFormats.Text))
-                e.Effect = DragDropEffects.Copy;
-            else
-                e.Effect = DragDropEffects.None;
-        }
-
-        private void LblLink_DragDrop(object sender, DragEventArgs e)
-        {
-            string droppedText = (string)e.Data.GetData(DataFormats.Text);
-            if (!string.IsNullOrWhiteSpace(droppedText))
-            {
-                StreamUrl = droppedText;
-                LinkClicked?.Invoke(this, StreamUrl);
-            }
         }
         #endregion
 

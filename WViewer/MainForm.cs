@@ -21,6 +21,7 @@ namespace WViewer
         private DraggableControl draggableControl;
         private List<string> streamUrls = new List<string>();
         private StreamPanel selectedPanel;
+        private Panel selectedContainer;
         public MainForm()
         {
             InitializeComponent();
@@ -87,22 +88,68 @@ namespace WViewer
             {
                 for (int c = 0; c < cols; c++)
                 {
+                    var container = new Panel
+                    {
+                        Dock = DockStyle.Fill,
+                        Margin = new Padding(2),
+                        Padding = new Padding(3),
+                        BackColor = Color.Black // default "border"
+                    };
                     var sp = new StreamPanel
                     {
                         StreamUrl = "" // initially empty
                     };
                     sp.LinkClicked += StreamPanel_LinkClicked;
+                    sp.Deselected += StreamPanel_Deselected;
 
-                    tlpLinks.Controls.Add(sp, c, r);
+                    // add StreamPanel into container
+                    container.Controls.Add(sp);
+
+                    // add container into table cell
+                    tlpLinks.Controls.Add(container, c, r);
                 }
             }
         }
         private void StreamPanel_LinkClicked(object sender, string url)
         {
+            var panel = sender as StreamPanel;
+            if (panel == null) return;
+
+            var container = panel.Parent as Panel;
+            if (container == null) return;
+
+            // Deselect if same container is clicked again
+            if (selectedContainer == container)
+            {
+                selectedContainer.BackColor = Color.Black;
+                selectedContainer = null;
+                selectedPanel = null;
+                txtLink.Text = "";
+                return;
+            }
+
+            // Reset old selection
+            if (selectedContainer != null)
+                selectedContainer.BackColor = Color.Black;
+
+            // Apply new selection
+            selectedContainer = container;
+            selectedContainer.BackColor = Color.Green;
+            selectedPanel = panel;
+
             txtLink.Text = url;
             txtLink.SelectAll();
             txtLink.Focus();
-            selectedPanel = sender as StreamPanel;
+        }
+        private void StreamPanel_Deselected(object sender, EventArgs e)
+        {
+            if (selectedContainer != null)
+            {
+                selectedContainer.BackColor = Color.Black;
+                selectedContainer = null;
+                selectedPanel = null;
+                txtLink.Text = "";
+            }
         }
         private void TxtLink_KeyDown(object sender, KeyEventArgs e)
         {
@@ -117,6 +164,7 @@ namespace WViewer
             var panel = sender as StreamPanel;
             if (panel == null) return;
 
+            
             txtLink.Text = panel.StreamUrl ?? "";
             selectedPanel = panel;
         }      
@@ -151,23 +199,20 @@ namespace WViewer
             int rows = tlpLinks.RowCount;
             int cols = tlpLinks.ColumnCount;
             List<StreamCell> cells = new List<StreamCell>();
-            foreach (var panel in tlpLinks.Controls.OfType<StreamPanel>())
+            foreach (Panel container in tlpLinks.Controls)
             {
-                string url = panel.StreamUrl ?? "";
+                var panel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
+                if (panel == null) continue;
+
+                string embedUrl = StreamHelper.ConvertToEmbedUrl(panel.StreamUrl ?? "");
 
                 var cell = new StreamCell
                 {
-                    Url = url,
-                    IsValid = string.IsNullOrWhiteSpace(url) ? true : ValidateUrl(url)
+                    Url = embedUrl,
+                    IsValid = !string.IsNullOrEmpty(embedUrl)
                 };
 
                 cells.Add(cell);
-            }
-            // Prevent opening if all cells are empty
-            if (cells.All(c => c.IsEmpty))
-            {
-                MessageBox.Show("Please add at least one link.");
-                return;
             }
             var currentTab = tabControl1.SelectedTab;
             if (currentTab != null)
@@ -176,14 +221,6 @@ namespace WViewer
                 var layoutForm = new LayoutForm(tabName, rows, cols, cells);
                 layoutForm.Show();
             }
-        }
-        // Check if URL is valid
-        private bool ValidateUrl(string url)
-        {
-            if (string.IsNullOrWhiteSpace(url))
-                return false;
-
-            return Uri.TryCreate(url, UriKind.Absolute, out _);
         }
         private void CmbLayout_SelectedIndexChanged(object sender, EventArgs e)
         {

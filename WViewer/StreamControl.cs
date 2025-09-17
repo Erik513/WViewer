@@ -17,7 +17,7 @@ namespace WViewer
         public StreamControl()
         {
             this.Dock = DockStyle.Fill;
-            
+
             // Initialize WebView2
             webView = new WebView2
             {
