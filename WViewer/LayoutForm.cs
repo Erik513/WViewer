@@ -26,7 +26,6 @@ namespace WViewer
         public LayoutForm()
         {
             InitializeComponent();
-            this.CenterToScreen();
 
             draggableControl = new DraggableControl(lblTitle);
 
@@ -54,6 +53,7 @@ namespace WViewer
             this.Size = new Size(960, 540);
             this.MinimumSize = new Size(320, 180);
             this.BackColor = Color.Black;
+            this.CenterToScreen();
 
             SetupAutoHideTopBar();
         }

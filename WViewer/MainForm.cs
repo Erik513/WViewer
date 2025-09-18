@@ -24,9 +24,9 @@ namespace WViewer
         public MainForm()
         {
             InitializeComponent();
-            this.CenterToScreen();
             this.MinimumSize = new Size(600, 500);
             this.Size = new Size(600, 500);
+            this.CenterToScreen();
 
             draggableControl = new DraggableControl(lblTitle);
 
@@ -36,7 +36,7 @@ namespace WViewer
             btnClose.Click += (s, e) => this.Close();
 
             btnAddLink.Click += (s,e) => AddOrRenameLink();
-            btnOpenStream.Click += BtnOpenStream_Click;
+            btnOpenStream.Click += (s,e) => OpenOrUpdateLayoutForm();
             
             cmbLayout.Items.AddRange(new string[]
             {
@@ -46,7 +46,9 @@ namespace WViewer
             });
             cmbLayout.SelectedIndex = 0;
             cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
-            
+
+            tabControl1.SelectedIndexChanged += (s, e) => UpdateBtnOpenStreamStatus();
+
             tlpLinks.Click += PnlLinks_Click;
             
             txtLink.AllowDrop = true;
@@ -57,6 +59,7 @@ namespace WViewer
             });
 
             GenerateLinkCells(1, 1);
+            OpenOrUpdateLayoutForm();
         }
         // Diese Methode sammelt alle aktuellen URLs und teilt sie den LayoutForms mit
         private void UpdateLayoutForms(bool keepStreams = true, bool refreshUi = true)
@@ -91,9 +94,10 @@ namespace WViewer
         private void GenerateLinkCells(int rows, int cols)
         {
             // 1. Alte URLs speichern
-            var previousUrls = tlpLinks.Controls.OfType<Panel>()
-                .Select(p => p.Controls.OfType<StreamPanel>().FirstOrDefault()?.StreamUrl ?? "")
-                .ToList();
+            var previousUrls = tlpLinks.Controls
+                                       .OfType<Panel>()
+                                       .Select(p => GetStreamPanelFromContainer(p)?.StreamUrl ?? "")
+                                       .ToList();
 
             tlpLinks.Controls.Clear();
             selectedPanel = null;
@@ -113,18 +117,8 @@ namespace WViewer
             {
                 for (int c = 0; c < cols; c++)
                 {
-                    var container = new Panel
-                    {
-                        Dock = DockStyle.Fill,
-                        Margin = new Padding(2),
-                        Padding = new Padding(3),
-                        BackColor = Color.Black
-                    };
-
-                    var sp = new StreamPanel
-                    {
-                        StreamUrl = urlIndex < previousUrls.Count ? previousUrls[urlIndex] : ""
-                    };
+                    var container = new Panel { Dock = DockStyle.Fill, Margin = new Padding(2), Padding = new Padding(3), BackColor = Color.Black };
+                    var sp = new StreamPanel { StreamUrl = urlIndex < previousUrls.Count ? previousUrls[urlIndex] : "" };
 
                     sp.LinkClicked += StreamPanel_LinkClicked;
                     sp.Deselected += StreamPanel_Deselected;
@@ -133,7 +127,6 @@ namespace WViewer
 
                     container.Controls.Add(sp);
                     tlpLinks.Controls.Add(container, c, r);
-
                     urlIndex++;
                 }
             }
@@ -157,7 +150,6 @@ namespace WViewer
         private void OnStreamPanelUrlChanged(StreamPanel panel, string newUrl)
         {
             panel.StreamUrl = newUrl;
-
             int index = GetPanelIndex(panel);
             if (index >= 0)
             {
@@ -167,9 +159,68 @@ namespace WViewer
                 streamUrls[index] = newUrl;
             }
 
-            foreach (var layout in Application.OpenForms.OfType<LayoutForm>())
-                layout.UpdatePanelUrl(index, newUrl); // URL ändern
+            // LayoutForm dynamisch öffnen oder aktualisieren
+            OpenOrUpdateLayoutForm();
         }
+
+        private void OpenOrUpdateLayoutForm()
+        {
+            int rows = tlpLinks.RowCount;
+            int cols = tlpLinks.ColumnCount;
+
+            // 1. Alle StreamPanels sammeln
+            var panels = tlpLinks.Controls
+                .OfType<Panel>()
+                .Select(p => p.Controls.OfType<StreamPanel>().FirstOrDefault())
+                .ToList();
+
+            // 2. Prüfen, ob mindestens ein Link existiert
+            if (!panels.Any(p => !string.IsNullOrEmpty(p?.StreamUrl)))
+                return; // kein Link -> LayoutForm nicht öffnen
+
+            // 3. StreamCell Liste erstellen
+            List<StreamCell> cells = panels
+                .Select(panel => new StreamCell
+                {
+                    Url = StreamHelper.ConvertToEmbedUrl(panel?.StreamUrl ?? ""),
+                    IsValid = !string.IsNullOrEmpty(panel?.StreamUrl)
+                }).ToList();
+
+            var currentTab = tabControl1.SelectedTab;
+            if (currentTab != null)
+            {
+                string tabName = currentTab.Text;
+                var layoutForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
+
+                if (layoutForm == null)
+                {
+                    layoutForm = new LayoutForm(tabName, rows, cols, cells) { Tag = tabName };
+                    layoutForm.FormClosed += (s, e) => UpdateBtnOpenStreamStatus();
+                    layoutForm.Show();
+                }
+                else
+                {
+                    layoutForm.RefreshPanels(cells); // Labels & URLs aktualisieren, Streams bleiben geladen
+                }
+            }
+            this.BringToFront();
+        }
+        private void UpdateBtnOpenStreamStatus()
+        {
+            var currentTab = tabControl1.SelectedTab;
+            if (currentTab == null)
+            {
+                btnOpenStream.Enabled = false;
+                return;
+            }
+
+            string tabName = currentTab.Text;
+            bool layoutFormOpen = Application.OpenForms.OfType<LayoutForm>()
+                                      .Any(f => f.Tag?.ToString() == tabName);
+
+            btnOpenStream.Enabled = !layoutFormOpen;
+        }
+
 
         private int GetPanelIndex(StreamPanel panel)
         {
@@ -183,67 +234,72 @@ namespace WViewer
             return pos.Row * tlpLinks.ColumnCount + pos.Column;
         }
 
+        private void SelectPanel(StreamPanel panel)
+        {
+            selectedPanel = panel;
+            selectedContainer = GetContainerFromStreamPanel(panel);
+            selectedContainer.BackColor = Color.Green;
+            txtLink.Text = panel.StreamUrl ?? "";
+            txtLink.SelectAll();
+            txtLink.Focus();
+        }
+
+        private void DeselectPanel()
+        {
+            if (selectedContainer != null)
+                selectedContainer.BackColor = Color.Black;
+            selectedPanel = null;
+            selectedContainer = null;
+            txtLink.Text = "";
+        }
+        private StreamPanel GetStreamPanelFromContainer(Panel container)
+        {
+            return container?.Controls.OfType<StreamPanel>().FirstOrDefault();
+        }
+        private Panel GetContainerFromStreamPanel(StreamPanel panel)
+        {
+            return panel?.Parent as Panel;
+        }
         private void StreamPanel_LinkClicked(object sender, string url)
         {
             var panel = sender as StreamPanel;
             if (panel == null) return;
+            var container = GetContainerFromStreamPanel(panel);
 
-            var container = panel.Parent as Panel;
-            if (container == null) return;
-
-            // first click: select
             if (selectedContainer == null)
             {
-                selectedContainer = container;
-                selectedContainer.BackColor = Color.Green;
-                selectedPanel = panel;
-                txtLink.Text = panel.StreamUrl ?? "";
-                txtLink.SelectAll();
-                txtLink.Focus();
+                SelectPanel(panel);
                 return;
             }
 
-            // clicking the same container -> deselect
             if (selectedContainer == container)
             {
-                selectedContainer.BackColor = Color.Black;
-                selectedContainer = null;
-                selectedPanel = null;
-                txtLink.Text = "";
+                DeselectPanel();
                 return;
             }
 
-            // different container -> swap URLs in main, then swap panels in layout form(s)
             var otherPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
             if (otherPanel != null && selectedPanel != null)
             {
-                // compute indices BEFORE changing anything
                 int index1 = GetPanelIndex(selectedPanel);
                 int index2 = GetPanelIndex(otherPanel);
 
-                // swap the URLs in the main UI's StreamPanels
+                // URLs tauschen
                 string tempUrl = selectedPanel.StreamUrl;
                 selectedPanel.StreamUrl = otherPanel.StreamUrl;
                 otherPanel.StreamUrl = tempUrl;
 
-                // refresh their labels
                 selectedPanel.CenterLabel();
                 otherPanel.CenterLabel();
 
-                // tell all open LayoutForms to swap the two cells (no reload)
+                // LayoutForms benachrichtigen
                 foreach (var layout in Application.OpenForms.OfType<LayoutForm>())
-                {
                     layout.SwapPanels(index1, index2);
-                }
             }
-
-            // clear selection
-            selectedContainer.BackColor = Color.Black;
-            container.BackColor = Color.Black;
-            selectedContainer = null;
-            selectedPanel = null;
-            txtLink.Text = "";
+            OpenOrUpdateLayoutForm();
+            DeselectPanel();
         }
+
 
         private void StreamPanel_Deselected(object sender, EventArgs e)
         {
@@ -278,18 +334,18 @@ namespace WViewer
             string link = txtLink.Text.Trim();
             if (string.IsNullOrEmpty(link)) return;
 
-            // Rename existing panel
             if (selectedPanel != null)
             {
                 selectedPanel.StreamUrl = link;
                 selectedPanel.CenterLabel();
-                selectedPanel = null; // deselect after update
+                selectedPanel = null;
                 txtLink.Text = "";
+
                 UpdateLayoutForms(keepStreams: true, refreshUi: true);
+                OpenOrUpdateLayoutForm();
                 return;
             }
 
-            // Otherwise, take the first empty cell
             var target = tlpLinks.Controls.OfType<StreamPanel>()
                              .FirstOrDefault(sp => string.IsNullOrEmpty(sp.StreamUrl));
 
@@ -298,7 +354,9 @@ namespace WViewer
             target.StreamUrl = link;
             target.CenterLabel();
             txtLink.Text = "";
+
             UpdateLayoutForms(keepStreams: true, refreshUi: true);
+            OpenOrUpdateLayoutForm();
         }
         private void BtnOpenStream_Click(object sender, EventArgs e)
         {
@@ -355,6 +413,7 @@ namespace WViewer
             {
                 GenerateLinkCells(layout.rows, layout.cols);  // Hauptform: neues Grid
                 UpdateLayoutForms(keepStreams: false);        // LayoutForm: komplette Neuanordnung inkl. neuer Größe
+                OpenOrUpdateLayoutForm();
             }
         }
 
