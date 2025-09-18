@@ -28,17 +28,20 @@ namespace WViewer
         public event EventHandler<string> LinkClicked;
         public event EventHandler Deselected;
 
-        public event EventHandler RefreshClicked;
+        public event Action<StreamPanel> OnRefreshClicked;
         public event EventHandler<string> UrlChanged;
 
+        private string streamUrl = "";
         // Property to get/set the displayed URL
         public string StreamUrl
         {
-            get => lblLink.Text;
+            get => streamUrl;
             set
             {
+                streamUrl = value ?? "";
                 lblLink.Text = value ?? "";
                 CenterLabel();
+                UrlChanged?.Invoke(this, lblLink.Text);
             }
         }
 
@@ -103,17 +106,26 @@ namespace WViewer
             lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
 
             Action deselect = () => Deselected?.Invoke(this, EventArgs.Empty);
-            btnClose.Click += (s, e) => { StreamUrl = null; deselect(); };
+            btnClose.Click += (s, e) =>
+            {
+                StreamUrl = ""; // URL löschen → löst UrlChanged aus
+                Deselected?.Invoke(this, EventArgs.Empty); // Panel deselektieren
+            };
             btnOpenBrowser.Click += (s, e) => { OpenInBrowser(); deselect(); };
             btnCopyLink.Click += (s, e) => { CopyLink(); deselect(); };
-            btnPasteLink.Click += (s, e) => { PasteLink(); deselect(); };
-            btnRefresh.Click += (s, e) => { RefreshLink(); deselect(); };
-            btnFullscreen.Click += (s, e) => { /* Fullscreen */ deselect(); };
-        }
+            btnPasteLink.Click += (s, e) =>
+            {
+                if (Clipboard.ContainsText())
+                {
+                    StreamUrl = Clipboard.GetText(); // löst UrlChanged aus
+                }
+            };
+            btnRefresh.Click += (s, e) =>
+            {
+                OnRefreshClicked?.Invoke(this);
+            };
 
-        private void RefreshLink()
-        {
-            RefreshClicked?.Invoke(this, EventArgs.Empty);
+            btnFullscreen.Click += (s, e) => { /* Fullscreen */ deselect(); };
         }
         private void OnUrlChanged(string newUrl)
         {
@@ -203,11 +215,6 @@ namespace WViewer
         private void CopyLink()
         {
             if (!string.IsNullOrWhiteSpace(StreamUrl)) Clipboard.SetText(StreamUrl);
-        }
-
-        private void PasteLink()
-        {
-            if (Clipboard.ContainsText()) StreamUrl = Clipboard.GetText();
         }
         #endregion
 

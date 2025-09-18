@@ -216,17 +216,38 @@ namespace WViewer
                 var cellPanel = table.Controls[i] as Panel;
                 if (cellPanel == null) continue;
 
+                // Prüfen, ob bereits ein StreamControl vorhanden ist
                 var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
                 if (streamCtrl != null)
                 {
-                    // wirklich neu laden
+                    // URL setzen → StreamControl lädt den Stream automatisch neu
                     streamCtrl.UpdateUrl(cells[i].Url);
                 }
                 else
                 {
-                    // Optional: falls kein Control existiert
+                    // Wenn kein StreamControl vorhanden, neu erstellen
                     if (!string.IsNullOrEmpty(cells[i].Url))
-                        cellPanel.Controls.Add(new StreamControl(cells[i].Url) { Dock = DockStyle.Fill });
+                    {
+                        var newCtrl = new StreamControl(cells[i].Url)
+                        {
+                            Dock = DockStyle.Fill
+                        };
+                        cellPanel.Controls.Clear();
+                        cellPanel.Controls.Add(newCtrl);
+                    }
+                    else
+                    {
+                        // Optional: Platzhalter-Label anzeigen, falls URL leer
+                        var lbl = new Label
+                        {
+                            Text = "",
+                            ForeColor = Color.White,
+                            Dock = DockStyle.Fill,
+                            TextAlign = ContentAlignment.MiddleCenter
+                        };
+                        cellPanel.Controls.Clear();
+                        cellPanel.Controls.Add(lbl);
+                    }
                 }
             }
         }
@@ -259,22 +280,6 @@ namespace WViewer
                 table.SetCellPosition(ctrl1, new TableLayoutPanelCellPosition(col2, row2));
             if (ctrl2 != null)
                 table.SetCellPosition(ctrl2, new TableLayoutPanelCellPosition(col1, row1));
-        }
-        public void UpdatePanelUrl(int index, string newUrl)
-        {
-            if (index < 0 || index >= table.Controls.Count) return;
-
-            var cellPanel = table.Controls[index] as Panel;
-            if (cellPanel == null) return;
-
-            var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
-            if (streamCtrl != null)
-                streamCtrl.UpdateUrl(newUrl);
-            else
-            {
-                cellPanel.Controls.Clear();
-                cellPanel.Controls.Add(new StreamControl(newUrl) { Dock = DockStyle.Fill });
-            }
         }
         public void UpdatePanelUrls(List<MainForm.StreamCell> cells)
         {

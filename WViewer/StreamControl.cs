@@ -15,6 +15,7 @@ namespace WViewer
     public partial class StreamControl : UserControl
     {
         private WebView2 webView;
+        private bool webViewInitialized = false;
         private string embedUrl;
         public string Url { get; private set; }
         public StreamControl()
@@ -44,65 +45,79 @@ namespace WViewer
         /// <param name="url">Original stream URL</param>
         private async void Initialize(string url)
         {
-            await webView.EnsureCoreWebView2Async(null);
+            embedUrl = StreamHelper.ConvertToEmbedUrl(url);
 
-            // Convert the URL to an embeddable format (YouTube, Twitch, etc.)
-            string embedUrl = StreamHelper.ConvertToEmbedUrl(url);
-
-            // Show placeholder if the URL is invalid
-            if (string.IsNullOrEmpty(embedUrl))
+            if (!webViewInitialized)
             {
-                Label lbl = new Label
-                {
-                    Text = "Invalid Link",
-                    ForeColor = Color.White,
-                    Dock = DockStyle.Fill,
-                    TextAlign = ContentAlignment.MiddleCenter
-                };
-
-                this.Controls.Clear();
-                this.Controls.Add(lbl);
-                return;
+                await webView.EnsureCoreWebView2Async(null);
+                webViewInitialized = true;
             }
 
-            // Load the stream
-            webView.Source = new Uri(embedUrl);
+            LoadStream(embedUrl);
         }
-        public async void UpdateUrl(string newUrl)
+        public async void UpdateUrl(string newUrl, bool forceReload = false)
         {
             this.Url = newUrl;
             string newEmbedUrl = StreamHelper.ConvertToEmbedUrl(newUrl);
 
-            if (newEmbedUrl == embedUrl)
-                return; // URL unverändert, nichts tun
+            if (!forceReload && newEmbedUrl == embedUrl)
+                return;
 
             embedUrl = newEmbedUrl;
 
             await webView.EnsureCoreWebView2Async(null);
 
+            this.Controls.Clear(); // alte Controls entfernen
+
             if (string.IsNullOrEmpty(embedUrl))
             {
                 Label lbl = new Label
                 {
-                    Text = "Invalid Link",
+                    Text = "",
                     ForeColor = Color.White,
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleCenter
                 };
-
-                this.Controls.Clear();
                 this.Controls.Add(lbl);
             }
             else
             {
-                // WebView2 nur neu laden, wenn nötig
-                if (!this.Controls.Contains(webView))
+                this.Controls.Add(webView);
+                webView.Dock = DockStyle.Fill;
+
+                // ForceReload: füge einen zufälligen Parameter hinzu
+                string reloadUrl = embedUrl;
+                if (forceReload)
                 {
-                    this.Controls.Clear();
-                    this.Controls.Add(webView);
+                    string separator = embedUrl.Contains("?") ? "&" : "?";
+                    reloadUrl += $"{separator}reload={Guid.NewGuid()}";
                 }
 
-                webView.Source = new Uri(embedUrl);
+                webView.CoreWebView2.Navigate(reloadUrl);
+            }
+        }
+
+        private void LoadStream(string url)
+        {
+            this.Controls.Clear();
+
+            if (string.IsNullOrEmpty(url))
+            {
+                Label lbl = new Label
+                {
+                    Text = "",
+                    ForeColor = Color.White,
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+                this.Controls.Add(lbl);
+            }
+            else
+            {
+                if (!this.Controls.Contains(webView))
+                    this.Controls.Add(webView);
+
+                webView.Source = new Uri(url);
             }
         }
     }
