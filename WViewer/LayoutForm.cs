@@ -164,41 +164,31 @@ namespace WViewer
                         Margin = new Padding(2),
                         BackColor = Color.Black
                     };
+
                     if (cellIndex < cells.Count)
                     {
                         var cell = cells[cellIndex];
-                        Label lbl = new Label
+
+                        // StreamControl nur erstellen, wenn URL existiert
+                        if (!string.IsNullOrEmpty(cell.Url))
                         {
-                            Dock = DockStyle.Fill,
-                            ForeColor = Color.White,
-                            TextAlign = ContentAlignment.MiddleCenter
-                        };
-                        if (cell.IsEmpty)
-                        {
-                            lbl.Text = "";
-                        }
-                        else if (!cell.IsValid)
-                        {
-                            lbl.Text = "invalid Link.";
+                            var streamCtrl = new StreamControl(cell.Url)
+                            {
+                                Dock = DockStyle.Fill
+                            };
+                            cellPanel.Controls.Add(streamCtrl);
                         }
                         else
                         {
-                            try
+                            var lbl = new Label
                             {
-                                var streamCtrl = new StreamControl(cell.Url)
-                                {
-                                    Dock = DockStyle.Fill
-                                };
-                                cellPanel.Controls.Add(streamCtrl);
-                            }
-                            catch
-                            {
-                                lbl.Text = "(invalid Link)";
-                            }
-                        }
-                        // Add label only if no StreamControl is present
-                        if (lbl.Parent == null)
+                                Text = "",
+                                ForeColor = Color.White,
+                                Dock = DockStyle.Fill,
+                                TextAlign = ContentAlignment.MiddleCenter
+                            };
                             cellPanel.Controls.Add(lbl);
+                        }
 
                         cellIndex++;
                     }
@@ -211,76 +201,44 @@ namespace WViewer
         }
         public void RefreshPanels(List<MainForm.StreamCell> cells)
         {
-            for (int i = 0; i < cells.Count && i < table.Controls.Count; i++)
+            for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
             {
                 var cellPanel = table.Controls[i] as Panel;
                 if (cellPanel == null) continue;
 
-                // Prüfen, ob bereits ein StreamControl vorhanden ist
                 var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
                 if (streamCtrl != null)
                 {
-                    // URL setzen → StreamControl lädt den Stream automatisch neu
-                    streamCtrl.UpdateUrl(cells[i].Url);
+                    streamCtrl.UpdateUrl(cells[i].Url); // nur URL setzen
                 }
-                else
+                else if (!string.IsNullOrEmpty(cells[i].Url))
                 {
-                    // Wenn kein StreamControl vorhanden, neu erstellen
-                    if (!string.IsNullOrEmpty(cells[i].Url))
-                    {
-                        var newCtrl = new StreamControl(cells[i].Url)
-                        {
-                            Dock = DockStyle.Fill
-                        };
-                        cellPanel.Controls.Clear();
-                        cellPanel.Controls.Add(newCtrl);
-                    }
-                    else
-                    {
-                        // Optional: Platzhalter-Label anzeigen, falls URL leer
-                        var lbl = new Label
-                        {
-                            Text = "",
-                            ForeColor = Color.White,
-                            Dock = DockStyle.Fill,
-                            TextAlign = ContentAlignment.MiddleCenter
-                        };
-                        cellPanel.Controls.Clear();
-                        cellPanel.Controls.Add(lbl);
-                    }
+                    var newCtrl = new StreamControl(cells[i].Url) { Dock = DockStyle.Fill };
+                    cellPanel.Controls.Clear();
+                    cellPanel.Controls.Add(newCtrl);
                 }
             }
         }
         public void SwapPanels(int index1, int index2)
         {
-            if (table == null) return;
-            if (index1 == index2) return;
+            if (table == null || index1 == index2) return;
 
             int cols = Math.Max(1, table.ColumnCount);
-            int rows = Math.Max(1, table.RowCount);
-
-            // bounds check (use total cells = rows * cols)
-            int total = rows * cols;
-            if (index1 < 0 || index1 >= total) return;
-            if (index2 < 0 || index2 >= total) return;
-
             int row1 = index1 / cols;
             int col1 = index1 % cols;
             int row2 = index2 / cols;
             int col2 = index2 % cols;
 
-            var ctrl1 = table.GetControlFromPosition(col1, row1); // may be null
-            var ctrl2 = table.GetControlFromPosition(col2, row2); // may be null
+            var ctrl1 = table.GetControlFromPosition(col1, row1);
+            var ctrl2 = table.GetControlFromPosition(col2, row2);
 
-            // If both null, nothing to swap
             if (ctrl1 == null && ctrl2 == null) return;
 
-            // Move them by setting their target cells
-            if (ctrl1 != null)
-                table.SetCellPosition(ctrl1, new TableLayoutPanelCellPosition(col2, row2));
-            if (ctrl2 != null)
-                table.SetCellPosition(ctrl2, new TableLayoutPanelCellPosition(col1, row1));
+            // Physische Positionen tauschen
+            if (ctrl1 != null) table.SetCellPosition(ctrl1, new TableLayoutPanelCellPosition(col2, row2));
+            if (ctrl2 != null) table.SetCellPosition(ctrl2, new TableLayoutPanelCellPosition(col1, row1));
         }
+
         public void UpdatePanelUrls(List<MainForm.StreamCell> cells)
         {
             for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
@@ -290,7 +248,7 @@ namespace WViewer
 
                 var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
                 if (streamCtrl != null)
-                    streamCtrl.UpdateUrl(cells[i].Url);
+                    streamCtrl.UpdateUrl(cells[i].Url); // URL ändern, Stream lädt automatisch, aber Swap bleibt
             }
         }
 
@@ -338,5 +296,41 @@ namespace WViewer
                 }
             }
         }
+        public void RefreshPanelsFromStreamUrls(List<(string TlpName, int Id, string Url)> urls, string tlpName)
+        {
+            if (table == null) return;
+
+            for (int i = 0; i < table.Controls.Count; i++)
+            {
+                var cellPanel = table.Controls[i] as Panel;
+                if (cellPanel == null) continue;
+
+                var urlTuple = urls.FirstOrDefault(t => t.TlpName == tlpName && t.Id == i);
+                string url = urlTuple != default ? urlTuple.Url : "";
+
+                var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+                if (streamCtrl != null)
+                    streamCtrl.UpdateUrl(url);
+                else if (!string.IsNullOrEmpty(url))
+                {
+                    var newCtrl = new StreamControl(url) { Dock = DockStyle.Fill };
+                    cellPanel.Controls.Clear();
+                    cellPanel.Controls.Add(newCtrl);
+                }
+                else
+                {
+                    cellPanel.Controls.Clear();
+                    cellPanel.Controls.Add(new Label
+                    {
+                        Text = "",
+                        Dock = DockStyle.Fill,
+                        ForeColor = Color.White,
+                        TextAlign = ContentAlignment.MiddleCenter
+                    });
+                }
+            }
+        }
+
+
     }
 }
