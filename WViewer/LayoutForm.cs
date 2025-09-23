@@ -49,7 +49,8 @@ namespace WViewer
                 ShowAlways = true
             };
             toolTip.SetToolTip(cbTopMost, "Keep window always on top");
-
+            toolTip.SetToolTip(pboxSettings, "Settings");
+            toolTip.SetToolTip(btnClose, "Close window");
             this.Size = new Size(960, 540);
             this.MinimumSize = new Size(320, 180);
             this.BackColor = Color.Black;

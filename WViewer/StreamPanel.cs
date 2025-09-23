@@ -31,7 +31,7 @@ namespace WViewer
         public event Action<StreamPanel> OnRefreshClicked;
         public event EventHandler<string> UrlChanged;
 
-        private string streamUrl = "";
+        private string streamUrl;
         // Property to get/set the displayed URL
         public string StreamUrl
         {
