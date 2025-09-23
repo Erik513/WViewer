@@ -249,6 +249,7 @@ namespace WViewer
                 Text = "⛶",
                 Size = new Size(30, overlayHeight),
                 FlatStyle = FlatStyle.Flat,
+                TabStop = false,
                 BackColor = Color.FromArgb(80, 0, 0, 0),
                 ForeColor = Color.White,
                 Location = new Point(overlayWidth - 30, 0) // ganz rechts
@@ -260,6 +261,7 @@ namespace WViewer
                 Text = "🔄",
                 Size = new Size(30, overlayHeight),
                 FlatStyle = FlatStyle.Flat,
+                TabStop = false,
                 BackColor = Color.FromArgb(80, 0, 0, 0),
                 ForeColor = Color.White,
                 Location = new Point(overlayWidth - 60, 0) // links daneben
