@@ -135,7 +135,6 @@ namespace WViewer
 
                     sp.LinkClicked += StreamPanel_LinkClicked;
                     sp.Deselected += StreamPanel_Deselected;
-                    sp.OnRefreshClicked += OnRefreshClicked;
                     sp.UrlChanged += (s, newUrl) =>
                     {
                         // Update URL in central list

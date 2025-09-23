@@ -23,6 +23,8 @@ namespace WViewer
         private Timer animationTimer;
         private DateTime lastMoveTime = DateTime.Now;
         private TableLayoutPanel table;
+        //btnRefresh = 🔄
+        //btnFullscreen = "⛶"
         public LayoutForm()
         {
             InitializeComponent();
@@ -297,41 +299,5 @@ namespace WViewer
                 }
             }
         }
-        public void RefreshPanelsFromStreamUrls(List<(string TlpName, int Id, string Url)> urls, string tlpName)
-        {
-            if (table == null) return;
-
-            for (int i = 0; i < table.Controls.Count; i++)
-            {
-                var cellPanel = table.Controls[i] as Panel;
-                if (cellPanel == null) continue;
-
-                var urlTuple = urls.FirstOrDefault(t => t.TlpName == tlpName && t.Id == i);
-                string url = urlTuple != default ? urlTuple.Url : "";
-
-                var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
-                if (streamCtrl != null)
-                    streamCtrl.UpdateUrl(url);
-                else if (!string.IsNullOrEmpty(url))
-                {
-                    var newCtrl = new StreamControl(url) { Dock = DockStyle.Fill };
-                    cellPanel.Controls.Clear();
-                    cellPanel.Controls.Add(newCtrl);
-                }
-                else
-                {
-                    cellPanel.Controls.Clear();
-                    cellPanel.Controls.Add(new Label
-                    {
-                        Text = "",
-                        Dock = DockStyle.Fill,
-                        ForeColor = Color.White,
-                        TextAlign = ContentAlignment.MiddleCenter
-                    });
-                }
-            }
-        }
-
-
     }
 }

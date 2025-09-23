@@ -20,19 +20,14 @@ namespace WViewer
         public Button btnOpenBrowser;
         public Button btnCopyLink;
         public Button btnPasteLink;
-        public Button btnRefresh;
         public Button btnClose;
-        public Button btnFullscreen;
 
         // Events
         public event EventHandler<string> LinkClicked;
         public event EventHandler Deselected;
-
-        public event Action<StreamPanel> OnRefreshClicked;
         public event EventHandler<string> UrlChanged;
 
         private string streamUrl;
-        // Property to get/set the displayed URL
         public string StreamUrl
         {
             get => streamUrl;
@@ -54,12 +49,8 @@ namespace WViewer
             this.BorderStyle = BorderStyle.None;
             this.BackColor = Color.Gray;
 
-            // Top bar for control buttons
             InitializeTopBar();
-
-            // Label that displays the stream link
             InitializeLinkLabel();
-
             InitializeEvents();
 
             // Subscribe to resize event for keeping label centered
@@ -81,14 +72,12 @@ namespace WViewer
             btnOpenBrowser = CreateButton("🌐", DockStyle.Left);
             btnCopyLink = CreateButton("📋", DockStyle.Left);
             btnPasteLink = CreateButton("📥", DockStyle.Left);
-            btnRefresh = CreateButton("🔄", DockStyle.Right);
-            btnFullscreen = CreateButton("⛶", DockStyle.Right);
             btnClose = CreateButton("✖", DockStyle.Right);
 
             // Add buttons to topBar (left side first, then right side)
             topBar.Controls.AddRange(new Control[] 
             {
-                btnPasteLink, btnCopyLink, btnOpenBrowser, btnRefresh, btnFullscreen, btnClose
+                btnPasteLink, btnCopyLink, btnOpenBrowser, btnClose
             });
 
             // Tooltips
@@ -96,23 +85,14 @@ namespace WViewer
             tt.SetToolTip(btnOpenBrowser, "Open link in browser");
             tt.SetToolTip(btnCopyLink, "Copy link to clipboard");
             tt.SetToolTip(btnPasteLink, "Paste clipboard text");
-            tt.SetToolTip(btnRefresh, "Refresh stream");
-            tt.SetToolTip(btnFullscreen, "Fullscreen mode");
             tt.SetToolTip(btnClose, "Close stream");
         }
         private void InitializeEvents()
         {
             topBar.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
             lblLink.Click += (s, e) => LinkClicked?.Invoke(this, StreamUrl);
-
-            Action deselect = () => Deselected?.Invoke(this, EventArgs.Empty);
-            btnClose.Click += (s, e) =>
-            {
-                StreamUrl = ""; // URL löschen → löst UrlChanged aus
-                Deselected?.Invoke(this, EventArgs.Empty); // Panel deselektieren
-            };
-            btnOpenBrowser.Click += (s, e) => { OpenInBrowser(); deselect(); };
-            btnCopyLink.Click += (s, e) => { CopyLink(); deselect(); };
+            btnOpenBrowser.Click += (s, e) => { OpenInBrowser(); Deselect(); };
+            btnCopyLink.Click += (s, e) => { CopyLink(); Deselect(); };
             btnPasteLink.Click += (s, e) =>
             {
                 if (Clipboard.ContainsText())
@@ -120,13 +100,18 @@ namespace WViewer
                     StreamUrl = Clipboard.GetText(); // löst UrlChanged aus
                 }
             };
-            btnRefresh.Click += (s, e) =>
+            btnClose.Click += (s, e) =>
             {
-                OnRefreshClicked?.Invoke(this);
+                StreamUrl = ""; // URL löschen → löst UrlChanged aus
+                Deselect(); // Panel deselektieren
             };
-
-            btnFullscreen.Click += (s, e) => { /* Fullscreen */ deselect(); };
         }
+
+        private Action Deselect()
+        {
+            return () => Deselected?.Invoke(this, EventArgs.Empty);
+        }
+
         private void OnUrlChanged(string newUrl)
         {
             UrlChanged?.Invoke(this, newUrl);
