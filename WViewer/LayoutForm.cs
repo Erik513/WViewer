@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 using static WViewer.MainForm;
+using Button = System.Windows.Forms.Button;
 
 namespace WViewer
 {
@@ -23,6 +24,8 @@ namespace WViewer
         private Timer animationTimer;
         private DateTime lastMoveTime = DateTime.Now;
         private TableLayoutPanel table;
+        private List<OverlayState> overlayStates = new List<OverlayState>();
+        private int overlayHeight = 30;
         //btnRefresh = 🔄
         //btnFullscreen = "⛶"
         public LayoutForm()
@@ -84,6 +87,7 @@ namespace WViewer
             var screenRect = this.RectangleToScreen(this.ClientRectangle);
             Point mousePos = Cursor.Position;
 
+            // TopBar
             if (screenRect.Contains(mousePos))
             {
                 topBarVisible = true;
@@ -93,19 +97,42 @@ namespace WViewer
             {
                 topBarVisible = false;
             }
+
+            // Overlays
+            foreach (var os in overlayStates)
+            {
+                var overlayRect = os.Overlay.RectangleToScreen(os.Overlay.ClientRectangle);
+                if (overlayRect.Contains(mousePos))
+                {
+                    os.Visible = true;
+                    os.LastMouseMove = DateTime.Now;
+                }
+                else if ((DateTime.Now - os.LastMouseMove).TotalSeconds >= inactivitySeconds)
+                {
+                    os.Visible = false;
+                }
+            }
         }
-        // Smooth animation for top bar
+        // Smooth animation
         private void AnimationTimer_Tick(object sender, EventArgs e)
         {
-            if (lblTitle == null) return;
-
-            if (topBarVisible && lblTitle.Height < topBarHeight)
+            // TopBar Animation
+            if (lblTitle != null)
             {
-                lblTitle.Height = Math.Min(topBarHeight, lblTitle.Height + animationStep);
+                if (topBarVisible && lblTitle.Height < topBarHeight)
+                    lblTitle.Height = Math.Min(topBarHeight, lblTitle.Height + animationStep);
+                else if (!topBarVisible && lblTitle.Height > 0)
+                    lblTitle.Height = Math.Max(0, lblTitle.Height - animationStep);
             }
-            else if (!topBarVisible && lblTitle.Height > 0)
+
+            // Overlay Animation
+            foreach (var os in overlayStates)
             {
-                lblTitle.Height = Math.Max(0, lblTitle.Height - animationStep);
+                int targetHeight = os.Visible ? os.Height : 0;
+                if (os.Overlay.Height < targetHeight)
+                    os.Overlay.Height = Math.Min(targetHeight, os.Overlay.Height + animationStep);
+                else if (os.Overlay.Height > targetHeight)
+                    os.Overlay.Height = Math.Max(targetHeight, os.Overlay.Height - animationStep);
             }
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -167,18 +194,14 @@ namespace WViewer
                         Margin = new Padding(2),
                         BackColor = Color.Black
                     };
-
                     if (cellIndex < cells.Count)
                     {
                         var cell = cells[cellIndex];
 
-                        // StreamControl nur erstellen, wenn URL existiert
+                        // StreamControl nur hinzufügen, wenn URL existiert
                         if (!string.IsNullOrEmpty(cell.Url))
                         {
-                            var streamCtrl = new StreamControl(cell.Url)
-                            {
-                                Dock = DockStyle.Fill
-                            };
+                            var streamCtrl = new StreamControl(cell.Url) { Dock = DockStyle.Fill };
                             cellPanel.Controls.Add(streamCtrl);
                         }
                         else
@@ -193,6 +216,9 @@ namespace WViewer
                             cellPanel.Controls.Add(lbl);
                         }
 
+                        // Overlay + Tracker hinzufügen
+                        AddOverlayWithTracker(cellPanel);
+
                         cellIndex++;
                     }
 
@@ -202,6 +228,88 @@ namespace WViewer
             this.Controls.Add(table);
             table.BringToFront();
         }
+        private void AddOverlayWithTracker(Panel cellPanel)
+        {
+            int overlayWidth = 60;
+            int overlayHeight = 30;
+
+            // Panel für Buttons oben rechts (animiert)
+            var btnPanel = new Panel
+            {
+                Size = new Size(overlayWidth, 0), // Höhe animiert
+                BackColor = Color.FromArgb(60, 0, 0, 0),
+                Location = new Point(cellPanel.Width - overlayWidth - 2, 2)
+            };
+            cellPanel.Controls.Add(btnPanel);
+            btnPanel.BringToFront();
+
+            // Buttons
+            var btnFullscreen = new Button
+            {
+                Text = "⛶",
+                Size = new Size(30, overlayHeight),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(80, 0, 0, 0),
+                ForeColor = Color.White,
+                Location = new Point(overlayWidth - 30, 0) // ganz rechts
+            };
+            btnFullscreen.FlatAppearance.BorderSize = 0;
+
+            var btnRefresh = new Button
+            {
+                Text = "🔄",
+                Size = new Size(30, overlayHeight),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(80, 0, 0, 0),
+                ForeColor = Color.White,
+                Location = new Point(overlayWidth - 60, 0) // links daneben
+            };
+            btnRefresh.FlatAppearance.BorderSize = 0;
+
+            btnPanel.Controls.Add(btnFullscreen);
+            btnPanel.Controls.Add(btnRefresh);
+
+            overlayStates.Add(new OverlayState
+            {
+                Overlay = btnPanel,
+                Visible = false,
+                LastMouseMove = DateTime.Now,
+                Height = overlayHeight
+            });
+
+            // Maus-Rahmen um die Zelle
+            int thickness = 2; // 1-3px
+            var topTracker = new Panel { Dock = DockStyle.Top, Height = thickness, BackColor = Color.Transparent };
+            var bottomTracker = new Panel { Dock = DockStyle.Bottom, Height = thickness, BackColor = Color.Transparent };
+            var leftTracker = new Panel { Dock = DockStyle.Left, Width = thickness, BackColor = Color.Transparent };
+            var rightTracker = new Panel { Dock = DockStyle.Right, Width = thickness, BackColor = Color.Transparent };
+
+            cellPanel.Controls.AddRange(new Control[] { topTracker, bottomTracker, leftTracker, rightTracker });
+
+            foreach (var tracker in new Panel[] { topTracker, bottomTracker, leftTracker, rightTracker })
+            {
+                tracker.BringToFront();
+                tracker.MouseEnter += (s, e) =>
+                {
+                    var os = overlayStates.First(o => o.Overlay == btnPanel);
+                    os.Visible = true;
+                    os.LastMouseMove = DateTime.Now;
+                };
+                tracker.MouseLeave += (s, e) =>
+                {
+                    var os = overlayStates.First(o => o.Overlay == btnPanel);
+                    os.LastMouseMove = DateTime.Now;
+                };
+            }
+
+            // Button-Panel beim Resizen der Zelle oben rechts halten
+            cellPanel.Resize += (s, e) =>
+            {
+                btnPanel.Location = new Point(cellPanel.Width - overlayWidth - 2, 2);
+            };
+        }
+
+
         public void RefreshPanels(List<MainForm.StreamCell> cells)
         {
             for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
@@ -257,7 +365,6 @@ namespace WViewer
 
         public void UpdateLayout(int rows, int cols, List<MainForm.StreamCell> cells)
         {
-            // Alte StreamControls merken
             var oldControls = table.Controls
                 .OfType<Panel>()
                 .Select(p => p.Controls.OfType<StreamControl>().FirstOrDefault())
@@ -294,10 +401,21 @@ namespace WViewer
                     }
 
                     if (streamCtrl != null) cellPanel.Controls.Add(streamCtrl);
+
+                    // Overlay + Tracker automatisch hinzufügen
+                    AddOverlayWithTracker(cellPanel);
+
                     table.Controls.Add(cellPanel, c, r);
                     idx++;
                 }
             }
+        }
+        private class OverlayState
+        {
+            public Panel Overlay { get; set; }
+            public bool Visible { get; set; } = true;
+            public DateTime LastMouseMove { get; set; } = DateTime.Now;
+            public int Height { get; set; } // aktuelle Höhe für Animation
         }
     }
 }
