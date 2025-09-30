@@ -258,7 +258,7 @@ namespace WViewer
 
             var btnRefresh = new Button
             {
-                Text = "🔄",
+                Text = "↻",
                 Size = new Size(30, overlayHeight),
                 FlatStyle = FlatStyle.Flat,
                 TabStop = false,

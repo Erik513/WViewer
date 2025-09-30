@@ -26,6 +26,7 @@ namespace WViewer
             InitializeComponent();
             this.MinimumSize = new Size(600, 500);
             this.Size = new Size(600, 500);
+            this.TopMost = true;
             this.CenterToScreen();
 
             draggableControl = new DraggableControl(lblTitle);
@@ -47,7 +48,7 @@ namespace WViewer
             cmbLayout.SelectedIndex = 0;
             cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
 
-            tabControl1.SelectedIndexChanged += (s, e) => UpdateBtnOpenStreamStatus();
+            tabControlLinks.SelectedIndexChanged += (s, e) => UpdateBtnOpenStreamStatus();
 
             tlpLinks.Click += PnlLinks_Click;
             
@@ -184,7 +185,7 @@ namespace WViewer
                     IsValid = !string.IsNullOrEmpty(panel?.StreamUrl)
                 }).ToList();
 
-            var currentTab = tabControl1.SelectedTab;
+            var currentTab = tabControlLinks.SelectedTab;
             if (currentTab != null)
             {
                 string tabName = currentTab.Text;
@@ -205,7 +206,7 @@ namespace WViewer
         }
         private void UpdateBtnOpenStreamStatus()
         {
-            var currentTab = tabControl1.SelectedTab;
+            var currentTab = tabControlLinks.SelectedTab;
             if (currentTab == null)
             {
                 btnOpenStream.Enabled = false;
@@ -254,7 +255,7 @@ namespace WViewer
             var panel = sender as StreamPanel;
             if (panel == null) return;
             var container = GetContainerFromStreamPanel(panel);
-            string tlpName = tabControl1.SelectedTab?.Text ?? "default";
+            string tlpName = tabControlLinks.SelectedTab?.Text ?? "default";
 
             if (selectedContainer == null)
             {

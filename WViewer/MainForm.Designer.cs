@@ -36,11 +36,15 @@
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this.txtLink = new System.Windows.Forms.TextBox();
             this.tlpLinks = new System.Windows.Forms.TableLayoutPanel();
-            this.tabControl1 = new System.Windows.Forms.TabControl();
+            this.tabControlLinks = new System.Windows.Forms.TabControl();
             this.btnMinimize = new System.Windows.Forms.Button();
             this.btnMaximize = new System.Windows.Forms.Button();
+            this.panel1 = new System.Windows.Forms.Panel();
+            this.btnAddTabpage = new System.Windows.Forms.Button();
+            this.btnRemoveTabpage = new System.Windows.Forms.Button();
             this.tabPage1.SuspendLayout();
-            this.tabControl1.SuspendLayout();
+            this.tabControlLinks.SuspendLayout();
+            this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnOpenStream
@@ -49,7 +53,7 @@
             this.btnOpenStream.BackColor = System.Drawing.SystemColors.ControlDarkDark;
             this.btnOpenStream.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnOpenStream.ForeColor = System.Drawing.Color.White;
-            this.btnOpenStream.Location = new System.Drawing.Point(676, 6);
+            this.btnOpenStream.Location = new System.Drawing.Point(694, 3);
             this.btnOpenStream.Name = "btnOpenStream";
             this.btnOpenStream.Size = new System.Drawing.Size(101, 28);
             this.btnOpenStream.TabIndex = 2;
@@ -65,7 +69,7 @@
             this.cmbLayout.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.cmbLayout.ForeColor = System.Drawing.Color.White;
             this.cmbLayout.FormattingEnabled = true;
-            this.cmbLayout.Location = new System.Drawing.Point(607, 6);
+            this.cmbLayout.Location = new System.Drawing.Point(714, 6);
             this.cmbLayout.Name = "cmbLayout";
             this.cmbLayout.Size = new System.Drawing.Size(63, 24);
             this.cmbLayout.TabIndex = 4;
@@ -104,7 +108,7 @@
             this.btnAddLink.BackColor = System.Drawing.SystemColors.ControlDarkDark;
             this.btnAddLink.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddLink.ForeColor = System.Drawing.Color.White;
-            this.btnAddLink.Location = new System.Drawing.Point(523, 6);
+            this.btnAddLink.Location = new System.Drawing.Point(630, 6);
             this.btnAddLink.Name = "btnAddLink";
             this.btnAddLink.Size = new System.Drawing.Size(78, 23);
             this.btnAddLink.TabIndex = 9;
@@ -117,12 +121,11 @@
             this.tabPage1.Controls.Add(this.txtLink);
             this.tabPage1.Controls.Add(this.tlpLinks);
             this.tabPage1.Controls.Add(this.btnAddLink);
-            this.tabPage1.Controls.Add(this.btnOpenStream);
             this.tabPage1.Controls.Add(this.cmbLayout);
             this.tabPage1.Location = new System.Drawing.Point(4, 22);
             this.tabPage1.Name = "tabPage1";
             this.tabPage1.Padding = new System.Windows.Forms.Padding(3);
-            this.tabPage1.Size = new System.Drawing.Size(783, 379);
+            this.tabPage1.Size = new System.Drawing.Size(783, 412);
             this.tabPage1.TabIndex = 0;
             this.tabPage1.Text = "1";
             // 
@@ -132,7 +135,7 @@
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtLink.Location = new System.Drawing.Point(6, 6);
             this.txtLink.Name = "txtLink";
-            this.txtLink.Size = new System.Drawing.Size(511, 20);
+            this.txtLink.Size = new System.Drawing.Size(618, 20);
             this.txtLink.TabIndex = 12;
             // 
             // tlpLinks
@@ -149,20 +152,20 @@
             this.tlpLinks.RowCount = 2;
             this.tlpLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tlpLinks.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpLinks.Size = new System.Drawing.Size(771, 333);
+            this.tlpLinks.Size = new System.Drawing.Size(771, 366);
             this.tlpLinks.TabIndex = 5;
             // 
-            // tabControl1
+            // tabControlLinks
             // 
-            this.tabControl1.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.tabControlLinks.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.tabControl1.Controls.Add(this.tabPage1);
-            this.tabControl1.Location = new System.Drawing.Point(3, 41);
-            this.tabControl1.Name = "tabControl1";
-            this.tabControl1.SelectedIndex = 0;
-            this.tabControl1.Size = new System.Drawing.Size(791, 405);
-            this.tabControl1.TabIndex = 11;
+            this.tabControlLinks.Controls.Add(this.tabPage1);
+            this.tabControlLinks.Location = new System.Drawing.Point(3, 82);
+            this.tabControlLinks.Name = "tabControlLinks";
+            this.tabControlLinks.SelectedIndex = 0;
+            this.tabControlLinks.Size = new System.Drawing.Size(791, 438);
+            this.tabControlLinks.TabIndex = 11;
             // 
             // btnMinimize
             // 
@@ -192,22 +195,60 @@
             this.btnMaximize.TextAlign = System.Drawing.ContentAlignment.TopCenter;
             this.btnMaximize.UseVisualStyleBackColor = false;
             // 
+            // panel1
+            // 
+            this.panel1.BackColor = System.Drawing.Color.Gray;
+            this.panel1.Controls.Add(this.btnRemoveTabpage);
+            this.panel1.Controls.Add(this.btnAddTabpage);
+            this.panel1.Controls.Add(this.btnOpenStream);
+            this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
+            this.panel1.Location = new System.Drawing.Point(1, 39);
+            this.panel1.Name = "panel1";
+            this.panel1.Size = new System.Drawing.Size(798, 37);
+            this.panel1.TabIndex = 13;
+            // 
+            // btnAddTabpage
+            // 
+            this.btnAddTabpage.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.btnAddTabpage.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAddTabpage.ForeColor = System.Drawing.Color.White;
+            this.btnAddTabpage.Location = new System.Drawing.Point(3, 3);
+            this.btnAddTabpage.Name = "btnAddTabpage";
+            this.btnAddTabpage.Size = new System.Drawing.Size(46, 28);
+            this.btnAddTabpage.TabIndex = 3;
+            this.btnAddTabpage.Text = "+";
+            this.btnAddTabpage.UseVisualStyleBackColor = false;
+            // 
+            // btnRemoveTabpage
+            // 
+            this.btnRemoveTabpage.BackColor = System.Drawing.SystemColors.ControlDarkDark;
+            this.btnRemoveTabpage.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRemoveTabpage.ForeColor = System.Drawing.Color.White;
+            this.btnRemoveTabpage.Location = new System.Drawing.Point(55, 3);
+            this.btnRemoveTabpage.Name = "btnRemoveTabpage";
+            this.btnRemoveTabpage.Size = new System.Drawing.Size(46, 28);
+            this.btnRemoveTabpage.TabIndex = 4;
+            this.btnRemoveTabpage.Text = "-";
+            this.btnRemoveTabpage.UseVisualStyleBackColor = false;
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
-            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.ClientSize = new System.Drawing.Size(800, 524);
+            this.Controls.Add(this.panel1);
             this.Controls.Add(this.btnMinimize);
             this.Controls.Add(this.btnMaximize);
-            this.Controls.Add(this.tabControl1);
+            this.Controls.Add(this.tabControlLinks);
             this.Controls.Add(this.btnClose);
             this.Controls.Add(this.lblTitle);
             this.Name = "MainForm";
             this.Text = "WViewer";
             this.tabPage1.ResumeLayout(false);
             this.tabPage1.PerformLayout();
-            this.tabControl1.ResumeLayout(false);
+            this.tabControlLinks.ResumeLayout(false);
+            this.panel1.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -220,10 +261,13 @@
         private System.Windows.Forms.Button btnAddLink;
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TableLayoutPanel tlpLinks;
-        private System.Windows.Forms.TabControl tabControl1;
+        private System.Windows.Forms.TabControl tabControlLinks;
         private System.Windows.Forms.TextBox txtLink;
         private System.Windows.Forms.Button btnMinimize;
         private System.Windows.Forms.Button btnMaximize;
+        private System.Windows.Forms.Panel panel1;
+        private System.Windows.Forms.Button btnRemoveTabpage;
+        private System.Windows.Forms.Button btnAddTabpage;
     }
 }
 
