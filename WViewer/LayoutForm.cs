@@ -31,6 +31,7 @@ namespace WViewer
         public LayoutForm()
         {
             InitializeComponent();
+            this.BringToFront();
 
             draggableControl = new DraggableControl(lblTitle);
 
