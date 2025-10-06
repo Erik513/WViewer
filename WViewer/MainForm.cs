@@ -18,7 +18,7 @@ namespace WViewer
     public partial class MainForm : BorderlessResizableForm
     {
         private DraggableControl draggableControl;
-        private List<(string TlpName, int Id, string Url)> streamUrls = new List<(string, int, string)>();
+        private List<(string TabPageID, int TlpId, string Url)> streamUrls = new List<(string, int, string)>();
         private StreamPanel selectedPanel;
         private Panel selectedContainer;
         public MainForm()
@@ -30,6 +30,8 @@ namespace WViewer
             this.CenterToScreen();
 
             draggableControl = new DraggableControl(lblTitle);
+
+            CreateUI();
 
             // Window buttons
             btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
@@ -62,6 +64,15 @@ namespace WViewer
             GenerateLinkCells(1, 1);
             OpenOrUpdateLayoutForm();
         }
+
+        private void CreateUI()
+        {
+            //In Tabpage:
+            //paneltop -> txtLink, btnAddLink, cmbLayout
+            //tlpLinks
+            //tlpLinks mit Streampanel füllen
+        }
+
         // Diese Methode sammelt alle aktuellen URLs und teilt sie den LayoutForms mit
         private void UpdateLayoutForms(bool keepStreams = true, bool refreshUi = true)
         {
@@ -297,8 +308,8 @@ namespace WViewer
         }
         private void SwapStreamUrls(string tlpName, int id1, int id2)
         {
-            int index1 = streamUrls.FindIndex(t => t.TlpName == tlpName && t.Id == id1);
-            int index2 = streamUrls.FindIndex(t => t.TlpName == tlpName && t.Id == id2);
+            int index1 = streamUrls.FindIndex(t => t.TabPageID == tlpName && t.TlpId == id1);
+            int index2 = streamUrls.FindIndex(t => t.TabPageID == tlpName && t.TlpId == id2);
             if (index1 < 0 || index2 < 0) return;
 
             var temp = streamUrls[index1];
