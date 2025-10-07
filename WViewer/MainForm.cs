@@ -80,50 +80,68 @@ namespace WViewer
         }
         private void CreateLblTitleButtons()
         {
-            // Minimize Button
-            Button btnMinimize = new Button
+            int buttonWidth = 30;
+            int buttonHeight = 28;
+            int spacing = 0;
+            int topOffset = 0;
+            // Close Button
+            Button btnClose = new Button
             {
-                Text = "_",
-                Size = new Size(30, 25),
-                Location = new Point(lblTitle.Width - 90, 2),
+                Text = "✕",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(lblTitle.Width - buttonWidth - spacing, topOffset),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.Gray,
+                BackColor = Color.FromArgb(30, 30, 30),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
+                Font = new Font("Segoe UI Symbol", 10, FontStyle.Regular),
+                TabStop = false
             };
-            btnMinimize.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
-            lblTitle.Controls.Add(btnMinimize);
+            btnClose.FlatAppearance.BorderSize = 0;
+            btnClose.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnClose.Click += (s, e) => this.Close();
+            lblTitle.Controls.Add(btnClose);
 
             // Maximize Button
             Button btnMaximize = new Button
             {
-                Text = "□",
-                Size = new Size(30, 25),
-                Location = new Point(lblTitle.Width - 60, 2),
+                Text = "🗖",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(lblTitle.Width - (buttonWidth * 2) - spacing, topOffset),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.Gray,
+                BackColor = Color.FromArgb(30, 30, 30),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8, FontStyle.Bold)
+                Font = new Font("Segoe UI Symbol", 9, FontStyle.Regular),
+                TabStop = false
             };
-            btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+            btnMaximize.FlatAppearance.BorderSize = 0;
+            btnMaximize.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnMaximize.Click += (s, e) =>
+            {
+                this.WindowState = this.WindowState == FormWindowState.Maximized
+                    ? FormWindowState.Normal
+                    : FormWindowState.Maximized;
+            };
             lblTitle.Controls.Add(btnMaximize);
 
-            // Close Button
-            Button btnClose = new Button
+            // Minimize Button
+            Button btnMinimize = new Button
             {
-                Text = "X",
-                Size = new Size(30, 25),
-                Location = new Point(lblTitle.Width - 30, 2),
+                Text = "🗕",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(lblTitle.Width - (buttonWidth * 3) - spacing, topOffset),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.Red,
+                BackColor = Color.FromArgb(30, 30, 30),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold)
+                Font = new Font("Segoe UI Symbol", 9, FontStyle.Regular),
+                TabStop = false
             };
-            btnClose.Click += (s, e) => this.Close();
-            lblTitle.Controls.Add(btnClose);
+            btnMinimize.FlatAppearance.BorderSize = 0;
+            btnMinimize.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnMinimize.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
+            lblTitle.Controls.Add(btnMinimize);
         }
 
         // TabButtonPanel
@@ -360,6 +378,7 @@ namespace WViewer
             tabTopPanel.Controls.Add(btnOpenStream);
             tabOpenStreamButtons[tabName] = btnOpenStream;
         }
+        
         private void AddNewTabPage(string tabName)
         {
             var tabPage = new TabPage(tabName);
