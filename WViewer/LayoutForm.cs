@@ -26,8 +26,6 @@ namespace WViewer
         private TableLayoutPanel table;
         private List<OverlayState> overlayStates = new List<OverlayState>();
         private int overlayHeight = 30;
-        //btnRefresh = 🔄
-        //btnFullscreen = "⛶"
         public LayoutForm()
         {
             InitializeComponent();
@@ -64,6 +62,26 @@ namespace WViewer
 
             SetupAutoHideTopBar();
         }
+        public LayoutForm(string tabName, int rows, int cols, List<StreamCell> cells) : this()
+        {
+            try
+            {
+                lblTitle.Text = $"WViewer - ({tabName})";
+
+                // Validate input
+                if (rows <= 0 || cols <= 0)
+                {
+                    rows = 1; cols = 1;
+                }
+
+                SetupTableLayout(rows, cols, cells);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error creating layout: {ex.Message}", "Error",
+                               MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
 
         // Setup auto-hide behavior for the top bar
         private void SetupAutoHideTopBar()
@@ -71,12 +89,12 @@ namespace WViewer
             lastMoveTime = DateTime.Now;
 
             // Timer for checking mouse inactivity
-            hideTimer = new Timer { Interval = 500 };
+            hideTimer = new Timer { Interval = 1000 };
             hideTimer.Tick += HideTimer_Tick;
             hideTimer.Start();
 
             // Timer for animation
-            animationTimer = new Timer { Interval = 15 }; // small interval for smooth animation
+            animationTimer = new Timer { Interval = 20 }; // small interval for smooth animation
             animationTimer.Tick += AnimationTimer_Tick;
             animationTimer.Start();
         }
@@ -85,149 +103,200 @@ namespace WViewer
         {
             if (this.IsDisposed || !this.IsHandleCreated) return;
 
-            var screenRect = this.RectangleToScreen(this.ClientRectangle);
-            Point mousePos = Cursor.Position;
+            try
+            {
+                var screenRect = this.RectangleToScreen(this.ClientRectangle);
+                Point mousePos = Cursor.Position;
 
-            // TopBar
-            if (screenRect.Contains(mousePos))
-            {
-                topBarVisible = true;
-                lastMoveTime = DateTime.Now;
-            }
-            else if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
-            {
-                topBarVisible = false;
-            }
+                // TopBar visibility
+                if (screenRect.Contains(mousePos))
+                {
+                    topBarVisible = true;
+                    lastMoveTime = DateTime.Now;
+                }
+                else if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
+                {
+                    topBarVisible = false;
+                }
 
-            // Overlays
-            foreach (var os in overlayStates)
+                // Overlays visibility
+                foreach (var os in overlayStates.ToArray()) // ToArray for thread safety
+                {
+                    if (os.Overlay.IsDisposed || os.Overlay.Parent == null)
+                    {
+                        overlayStates.Remove(os);
+                        continue;
+                    }
+
+                    var overlayRect = os.Overlay.RectangleToScreen(os.Overlay.ClientRectangle);
+                    if (overlayRect.Contains(mousePos))
+                    {
+                        os.Visible = true;
+                        os.LastMouseMove = DateTime.Now;
+                    }
+                    else if ((DateTime.Now - os.LastMouseMove).TotalSeconds >= inactivitySeconds)
+                    {
+                        os.Visible = false;
+                    }
+                }
+            }
+            catch (Exception ex)
             {
-                var overlayRect = os.Overlay.RectangleToScreen(os.Overlay.ClientRectangle);
-                if (overlayRect.Contains(mousePos))
-                {
-                    os.Visible = true;
-                    os.LastMouseMove = DateTime.Now;
-                }
-                else if ((DateTime.Now - os.LastMouseMove).TotalSeconds >= inactivitySeconds)
-                {
-                    os.Visible = false;
-                }
+                Console.WriteLine($"HideTimer error: {ex.Message}");
             }
         }
         // Smooth animation
         private void AnimationTimer_Tick(object sender, EventArgs e)
         {
-            // TopBar Animation
-            if (lblTitle != null)
+            try
             {
-                if (topBarVisible && lblTitle.Height < topBarHeight)
-                    lblTitle.Height = Math.Min(topBarHeight, lblTitle.Height + animationStep);
-                else if (!topBarVisible && lblTitle.Height > 0)
-                    lblTitle.Height = Math.Max(0, lblTitle.Height - animationStep);
+                // TopBar Animation
+                if (lblTitle != null && !lblTitle.IsDisposed)
+                {
+                    AnimateControl(lblTitle, topBarVisible, topBarHeight);
+                }
+
+                // Overlay Animation
+                foreach (var os in overlayStates.ToArray()) // ToArray for thread safety
+                {
+                    if (os.Overlay.IsDisposed || !os.ShouldAnimate)
+                    {
+                        overlayStates.Remove(os);
+                        continue;
+                    }
+                    AnimateControl(os.Overlay, os.Visible, os.Height);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Animation error: {ex.Message}");
+            }
+        }
+        private void AnimateControl(Control control, bool visible, int targetHeight)
+        {
+            int currentHeight = control.Height;
+            int newHeight = currentHeight;
+
+            if (visible && currentHeight < targetHeight)
+            {
+                newHeight = Math.Min(targetHeight, currentHeight + animationStep);
+            }
+            else if (!visible && currentHeight > 0)
+            {
+                newHeight = Math.Max(0, currentHeight - animationStep);
             }
 
-            // Overlay Animation
-            foreach (var os in overlayStates)
+            if (newHeight != currentHeight)
             {
-                int targetHeight = os.Visible ? os.Height : 0;
-                if (os.Overlay.Height < targetHeight)
-                    os.Overlay.Height = Math.Min(targetHeight, os.Overlay.Height + animationStep);
-                else if (os.Overlay.Height > targetHeight)
-                    os.Overlay.Height = Math.Max(targetHeight, os.Overlay.Height - animationStep);
+                control.Height = newHeight;
+                control.Invalidate();
             }
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             hideTimer?.Stop();
             hideTimer?.Dispose();
+            animationTimer?.Stop();
+            animationTimer?.Dispose();
             base.OnFormClosing(e);
         }
 
         private void PboxSettings_Click(object sender, EventArgs e)
         {
-            var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
-            if (mainForm == null)
+            try
             {
-                MessageBox.Show("Form does not exist");
-                return;
+                var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
+                if (mainForm == null)
+                {
+                    MessageBox.Show("Main form does not exist");
+                    return;
+                }
+
+                // Restore if minimized
+                if (mainForm.WindowState == FormWindowState.Minimized)
+                    mainForm.WindowState = FormWindowState.Normal;
+
+                // Center main form on screen
+                var screen = Screen.FromControl(mainForm).WorkingArea;
+                mainForm.Location = new Point(
+                    screen.Left + (screen.Width - mainForm.Width) / 2,
+                    screen.Top + (screen.Height - mainForm.Height) / 2
+                );
+
+                mainForm.BringToFront();
+                mainForm.Activate();
             }
-
-            // Restore if minimized
-            if (mainForm.WindowState == FormWindowState.Minimized) mainForm.WindowState = FormWindowState.Normal;
-            // Center main form on screen
-            var screen = Screen.FromControl(mainForm).WorkingArea;
-            mainForm.Location = new Point(
-                screen.Left + (screen.Width - mainForm.Width) / 2,
-                screen.Top + (screen.Height - mainForm.Height) / 2
-            );
-
-            mainForm.BringToFront();
-            mainForm.Activate();
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error accessing main form: {ex.Message}", "Error",
+                               MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
-        // Constructor to build layout with streams
-        public LayoutForm(string tabName, int rows, int cols, List<StreamCell> cells) : this()
+        private void SetupTableLayout(int rows, int cols, List<StreamCell> cells)
         {
-            lblTitle.Text = $"WViewer - ({tabName})";
-
-            // Setup table layout
             table = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                RowCount = rows,
-                ColumnCount = cols,
+                RowCount = Math.Max(1, rows),
+                ColumnCount = Math.Max(1, cols),
                 Margin = new Padding(2)
             };
 
-            for (int r = 0; r < rows; r++)
-                table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
-            for (int c = 0; c < cols; c++)
-                table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
+            // Setup styles
+            for (int r = 0; r < table.RowCount; r++)
+                table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / table.RowCount));
+            for (int c = 0; c < table.ColumnCount; c++)
+                table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / table.ColumnCount));
 
-            int cellIndex = 0;
-            // Populate each cell
-            for (int r = 0; r < rows; r++)
-            {
-                for (int c = 0; c < cols; c++)
-                {
-                    var cellPanel = new Panel
-                    {
-                        Dock = DockStyle.Fill,
-                        Margin = new Padding(2),
-                        BackColor = Color.Black
-                    };
-                    if (cellIndex < cells.Count)
-                    {
-                        var cell = cells[cellIndex];
-
-                        // StreamControl nur hinzufügen, wenn URL existiert
-                        if (!string.IsNullOrEmpty(cell.Url))
-                        {
-                            var streamCtrl = new StreamControl(cell.Url) { Dock = DockStyle.Fill };
-                            cellPanel.Controls.Add(streamCtrl);
-                        }
-                        else
-                        {
-                            var lbl = new Label
-                            {
-                                Text = "",
-                                ForeColor = Color.White,
-                                Dock = DockStyle.Fill,
-                                TextAlign = ContentAlignment.MiddleCenter
-                            };
-                            cellPanel.Controls.Add(lbl);
-                        }
-
-                        // Overlay + Tracker hinzufügen
-                        AddOverlayWithTracker(cellPanel);
-
-                        cellIndex++;
-                    }
-
-                    table.Controls.Add(cellPanel, c, r);
-                }
-            }
+            PopulateCells(cells);
             this.Controls.Add(table);
             table.BringToFront();
+        }
+        private void PopulateCells(List<StreamCell> cells)
+        {
+            int cellIndex = 0;
+
+            for (int r = 0; r < table.RowCount; r++)
+            {
+                for (int c = 0; c < table.ColumnCount; c++)
+                {
+                    var cellPanel = CreateCellPanel(cellIndex < cells.Count ? cells[cellIndex] : null);
+                    table.Controls.Add(cellPanel, c, r);
+                    cellIndex++;
+                }
+            }
+        }
+        private Panel CreateCellPanel(StreamCell cell)
+        {
+            var cellPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(2),
+                BackColor = Color.Black
+            };
+
+            // StreamControl nur hinzufügen, wenn URL existiert
+            if (cell != null && !string.IsNullOrEmpty(cell.Url))
+            {
+                var streamCtrl = new StreamControl(cell.Url) { Dock = DockStyle.Fill };
+                cellPanel.Controls.Add(streamCtrl);
+            }
+            else
+            {
+                var lbl = new Label
+                {
+                    Text = "",
+                    ForeColor = Color.White,
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+                cellPanel.Controls.Add(lbl);
+            }
+
+            // Overlay + Tracker hinzufügen
+            AddOverlayWithTracker(cellPanel);
+
+            return cellPanel;
         }
         private void AddOverlayWithTracker(Panel cellPanel)
         {
@@ -313,104 +382,143 @@ namespace WViewer
         }
 
 
+        private void RefreshStream(Panel cellPanel)
+        {
+            if (cellPanel == null) return;
+
+            var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+            if (streamCtrl != null)
+            {
+                //streamCtrl.RefreshStream();
+            }
+        }
         public void RefreshPanels(List<MainForm.StreamCell> cells)
         {
-            for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
+            try
             {
-                var cellPanel = table.Controls[i] as Panel;
-                if (cellPanel == null) continue;
+                for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
+                {
+                    var cellPanel = table.Controls[i] as Panel;
+                    if (cellPanel == null) continue;
 
-                var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
-                if (streamCtrl != null)
-                {
-                    streamCtrl.UpdateUrl(cells[i].Url); // nur URL setzen
+                    var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+                    if (streamCtrl != null)
+                    {
+                        streamCtrl.UpdateUrl(cells[i].Url); // nur URL setzen
+                    }
+                    else if (!string.IsNullOrEmpty(cells[i].Url))
+                    {
+                        var newCtrl = new StreamControl(cells[i].Url) { Dock = DockStyle.Fill };
+                        cellPanel.Controls.Clear();
+                        cellPanel.Controls.Add(newCtrl);
+                        AddOverlayWithTracker(cellPanel); // Overlay neu hinzufügen
+                    }
                 }
-                else if (!string.IsNullOrEmpty(cells[i].Url))
-                {
-                    var newCtrl = new StreamControl(cells[i].Url) { Dock = DockStyle.Fill };
-                    cellPanel.Controls.Clear();
-                    cellPanel.Controls.Add(newCtrl);
-                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error refreshing panels: {ex.Message}");
             }
         }
         public void SwapPanels(int index1, int index2)
         {
             if (table == null || index1 == index2) return;
 
-            int cols = Math.Max(1, table.ColumnCount);
-            int row1 = index1 / cols;
-            int col1 = index1 % cols;
-            int row2 = index2 / cols;
-            int col2 = index2 % cols;
+            try
+            {
+                int cols = Math.Max(1, table.ColumnCount);
+                int row1 = index1 / cols;
+                int col1 = index1 % cols;
+                int row2 = index2 / cols;
+                int col2 = index2 % cols;
 
-            var ctrl1 = table.GetControlFromPosition(col1, row1);
-            var ctrl2 = table.GetControlFromPosition(col2, row2);
+                var ctrl1 = table.GetControlFromPosition(col1, row1);
+                var ctrl2 = table.GetControlFromPosition(col2, row2);
 
-            if (ctrl1 == null && ctrl2 == null) return;
+                if (ctrl1 == null && ctrl2 == null) return;
 
-            // Physische Positionen tauschen
-            if (ctrl1 != null) table.SetCellPosition(ctrl1, new TableLayoutPanelCellPosition(col2, row2));
-            if (ctrl2 != null) table.SetCellPosition(ctrl2, new TableLayoutPanelCellPosition(col1, row1));
+                // Physische Positionen tauschen
+                if (ctrl1 != null) table.SetCellPosition(ctrl1, new TableLayoutPanelCellPosition(col2, row2));
+                if (ctrl2 != null) table.SetCellPosition(ctrl2, new TableLayoutPanelCellPosition(col1, row1));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error swapping panels: {ex.Message}");
+            }
         }
-
         public void UpdatePanelUrls(List<MainForm.StreamCell> cells)
         {
-            for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
+            try
             {
-                var cellPanel = table.Controls[i] as Panel;
-                if (cellPanel == null) continue;
+                for (int i = 0; i < table.Controls.Count && i < cells.Count; i++)
+                {
+                    var cellPanel = table.Controls[i] as Panel;
+                    if (cellPanel == null) continue;
 
-                var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
-                if (streamCtrl != null)
-                    streamCtrl.UpdateUrl(cells[i].Url); // URL ändern, Stream lädt automatisch, aber Swap bleibt
+                    var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
+                    if (streamCtrl != null)
+                        streamCtrl.UpdateUrl(cells[i].Url); // URL ändern, Stream lädt automatisch, aber Swap bleibt
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating panel URLs: {ex.Message}");
             }
         }
 
         public void UpdateLayout(int rows, int cols, List<MainForm.StreamCell> cells)
         {
-            var oldControls = table.Controls
-                .OfType<Panel>()
-                .Select(p => p.Controls.OfType<StreamControl>().FirstOrDefault())
-                .ToList();
-
-            table.Controls.Clear();
-            table.RowCount = rows;
-            table.ColumnCount = cols;
-            table.RowStyles.Clear();
-            table.ColumnStyles.Clear();
-
-            for (int r = 0; r < rows; r++)
-                table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
-            for (int c = 0; c < cols; c++)
-                table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
-
-            int idx = 0;
-            for (int r = 0; r < rows; r++)
+            try
             {
+                var oldControls = table.Controls
+                    .OfType<Panel>()
+                    .Select(p => p.Controls.OfType<StreamControl>().FirstOrDefault())
+                    .ToList();
+
+                table.Controls.Clear();
+                table.RowCount = rows;
+                table.ColumnCount = cols;
+                table.RowStyles.Clear();
+                table.ColumnStyles.Clear();
+
+                for (int r = 0; r < rows; r++)
+                    table.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
                 for (int c = 0; c < cols; c++)
+                    table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
+
+                int idx = 0;
+                for (int r = 0; r < rows; r++)
                 {
-                    var cellPanel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(2), BackColor = Color.Black };
-                    StreamControl streamCtrl = null;
-
-                    if (idx < oldControls.Count && oldControls[idx] != null)
+                    for (int c = 0; c < cols; c++)
                     {
-                        streamCtrl = oldControls[idx];
-                        streamCtrl.Dock = DockStyle.Fill;
-                        if (idx < cells.Count) streamCtrl.UpdateUrl(cells[idx].Url);
+                        var cellPanel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(2), BackColor = Color.Black };
+                        StreamControl streamCtrl = null;
+
+                        if (idx < oldControls.Count && oldControls[idx] != null)
+                        {
+                            streamCtrl = oldControls[idx];
+                            streamCtrl.Dock = DockStyle.Fill;
+                            if (idx < cells.Count) streamCtrl.UpdateUrl(cells[idx].Url);
+                        }
+                        else if (idx < cells.Count && !string.IsNullOrEmpty(cells[idx].Url))
+                        {
+                            streamCtrl = new StreamControl(cells[idx].Url) { Dock = DockStyle.Fill };
+                        }
+
+                        if (streamCtrl != null) cellPanel.Controls.Add(streamCtrl);
+
+                        // Overlay + Tracker automatisch hinzufügen
+                        AddOverlayWithTracker(cellPanel);
+
+                        table.Controls.Add(cellPanel, c, r);
+                        idx++;
                     }
-                    else if (idx < cells.Count && !string.IsNullOrEmpty(cells[idx].Url))
-                    {
-                        streamCtrl = new StreamControl(cells[idx].Url) { Dock = DockStyle.Fill };
-                    }
-
-                    if (streamCtrl != null) cellPanel.Controls.Add(streamCtrl);
-
-                    // Overlay + Tracker automatisch hinzufügen
-                    AddOverlayWithTracker(cellPanel);
-
-                    table.Controls.Add(cellPanel, c, r);
-                    idx++;
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error updating layout: {ex.Message}", "Error",
+                               MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         private class OverlayState
@@ -419,6 +527,7 @@ namespace WViewer
             public bool Visible { get; set; } = true;
             public DateTime LastMouseMove { get; set; } = DateTime.Now;
             public int Height { get; set; } // aktuelle Höhe für Animation
+            public bool ShouldAnimate => Overlay != null && !Overlay.IsDisposed && Overlay.Parent != null;
         }
     }
 }
