@@ -21,9 +21,6 @@ namespace WViewer
 
         // UI Elements
         private Label lblTitle;
-        private Button btnMinimize;
-        private Button btnMaximize;
-        private Button btnClose;
         private Panel tabButtonPanel;
         private TabControl tabControlLinks;
 
@@ -54,10 +51,16 @@ namespace WViewer
         }
         private void CreateDynamicUI()
         {
-            // Alte Controls entfernen
             this.Controls.Clear();
 
-            // 1. Title Label oben
+            CreateLblTitle();
+            CreateTabButtonPanel();
+            CreateTabControlLinks();
+            AddNewTabPage("1");
+        }
+        // LblTitle
+        private void CreateLblTitle()
+        {
             lblTitle = new Label
             {
                 Location = new Point(0, 0),
@@ -71,15 +74,61 @@ namespace WViewer
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = new Font("Segoe UI", 10, FontStyle.Bold)
             };
-            this.Controls.Add(lblTitle);
-
-            // 2. Window Buttons erstellen
-            CreateTitleButtons();
-
-            // 3. Draggable Control für Title Label
             draggableControl = new DraggableControl(lblTitle);
+            this.Controls.Add(lblTitle);
+            CreateLblTitleButtons();
+        }
+        private void CreateLblTitleButtons()
+        {
+            // Minimize Button
+            Button btnMinimize = new Button
+            {
+                Text = "_",
+                Size = new Size(30, 25),
+                Location = new Point(lblTitle.Width - 90, 2),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Gray,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold)
+            };
+            btnMinimize.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
+            lblTitle.Controls.Add(btnMinimize);
 
-            // 4. Tab Button Panel unter lblTitle
+            // Maximize Button
+            Button btnMaximize = new Button
+            {
+                Text = "□",
+                Size = new Size(30, 25),
+                Location = new Point(lblTitle.Width - 60, 2),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Gray,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8, FontStyle.Bold)
+            };
+            btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+            lblTitle.Controls.Add(btnMaximize);
+
+            // Close Button
+            Button btnClose = new Button
+            {
+                Text = "X",
+                Size = new Size(30, 25),
+                Location = new Point(lblTitle.Width - 30, 2),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Red,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold)
+            };
+            btnClose.Click += (s, e) => this.Close();
+            lblTitle.Controls.Add(btnClose);
+        }
+
+        // TabButtonPanel
+        private void CreateTabButtonPanel()
+        {
             tabButtonPanel = new Panel
             {
                 Location = new Point(0, lblTitle.Bottom),
@@ -89,8 +138,43 @@ namespace WViewer
                 Padding = new Padding(5)
             };
             this.Controls.Add(tabButtonPanel);
+            CreateTabButtonPanelButtons();
+        }
+        private void CreateTabButtonPanelButtons()
+        {
+            int xPos = 10;
 
-            // 5. Tab Control - mit Anchor statt Dock
+            // + Button (Add New Tab)
+            var btnAddTab = new Button
+            {
+                Text = "+",
+                Size = new Size(30, 30),
+                Location = new Point(xPos, 5),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold)
+            };
+            btnAddTab.Click += (s, e) => AddNewTabPage((tabControlLinks.TabCount + 1).ToString());
+            tabButtonPanel.Controls.Add(btnAddTab);
+            xPos += btnAddTab.Width + 10;
+
+            // - Button (Remove Tab)
+            var btnRemoveTab = new Button
+            {
+                Text = "−",
+                Size = new Size(30, 30),
+                Location = new Point(xPos, 5),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                Font = new Font("Segoe UI", 12, FontStyle.Bold)
+            };
+            btnRemoveTab.Click += (s, e) => RemoveCurrentTab();
+            tabButtonPanel.Controls.Add(btnRemoveTab);
+        }
+
+        // TabControlLinks
+        private void CreateTabControlLinks()
+        {
             tabControlLinks = new TabControl
             {
                 Location = new Point(0, tabButtonPanel.Bottom),
@@ -99,24 +183,14 @@ namespace WViewer
                 ContextMenuStrip = CreateTabContextMenu()
             };
 
-            // Events für TabControl
             tabControlLinks.SelectedIndexChanged += TabControlLinks_SelectedIndexChanged;
             tabControlLinks.ControlAdded += TabControlLinks_ControlAdded;
             tabControlLinks.ControlRemoved += TabControlLinks_ControlRemoved;
-
             this.Controls.Add(tabControlLinks);
-
-            // 6. Buttons zum Tab-Button-Panel hinzufügen
-            CreateTabButtonPanel();
-
-            // 7. Resize-Handler für korrekte Größen
             this.Resize += (s, e) =>
             {
-                // TabControl Größe bei Resize anpassen
-                tabControlLinks.Size = new Size(this.ClientSize.Width,
-                                              this.ClientSize.Height - tabButtonPanel.Bottom);
+                tabControlLinks.Size = new Size(this.ClientSize.Width, this.ClientSize.Height - tabButtonPanel.Bottom);
             };
-            AddNewTabPage("1");
         }
         private ContextMenuStrip CreateTabContextMenu()
         {
@@ -132,93 +206,50 @@ namespace WViewer
 
             return menu;
         }
-        private void CreateTitleButtons()
+        // TabControl Events
+        private void TabControlLinks_SelectedIndexChanged(object sender, EventArgs e)
         {
-            // Minimize Button
-            btnMinimize = new Button
+            if (tabControlLinks.SelectedTab != null)
             {
-                Text = "_",
-                Size = new Size(30, 25),
-                Location = new Point(lblTitle.Width - 90, 2),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.Gray,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
-            };
-            btnMinimize.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
-            lblTitle.Controls.Add(btnMinimize);
-
-            // Maximize Button
-            btnMaximize = new Button
-            {
-                Text = "□",
-                Size = new Size(30, 25),
-                Location = new Point(lblTitle.Width - 60, 2),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.Gray,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8, FontStyle.Bold)
-            };
-            btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
-            lblTitle.Controls.Add(btnMaximize);
-
-            // Close Button
-            btnClose = new Button
-            {
-                Text = "X",
-                Size = new Size(30, 25),
-                Location = new Point(lblTitle.Width - 30, 2),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.Red,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold)
-            };
-            btnClose.Click += (s, e) => this.Close();
-            lblTitle.Controls.Add(btnClose);
-        }
-        private void CreateTabButtonPanel()
-        {
-            int xPos = 10;
-
-            // + Button (Neuen Tab hinzufügen)
-            var btnAddTab = new Button
-            {
-                Text = "+",
-                Size = new Size(30, 30),
-                Location = new Point(xPos, 5),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
-            };
-            btnAddTab.Click += (s, e) => AddNewTabPage((tabControlLinks.TabCount + 1).ToString());
-            tabButtonPanel.Controls.Add(btnAddTab);
-            xPos += btnAddTab.Width + 10;
-
-            // - Button (Tab löschen)
-            var btnRemoveTab = new Button
-            {
-                Text = "−",
-                Size = new Size(30, 30),
-                Location = new Point(xPos, 5),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                Font = new Font("Segoe UI", 12, FontStyle.Bold)
-            };
-            btnRemoveTab.Click += (s, e) => RemoveCurrentTab();
-            tabButtonPanel.Controls.Add(btnRemoveTab);
+                string tabName = tabControlLinks.SelectedTab.Text;
+                UpdateBtnOpenStreamStatus(tabName);
+            }
         }
 
+        private void TabControlLinks_ControlAdded(object sender, ControlEventArgs e)
+        {
+            // Neue TabPage wurde hinzugefügt - kann für spätere Erweiterungen genutzt werden
+            Console.WriteLine($"TabPage added: {e.Control.Text}");
+        }
+
+        private void TabControlLinks_ControlRemoved(object sender, ControlEventArgs e)
+        {
+            // TabPage wurde entfernt - Ressourcen aufräumen
+            var tabPage = e.Control as TabPage;
+            if (tabPage != null)
+            {
+                string tabName = tabPage.Text;
+                CleanupTabPageResources(tabName);
+            }
+        }
+
+        private void CleanupTabPageResources(string tabName)
+        {
+            tabStreamUrls.Remove(tabName);
+            tabLayoutPanels.Remove(tabName);
+            tabLinkTextBoxes.Remove(tabName);
+            tabLayoutComboBoxes.Remove(tabName);
+            tabAddLinkButtons.Remove(tabName);
+            tabOpenStreamButtons.Remove(tabName);
+            selectedPanels.Remove(tabName);
+            selectedContainers.Remove(tabName);
+        }
         private void CreateTabPageUI(TabPage tabPage)
         {
             var tabName = tabPage.Text;
 
-            // TabPage Padding auf 0 setzen
             tabPage.Padding = new Padding(0);
 
-            // Container Panel für die gesamte TabPage
             var containerPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -226,7 +257,6 @@ namespace WViewer
             };
             tabPage.Controls.Add(containerPanel);
 
-            // 1. Top-Panel für diese spezifische TabPage
             var tabTopPanel = new Panel
             {
                 Dock = DockStyle.Top,
@@ -237,7 +267,6 @@ namespace WViewer
             };
             containerPanel.Controls.Add(tabTopPanel);
 
-            // 2. TableLayoutPanel für StreamPanels - mit korrekter Berechnung
             var tlpLinks = new TableLayoutPanel
             {
                 Location = new Point(0, tabTopPanel.Height),
@@ -248,28 +277,24 @@ namespace WViewer
                 Margin = new Padding(0)
             };
             containerPanel.Controls.Add(tlpLinks);
-
-            // 3. Resize-Handler für korrekte Größenanpassung
             containerPanel.Resize += (s, e) =>
             {
                 tlpLinks.Size = new Size(containerPanel.Width, containerPanel.Height - tabTopPanel.Height);
             };
 
-            // 4. Steuerelemente zum Tab-Top-Panel hinzufügen
             CreateTabTopPanelControls(tabName, tabTopPanel);
 
-            // Events für TableLayoutPanel
             tlpLinks.Click += (s, e) => PnlLinks_Click(tabName, s, e);
-
             tabLayoutPanels[tabName] = tlpLinks;
         }
         private void CreateTabTopPanelControls(string tabName, Panel tabTopPanel)
         {
             int xPos = 10;
 
-            // Link TextBox für diese TabPage
+            // Link TextBox
             var txtLink = new TextBox
             {
+                //Anchor = AnchorStyles.Left | AnchorStyles.Right,
                 Size = new Size(200, 25),
                 Location = new Point(xPos, 7),
                 Text = "Enter stream URL...",
@@ -285,9 +310,10 @@ namespace WViewer
             tabLinkTextBoxes[tabName] = txtLink;
             xPos += txtLink.Width + 10;
 
-            // Add/Edit Button für diese TabPage
+            // Add/Edit Button
             var btnAddEdit = new Button
             {
+                //Anchor = AnchorStyles.Right,
                 Text = "Add/Edit",
                 Size = new Size(80, 25),
                 Location = new Point(xPos, 7),
@@ -299,9 +325,10 @@ namespace WViewer
             tabAddLinkButtons[tabName] = btnAddEdit;
             xPos += btnAddEdit.Width + 10;
 
-            // Layout ComboBox für diese TabPage
+            // Layout ComboBox
             var cmbLayout = new ComboBox
             {
+                //Anchor = AnchorStyles.Right,
                 Size = new Size(80, 25),
                 Location = new Point(xPos, 7),
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -319,9 +346,10 @@ namespace WViewer
             tabLayoutComboBoxes[tabName] = cmbLayout;
             xPos += cmbLayout.Width + 10;
 
-            // Open Stream Button für diese TabPage
+            // Open Stream Button
             var btnOpenStream = new Button
             {
+                //Anchor = AnchorStyles.Right,
                 Text = "Open Stream",
                 Size = new Size(100, 25),
                 Location = new Point(xPos, 7),
@@ -337,19 +365,12 @@ namespace WViewer
             var tabPage = new TabPage(tabName);
             tabControlLinks.TabPages.Add(tabPage);
 
-            // UI für diese TabPage erstellen
             CreateTabPageUI(tabPage);
-
-            // Datenstruktur initialisieren
             tabStreamUrls[tabName] = new List<(string, int, string)>();
 
-            // Standard-Layout erstellen
             GenerateLinkCells(tabName, 1, 1);
-
-            // Zur neuen Tab wechseln
             tabControlLinks.SelectedTab = tabPage;
 
-            // Open Stream Button Status aktualisieren
             UpdateBtnOpenStreamStatus(tabName);
         }
         
@@ -363,10 +384,8 @@ namespace WViewer
                 // Ressourcen aufräumen
                 CleanupTabPageResources(tabName);
 
-                // Tab entfernen
+                // Remove Tab
                 tabControlLinks.TabPages.Remove(tabToRemove);
-
-                // Tab-Namen neu nummerieren
                 RenumberTabs();
             }
             else if (tabControlLinks.TabCount == 1)
@@ -378,7 +397,7 @@ namespace WViewer
 
         private void RenumberTabs()
         {
-            // Alle Tabs neu von 1 beginnend nummerieren
+            // Rename All Tabs beginning from 1
             for (int i = 0; i < tabControlLinks.TabCount; i++)
             {
                 string newName = (i + 1).ToString();
@@ -386,18 +405,17 @@ namespace WViewer
 
                 if (oldName != newName)
                 {
-                    // Daten umbenennen
+                    // Rename Data
                     if (tabStreamUrls.ContainsKey(oldName))
                     {
                         var data = tabStreamUrls[oldName];
                         tabStreamUrls.Remove(oldName);
                         tabStreamUrls[newName] = data;
                     }
-
-                    // UI umbenennen
+                    // Rename UI
                     tabControlLinks.TabPages[i].Text = newName;
 
-                    // LayoutForm umbenennen falls vorhanden
+                    // Rename LayoutForm if exists
                     var layoutForm = Application.OpenForms.OfType<LayoutForm>()
                         .FirstOrDefault(f => f.Tag?.ToString() == oldName);
                     if (layoutForm != null)
@@ -414,11 +432,11 @@ namespace WViewer
             var tlpLinks = tabLayoutPanels[tabName];
             if (tlpLinks == null) return;
 
-            // Alte URLs speichern
+            // Save old URLs
             var previousUrls = tlpLinks.Controls
-                                       .OfType<Panel>()
-                                       .Select(p => GetStreamPanelFromContainer(p)?.StreamUrl ?? "")
-                                       .ToList();
+                .OfType<Panel>()
+                .Select(p => GetStreamPanelFromContainer(p)?.StreamUrl ?? "")
+                .ToList();
 
             tlpLinks.Controls.Clear();
             DeselectPanel(tabName);
@@ -433,7 +451,6 @@ namespace WViewer
             for (int c = 0; c < cols; c++)
                 tlpLinks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
 
-            // Stream URLs für diese TabPage initialisieren
             if (!tabStreamUrls.ContainsKey(tabName))
                 tabStreamUrls[tabName] = new List<(string, int, string)>();
 
@@ -469,7 +486,7 @@ namespace WViewer
                     var sp = new StreamPanel
                     {
                         StreamUrl = streamUrls[idx].Url,
-                        Tag = tabName // TabName im Tag speichern
+                        Tag = tabName
                     };
 
                     sp.LinkClicked += (s, url) => StreamPanel_LinkClicked(tabName, s, url);
@@ -490,7 +507,6 @@ namespace WViewer
             }
         }
 
-        // TabPage-spezifische Methoden
         private int GetPanelIndex(string tabName, StreamPanel panel)
         {
             if (panel == null) return -1;
@@ -547,7 +563,6 @@ namespace WViewer
                 .FirstOrDefault(p => p.Controls.OfType<StreamPanel>().Contains(panel));
         }
 
-        // Event Handler mit TabPage-Kontext
         private void StreamPanel_LinkClicked(string tabName, object sender, string url)
         {
             var panel = sender as StreamPanel;
@@ -779,45 +794,6 @@ namespace WViewer
                                       .Any(f => f.Tag?.ToString() == tabName);
 
             tabOpenStreamButtons[tabName].Enabled = !layoutFormOpen;
-        }
-
-        // TabControl Events
-        private void TabControlLinks_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (tabControlLinks.SelectedTab != null)
-            {
-                string tabName = tabControlLinks.SelectedTab.Text;
-                UpdateBtnOpenStreamStatus(tabName);
-            }
-        }
-
-        private void TabControlLinks_ControlAdded(object sender, ControlEventArgs e)
-        {
-            // Neue TabPage wurde hinzugefügt - kann für spätere Erweiterungen genutzt werden
-            Console.WriteLine($"TabPage added: {e.Control.Text}");
-        }
-
-        private void TabControlLinks_ControlRemoved(object sender, ControlEventArgs e)
-        {
-            // TabPage wurde entfernt - Ressourcen aufräumen
-            var tabPage = e.Control as TabPage;
-            if (tabPage != null)
-            {
-                string tabName = tabPage.Text;
-                CleanupTabPageResources(tabName);
-            }
-        }
-
-        private void CleanupTabPageResources(string tabName)
-        {
-            tabStreamUrls.Remove(tabName);
-            tabLayoutPanels.Remove(tabName);
-            tabLinkTextBoxes.Remove(tabName);
-            tabLayoutComboBoxes.Remove(tabName);
-            tabAddLinkButtons.Remove(tabName);
-            tabOpenStreamButtons.Remove(tabName);
-            selectedPanels.Remove(tabName);
-            selectedContainers.Remove(tabName);
         }
 
         // Data class for each grid cell
