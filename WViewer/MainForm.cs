@@ -582,15 +582,17 @@ namespace WViewer
                 return;
             }
 
-            // Panels tauschen
+            // Panels tauschen - KORRIGIERTE VERSION
             var otherPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
             if (otherPanel != null && selectedPanels.ContainsKey(tabName) && selectedPanels[tabName] != null)
             {
                 int id1 = GetPanelIndex(tabName, selectedPanels[tabName]);
                 int id2 = GetPanelIndex(tabName, otherPanel);
 
+                // 1. ZUERST: URLs in der Datenstruktur tauschen
                 SwapStreamUrls(tabName, id1, id2);
 
+                // 2. DANN: UI-Positionen tauschen
                 var pos1 = tabLayoutPanels[tabName].GetPositionFromControl(GetContainerFromStreamPanel(tabName, selectedPanels[tabName]));
                 var pos2 = tabLayoutPanels[tabName].GetPositionFromControl(GetContainerFromStreamPanel(tabName, otherPanel));
 
@@ -599,18 +601,23 @@ namespace WViewer
                 tabLayoutPanels[tabName].SetCellPosition(GetContainerFromStreamPanel(tabName, otherPanel),
                     new TableLayoutPanelCellPosition(pos1.Column, pos1.Row));
 
+                // 3. Labels aktualisieren
                 selectedPanels[tabName].CenterLabel();
                 otherPanel.CenterLabel();
 
-                // In LayoutForm tauschen
+                // 4. In LayoutForm tauschen
                 foreach (var layout in Application.OpenForms.OfType<LayoutForm>().Where(f => f.Tag?.ToString() == tabName))
                     layout.SwapPanels(id1, id2);
+
+                // 5. DEBUG: Überprüfen ob Tausch korrekt war
+                Console.WriteLine($"Tausch durchgeführt: Position {id1} <-> {id2}");
+                Console.WriteLine($"Panel {id1} URL: {selectedPanels[tabName].StreamUrl}");
+                Console.WriteLine($"Panel {id2} URL: {otherPanel.StreamUrl}");
             }
 
             OpenOrUpdateLayoutForm(tabName);
             DeselectPanel(tabName);
         }
-
         private void StreamPanel_Deselected(string tabName, object sender, EventArgs e)
         {
             DeselectPanel(tabName);
@@ -695,14 +702,26 @@ namespace WViewer
 
         private void SwapStreamUrls(string tabName, int id1, int id2)
         {
-            if (!tabStreamUrls.ContainsKey(tabName)) return;
+            if (!tabStreamUrls.ContainsKey(tabName))
+            {
+                Console.WriteLine($"FEHLER: tabStreamUrls enthält keinen Eintrag für {tabName}");
+                return;
+            }
 
             var streamUrls = tabStreamUrls[tabName];
-            if (id1 < 0 || id2 < 0 || id1 >= streamUrls.Count || id2 >= streamUrls.Count) return;
 
+            if (id1 < 0 || id2 < 0 || id1 >= streamUrls.Count || id2 >= streamUrls.Count)
+            {
+                Console.WriteLine($"FEHLER: Ungültige Indizes: {id1}, {id2} (Anzahl: {streamUrls.Count})");
+                return;
+            }
+
+            // URLs tauschen - auch leere URLs werden korrekt behandelt
             var temp = streamUrls[id1];
             streamUrls[id1] = streamUrls[id2];
             streamUrls[id2] = temp;
+
+            Console.WriteLine($"URLs getauscht: [{id1}] '{temp.Url}' <-> [{id2}] '{streamUrls[id1].Url}'");
         }
 
         // LayoutForm Management
