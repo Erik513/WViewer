@@ -67,7 +67,7 @@ namespace WViewer
 
             await webView.EnsureCoreWebView2Async(null);
 
-            this.Controls.Clear(); // alte Controls entfernen
+            this.Controls.Clear(); // Remove Old Controls
 
             if (string.IsNullOrEmpty(embedUrl))
             {
@@ -94,6 +94,26 @@ namespace WViewer
                 }
 
                 webView.CoreWebView2.Navigate(reloadUrl);
+            }
+        }
+        /// <summary>
+        /// Refreshes the current stream by reloading the WebView2 content
+        /// </summary>
+        public void RefreshStream()
+        {
+            if (webViewInitialized && webView.CoreWebView2 != null && !string.IsNullOrEmpty(embedUrl))
+            {
+                // Add a cache-busting parameter to force refresh
+                string separator = embedUrl.Contains("?") ? "&" : "?";
+                string refreshUrl = $"{embedUrl}{separator}refresh={Guid.NewGuid().ToString("N").Substring(0, 8)}";
+
+                webView.CoreWebView2.Reload();
+                // Alternative: webView.CoreWebView2.Navigate(refreshUrl);
+            }
+            else if (!string.IsNullOrEmpty(embedUrl))
+            {
+                // If WebView2 isn't fully initialized yet, just reload the URL
+                LoadStream(embedUrl);
             }
         }
 
