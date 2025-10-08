@@ -22,7 +22,7 @@ namespace WViewer
         // UI Elements
         private Label lblTitle;
         private Panel tabButtonPanel;
-        private TabControl tabControlLinks;
+        public TabControl tabControlLinks;
 
         // Datenstruktur für Stream-URLs pro TabPage
         private Dictionary<string, List<(string TabPageID, int TlpId, string Url)>> tabStreamUrls =

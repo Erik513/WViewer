@@ -36,7 +36,6 @@ namespace WViewer
         private Button btnClose;
         private Button btnMaximize;
         private Button btnMinimize;
-        private PictureBox pboxSettings;
 
         public LayoutForm()
         {
@@ -246,7 +245,7 @@ namespace WViewer
                 Point mousePos = Cursor.Position;
 
                 // Prüfe ob Maus im oberen Bereich des Fensters ist
-                int topAreaHeight = topBarHeight;
+                int topAreaHeight = topBarHeight + 100;
                 bool mouseInTopArea = mousePos.Y >= screenRect.Top &&
                                      mousePos.Y <= screenRect.Top + topAreaHeight &&
                                      mousePos.X >= screenRect.Left &&
@@ -362,7 +361,23 @@ namespace WViewer
                     screenWorkingArea.Left + (screenWorkingArea.Width - mainForm.Width) / 2,
                     screenWorkingArea.Top + (screenWorkingArea.Height - mainForm.Height) / 2
                 );
-
+                if (!string.IsNullOrEmpty(this.tabName))
+                {
+                    // Den richtigen Tab in der MainForm finden und auswählen
+                    foreach (TabPage tabPage in mainForm.tabControlLinks.TabPages)
+                    {
+                        if (tabPage.Text == this.tabName)
+                        {
+                            mainForm.tabControlLinks.SelectedTab = tabPage;
+                            Console.WriteLine($"Tab '{this.tabName}' selected in MainForm");
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("tabName is null or empty");
+                }
                 mainForm.BringToFront();
                 mainForm.Focus();
                 mainForm.Activate();
