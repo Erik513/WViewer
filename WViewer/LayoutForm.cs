@@ -18,7 +18,7 @@ namespace WViewer
         private DraggableControl draggableControl;
         private Timer hideTimer;
         private int inactivitySeconds = 3; // Time in seconds before top bar hides
-        private int topBarHeight = 27; // Original height of the top bar
+        private int topBarHeight = 30; // Original height of the top bar
         private int animationStep = 2; // Pixels per timer tick for animation
         private bool topBarVisible = true; // current state of top bar
         private Timer animationTimer;
@@ -29,24 +29,27 @@ namespace WViewer
         private Panel originalStreamParent;
         private string tabName;
         private List<StreamCell> currentCells;
+        private Panel contentPanel;
+        private Label lblTitle;
+        private Label lblSettings;
+        private CheckBox cbTopMost;
+        private Button btnClose;
+        private Button btnMaximize;
+        private Button btnMinimize;
+        private PictureBox pboxSettings;
 
         public LayoutForm()
         {
             InitializeComponent();
             this.BringToFront();
 
-            draggableControl = new DraggableControl(lblTitle);
-
-            // Window buttons
-            btnMinimize.Click += (e, s) => this.WindowState = FormWindowState.Minimized;
-            btnMaximize.Click += (s, e) => this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
-            btnClose.Click += (e, s) => this.Close();
-
-            pboxSettings.Click += PboxSettings_Click;
-
-            cbTopMost.CheckedChanged += (s, e) => this.TopMost = cbTopMost.Checked;
-            this.TopMost = false;
-            cbTopMost.Checked = false;
+            CreateTopBar();
+            if (lblTitle != null)
+            {
+                lblTitle.Height = topBarHeight;
+                lblTitle.BringToFront();
+                topBarVisible = true;
+            }
 
             // Tooltip for TopMost checkbox
             System.Windows.Forms.ToolTip toolTip = new System.Windows.Forms.ToolTip
@@ -57,7 +60,9 @@ namespace WViewer
                 ShowAlways = true
             };
             toolTip.SetToolTip(cbTopMost, "Keep window always on top");
-            toolTip.SetToolTip(pboxSettings, "Settings");
+            toolTip.SetToolTip(lblSettings, "Settings");
+            toolTip.SetToolTip(btnMinimize, "Minimize window");
+            toolTip.SetToolTip(btnMaximize, "Maximize window");
             toolTip.SetToolTip(btnClose, "Close window");
             this.Size = new Size(960, 540);
             this.MinimumSize = new Size(320, 180);
@@ -65,15 +70,136 @@ namespace WViewer
             this.CenterToScreen();
 
             SetupAutoHideTopBar();
+
+
+        }
+        private void CreateTopBar()
+        {
+            // TopBar Label (Hauptbereich)
+            lblTitle = new Label
+            {
+                Location = new Point(0, 0),
+                Size = new Size(this.ClientSize.Width, topBarHeight),
+                BackColor = Color.Black,
+                ForeColor = Color.White,
+                Text = "WViewer",
+                TextAlign = ContentAlignment.MiddleCenter,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold)
+            };
+
+            // DraggableControl für die TopBar
+            draggableControl = new DraggableControl(lblTitle);
+            this.Controls.Add(lblTitle);
+
+            lblSettings = new Label
+            {
+                Text = "⚙",
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Symbol", 12),
+                Size = new Size(20, 20),
+                Location = new Point(5, (topBarHeight - 20) / 2),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Cursor = Cursors.Hand,
+                BackColor = Color.Transparent
+            };
+            lblSettings.Click += LblSettings_Click;
+            lblTitle.Controls.Add(lblSettings);
+
+            // TopMost CheckBox (links neben Settings)
+            cbTopMost = new CheckBox
+            {
+                Size = new Size(80, 20),
+                Location = new Point(30, (topBarHeight - 20) / 2),
+                Text = "Always on top",
+                ForeColor = Color.White,
+                BackColor = Color.Black,
+                Font = new Font("Segoe UI", 7),
+                FlatStyle = FlatStyle.Flat
+            };
+            cbTopMost.CheckedChanged += (s, e) => this.TopMost = cbTopMost.Checked;
+            this.TopMost = false;
+            cbTopMost.Checked = false;
+            lblTitle.Controls.Add(cbTopMost);
+
+            // Window Buttons (rechts)
+            CreateWindowButtons();
+            lblTitle.BringToFront();
+        }
+        private void CreateWindowButtons()
+        {
+            int buttonWidth = 30;
+            int buttonHeight = 28;
+            int spacing = 0;
+            int topOffset = 0;
+
+            // Close Button
+            btnClose = new Button
+            {
+                Text = "✕",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(lblTitle.Width - buttonWidth - spacing, topOffset),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Symbol", 10, FontStyle.Regular),
+                TabStop = false
+            };
+            btnClose.FlatAppearance.BorderSize = 0;
+            btnClose.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnClose.Click += (s, e) => this.Close();
+            lblTitle.Controls.Add(btnClose);
+
+            // Maximize Button
+            btnMaximize = new Button
+            {
+                Text = "🗖",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(lblTitle.Width - (buttonWidth * 2) - spacing, topOffset),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Symbol", 9, FontStyle.Regular),
+                TabStop = false
+            };
+            btnMaximize.FlatAppearance.BorderSize = 0;
+            btnMaximize.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnMaximize.Click += (s, e) =>
+            {
+                this.WindowState = this.WindowState == FormWindowState.Maximized
+                    ? FormWindowState.Normal
+                    : FormWindowState.Maximized;
+            };
+            lblTitle.Controls.Add(btnMaximize);
+
+            // Minimize Button
+            btnMinimize = new Button
+            {
+                Text = "🗕",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(lblTitle.Width - (buttonWidth * 3) - spacing, topOffset),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Symbol", 9, FontStyle.Regular),
+                TabStop = false
+            };
+            btnMinimize.FlatAppearance.BorderSize = 0;
+            btnMinimize.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnMinimize.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
+            lblTitle.Controls.Add(btnMinimize);
         }
         public LayoutForm(string tabName, int rows, int cols, List<StreamCell> cells) : this()
         {
             try
             {
                 this.tabName = tabName;
-                this.currentCells = cells; 
+                this.currentCells = cells;
 
-                lblTitle.Text = $"WViewer - ({tabName})";
+                UpdateTitle(tabName);
 
                 // Validate input
                 if (rows <= 0 || cols <= 0)
@@ -154,7 +280,13 @@ namespace WViewer
                 // TopBar Animation
                 if (lblTitle != null && !lblTitle.IsDisposed)
                 {
-                    AnimateControl(lblTitle, topBarVisible, topBarHeight);
+                    // Nur animieren wenn sich der Zustand geändert hat
+                    int currentHeight = lblTitle.Height;
+                    if ((topBarVisible && currentHeight < topBarHeight) ||
+                        (!topBarVisible && currentHeight > 0))
+                    {
+                        AnimateControl(lblTitle, topBarVisible, topBarHeight);
+                    }
                 }
             }
             catch (Exception ex)
@@ -180,6 +312,9 @@ namespace WViewer
             {
                 control.Height = newHeight;
                 control.Invalidate();
+
+                // DockPadding aktualisieren
+                this.DockPadding.Top = newHeight;
             }
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -194,39 +329,66 @@ namespace WViewer
             base.OnFormClosing(e);
         }
 
-        private void PboxSettings_Click(object sender, EventArgs e)
+        private void LblSettings_Click(object sender, EventArgs e)
         {
             try
             {
                 var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
-                if (mainForm == null)
+
+                // Falls MainForm nicht existiert oder geschlossen wurde, neu erstellen
+                if (mainForm == null || mainForm.IsDisposed)
                 {
-                    MessageBox.Show("Main form does not exist");
-                    return;
+                    mainForm = new MainForm();
                 }
 
-                // Restore if minimized
-                if (mainForm.WindowState == FormWindowState.Minimized)
-                    mainForm.WindowState = FormWindowState.Normal;
+                // MainForm auf dem gleichen Monitor wie LayoutForm öffnen und zentrieren
+                var currentScreen = Screen.FromControl(this);
+                var screenWorkingArea = currentScreen.WorkingArea;
 
-                // Center main form on screen
-                var screen = Screen.FromControl(mainForm).WorkingArea;
+                // Position IMMER setzen, nicht nur beim ersten Mal
+                mainForm.StartPosition = FormStartPosition.Manual;
                 mainForm.Location = new Point(
-                    screen.Left + (screen.Width - mainForm.Width) / 2,
-                    screen.Top + (screen.Height - mainForm.Height) / 2
+                    screenWorkingArea.Left + (screenWorkingArea.Width - mainForm.Width) / 2,
+                    screenWorkingArea.Top + (screenWorkingArea.Height - mainForm.Height) / 2
+                );
+
+                // MainForm sicher sichtbar und aktiv machen
+                mainForm.WindowState = FormWindowState.Normal;
+                mainForm.Show();
+
+                // Wichtig: Positionierung ERNEUT nach dem Show() durchführen
+                // weil Show() manchmal die Position zurücksetzt
+                mainForm.Location = new Point(
+                    screenWorkingArea.Left + (screenWorkingArea.Width - mainForm.Width) / 2,
+                    screenWorkingArea.Top + (screenWorkingArea.Height - mainForm.Height) / 2
                 );
 
                 mainForm.BringToFront();
+                mainForm.Focus();
                 mainForm.Activate();
+
+                Console.WriteLine($"MainForm activated at position: {mainForm.Location}");
+
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"Exception: {ex.Message}");
                 MessageBox.Show($"Error accessing main form: {ex.Message}", "Error",
                                MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+        public void UpdateTitle(string tabName)
+        {
+            if (lblTitle != null && !lblTitle.IsDisposed)
+            {
+                lblTitle.Text = $"WViewer - ({tabName})";
+            }
+        }
         private void SetupTableLayout(int rows, int cols, List<StreamCell> cells)
         {
+            // DockPadding setzen - das wird von DockStyle.Fill respektiert
+            this.DockPadding.Top = topBarHeight;
+
             table = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -243,7 +405,19 @@ namespace WViewer
 
             PopulateCells(cells);
             this.Controls.Add(table);
-            table.BringToFront();
+
+            // TopBar nach vorne bringen
+            lblTitle.BringToFront();
+        }
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+
+            // TopBar-Breite anpassen
+            if (lblTitle != null && !lblTitle.IsDisposed)
+            {
+                lblTitle.Width = this.ClientSize.Width;
+            }
         }
         private void PopulateCells(List<StreamCell> cells)
         {
