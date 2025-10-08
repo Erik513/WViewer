@@ -244,8 +244,7 @@ namespace WViewer
                 var screenRect = this.RectangleToScreen(this.ClientRectangle);
                 Point mousePos = Cursor.Position;
 
-                // Prüfe ob Maus im oberen Bereich des Fensters ist
-                int topAreaHeight = topBarHeight + 100;
+                int topAreaHeight = (int)(this.Height * 0.15); // Area
                 bool mouseInTopArea = mousePos.Y >= screenRect.Top &&
                                      mousePos.Y <= screenRect.Top + topAreaHeight &&
                                      mousePos.X >= screenRect.Left &&
@@ -334,36 +333,39 @@ namespace WViewer
             {
                 var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
 
-                // Falls MainForm nicht existiert oder geschlossen wurde, neu erstellen
-                if (mainForm == null || mainForm.IsDisposed)
-                {
-                    mainForm = new MainForm();
-                }
-
                 // MainForm auf dem gleichen Monitor wie LayoutForm öffnen und zentrieren
                 var currentScreen = Screen.FromControl(this);
                 var screenWorkingArea = currentScreen.WorkingArea;
 
-                // Position IMMER setzen, nicht nur beim ersten Mal
-                mainForm.StartPosition = FormStartPosition.Manual;
-                mainForm.Location = new Point(
-                    screenWorkingArea.Left + (screenWorkingArea.Width - mainForm.Width) / 2,
-                    screenWorkingArea.Top + (screenWorkingArea.Height - mainForm.Height) / 2
+                // Position ZUERST berechnen
+                Point targetLocation = new Point(
+                    screenWorkingArea.Left + (screenWorkingArea.Width - mainForm?.Width ?? 600) / 2,
+                    screenWorkingArea.Top + (screenWorkingArea.Height - mainForm?.Height ?? 500) / 2
                 );
 
-                // MainForm sicher sichtbar und aktiv machen
-                mainForm.WindowState = FormWindowState.Normal;
-                mainForm.Show();
+                // Falls MainForm nicht existiert oder geschlossen wurde, neu erstellen
+                if (mainForm == null || mainForm.IsDisposed)
+                {
+                    mainForm = new MainForm();
+                    // Position setzen BEVOR das Fenster gezeigt wird
+                    mainForm.StartPosition = FormStartPosition.Manual;
+                    mainForm.Location = targetLocation;
+                    mainForm.Show();
+                }
+                else
+                {
+                    // MainForm existiert bereits - Position setzen BEVOR sie sichtbar gemacht wird
+                    mainForm.StartPosition = FormStartPosition.Manual;
+                    mainForm.Location = targetLocation;
 
-                // Wichtig: Positionierung ERNEUT nach dem Show() durchführen
-                // weil Show() manchmal die Position zurücksetzt
-                mainForm.Location = new Point(
-                    screenWorkingArea.Left + (screenWorkingArea.Width - mainForm.Width) / 2,
-                    screenWorkingArea.Top + (screenWorkingArea.Height - mainForm.Height) / 2
-                );
+                    // MainForm sicher sichtbar und aktiv machen
+                    mainForm.WindowState = FormWindowState.Normal;
+                    mainForm.Show();
+                }
+
+                // Den entsprechenden Tab auswählen
                 if (!string.IsNullOrEmpty(this.tabName))
                 {
-                    // Den richtigen Tab in der MainForm finden und auswählen
                     foreach (TabPage tabPage in mainForm.tabControlLinks.TabPages)
                     {
                         if (tabPage.Text == this.tabName)
@@ -374,10 +376,7 @@ namespace WViewer
                         }
                     }
                 }
-                else
-                {
-                    Console.WriteLine("tabName is null or empty");
-                }
+
                 mainForm.BringToFront();
                 mainForm.Focus();
                 mainForm.Activate();
