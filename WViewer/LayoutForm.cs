@@ -99,17 +99,17 @@ namespace WViewer
         {
             lastMoveTime = DateTime.Now;
 
-            // Timer for checking mouse inactivity
-            hideTimer = new Timer { Interval = 1000 };
+            // Timer for checking mouse position
+            hideTimer = new Timer { Interval = 500 };
             hideTimer.Tick += HideTimer_Tick;
             hideTimer.Start();
 
             // Timer for animation
-            animationTimer = new Timer { Interval = 20 }; // small interval for smooth animation
+            animationTimer = new Timer { Interval = 20 };
             animationTimer.Tick += AnimationTimer_Tick;
             animationTimer.Start();
         }
-        // Timer tick to hide/show top bar based on mouse inactivity
+
         private void HideTimer_Tick(object sender, EventArgs e)
         {
             if (this.IsDisposed || !this.IsHandleCreated) return;
@@ -119,15 +119,26 @@ namespace WViewer
                 var screenRect = this.RectangleToScreen(this.ClientRectangle);
                 Point mousePos = Cursor.Position;
 
-                // TopBar visibility
-                if (screenRect.Contains(mousePos))
+                // Prüfe ob Maus im oberen Bereich des Fensters ist
+                int topAreaHeight = topBarHeight;
+                bool mouseInTopArea = mousePos.Y >= screenRect.Top &&
+                                     mousePos.Y <= screenRect.Top + topAreaHeight &&
+                                     mousePos.X >= screenRect.Left &&
+                                     mousePos.X <= screenRect.Right;
+
+                // Einfache Logik: Wenn Maus im oberen Bereich, zeige Top Bar
+                if (mouseInTopArea)
                 {
                     topBarVisible = true;
                     lastMoveTime = DateTime.Now;
                 }
-                else if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
+                else
                 {
-                    topBarVisible = false;
+                    // Nach Inaktivität ausblenden
+                    if ((DateTime.Now - lastMoveTime).TotalSeconds >= inactivitySeconds)
+                    {
+                        topBarVisible = false;
+                    }
                 }
             }
             catch (Exception ex)
@@ -135,7 +146,7 @@ namespace WViewer
                 Console.WriteLine($"HideTimer error: {ex.Message}");
             }
         }
-        // Smooth animation
+
         private void AnimationTimer_Tick(object sender, EventArgs e)
         {
             try
@@ -317,6 +328,11 @@ namespace WViewer
 
             try
             {
+                // Prüfen ob das Layout 1x1 ist (nur ein Stream)
+                if (table.RowCount == 1 && table.ColumnCount == 1)
+                {
+                    return;
+                }
                 // StreamControl aus der Zelle holen
                 var streamCtrl = cellPanel.Controls.OfType<StreamControl>().FirstOrDefault();
                 if (streamCtrl == null) return;
