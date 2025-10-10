@@ -26,21 +26,37 @@ namespace WViewer
 
         public TabControl tabControlLinks;
 
-        // Datenstruktur für Stream-URLs pro TabPage
-        private Dictionary<string, List<(string TabPageID, int TlpId, string Url)>> tabStreamUrls =
-            new Dictionary<string, List<(string, int, string)>>();
+        // Datastructure --------------------------------------------------------------------------------------------------------
+        private Dictionary<string, TabInfo> tabData = new Dictionary<string, TabInfo>();
 
-        // Aktuelle Auswahl pro TabPage
         private Dictionary<string, StreamPanel> selectedPanels = new Dictionary<string, StreamPanel>();
         private Dictionary<string, Panel> selectedContainers = new Dictionary<string, Panel>();
 
-        // UI Elemente die pro TabPage erstellt werden
         private Dictionary<string, TableLayoutPanel> tabLayoutPanels = new Dictionary<string, TableLayoutPanel>();
         private Dictionary<string, TextBox> tabLinkTextBoxes = new Dictionary<string, TextBox>();
         private Dictionary<string, ComboBox> tabLayoutComboBoxes = new Dictionary<string, ComboBox>();
         private Dictionary<string, Button> tabAddLinkButtons = new Dictionary<string, Button>();
         private Dictionary<string, Button> tabOpenStreamButtons = new Dictionary<string, Button>();
 
+        // Data Classes ---------------------------------------------------------------------------------------------------------
+
+        // Represents tab information (URLs, layout configuration)
+        public class TabInfo
+        {
+            public List<string> StreamUrls { get; set; } = new List<string>();
+            public int Rows { get; set; } = 1;
+            public int Columns { get; set; } = 1;
+            public string Layout { get; set; } = "1x1";
+        }
+        // Represents a single stream cell with URL and validation
+        public class StreamCell
+        {
+            public string Url { get; set; } = "";
+            public bool IsEmpty => string.IsNullOrWhiteSpace(Url);
+            public bool IsValid { get; set; } = true;
+        }
+
+        // Constructor ----------------------------------------------------------------------------------------------------------------
         public MainForm()
         {
             InitializeComponent();
@@ -51,6 +67,9 @@ namespace WViewer
 
             CreateDynamicUI();
         }
+        // UI Creation Methods ---------------------------------------------------------------------------------------------------------
+        
+        // Creates the main dynamic UI of the form
         private void CreateDynamicUI()
         {
             this.Controls.Clear();
@@ -60,7 +79,7 @@ namespace WViewer
             AddNewTabPage("1");
             CreateToolTips();
         }
-
+        // Creates tooltips for UI elements
         private void CreateToolTips()
         {
             ToolTip toolTip = new ToolTip
@@ -77,8 +96,7 @@ namespace WViewer
             toolTip.SetToolTip(btnMaximize, "Maximize window");
             toolTip.SetToolTip(btnClose, "Close window");
         }
-
-        // LblTitle
+        // Creates the title label with drag functionality
         private void CreateLblTitle()
         {
             lblTitle = new Label
@@ -98,6 +116,7 @@ namespace WViewer
             this.Controls.Add(lblTitle);
             CreateLblTitleButtons();
         }
+        // Creates buttons in the title bar (add, remove, minimize, maximize, close)
         private void CreateLblTitleButtons()
         {
             int buttonWidth = 30;
@@ -200,8 +219,7 @@ namespace WViewer
             btnMinimize.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
             lblTitle.Controls.Add(btnMinimize);
         }
-
-        // TabControlLinks
+        // Creates the tab control for managing multiple tabs
         private void CreateTabControlLinks()
         {
             tabControlLinks = new TabControl
@@ -223,6 +241,7 @@ namespace WViewer
                 tabControlLinks.Size = new Size(this.ClientSize.Width, this.ClientSize.Height - lblTitle.Bottom);
             };
         }
+        // Creates context menu for tab control
         private ContextMenuStrip CreateTabContextMenu()
         {
             var menu = new ContextMenuStrip();
@@ -237,44 +256,7 @@ namespace WViewer
 
             return menu;
         }
-        // TabControl Events
-        private void TabControlLinks_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (tabControlLinks.SelectedTab != null)
-            {
-                string tabName = tabControlLinks.SelectedTab.Text;
-                UpdateBtnOpenStreamStatus(tabName);
-            }
-        }
-
-        private void TabControlLinks_ControlAdded(object sender, ControlEventArgs e)
-        {
-            // Neue TabPage wurde hinzugefügt - kann für spätere Erweiterungen genutzt werden
-            Console.WriteLine($"TabPage added: {e.Control.Text}");
-        }
-
-        private void TabControlLinks_ControlRemoved(object sender, ControlEventArgs e)
-        {
-            // TabPage wurde entfernt - Ressourcen aufräumen
-            var tabPage = e.Control as TabPage;
-            if (tabPage != null)
-            {
-                string tabName = tabPage.Text;
-                CleanupTabPageResources(tabName);
-            }
-        }
-
-        private void CleanupTabPageResources(string tabName)
-        {
-            tabStreamUrls.Remove(tabName);
-            tabLayoutPanels.Remove(tabName);
-            tabLinkTextBoxes.Remove(tabName);
-            tabLayoutComboBoxes.Remove(tabName);
-            tabAddLinkButtons.Remove(tabName);
-            tabOpenStreamButtons.Remove(tabName);
-            selectedPanels.Remove(tabName);
-            selectedContainers.Remove(tabName);
-        }
+        // Creates UI elements for a single tab page
         private void CreateTabPageUI(TabPage tabPage)
         {
             var tabName = tabPage.Text;
@@ -315,9 +297,27 @@ namespace WViewer
 
             CreateTabTopPanelControls(tabName, tabTopPanel);
 
-            tlpLinks.Click += (s, e) => PnlLinks_Click(tabName, s, e);
+            // VEREINFACHT: Direktes MouseDown Event für bessere Reaktionszeit
+            tlpLinks.MouseDown += (s, e) =>
+            {
+                var control = tlpLinks.GetChildAtPoint(e.Location);
+                if (control is Panel container)
+                {
+                    var streamPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
+                    if (streamPanel != null)
+                    {
+                        PnlLinks_Click(tabName, streamPanel, e);
+                    }
+                }
+            };
+
             tabLayoutPanels[tabName] = tlpLinks;
+
+            // Auswahl-Dictionaries für diesen Tab initialisieren
+            selectedPanels[tabName] = null;
+            selectedContainers[tabName] = null;
         }
+        // Creates top panel controls for a tab (textbox, buttons, combobox)
         private void CreateTabTopPanelControls(string tabName, Panel tabTopPanel)
         {
             int xPos = 10;
@@ -325,7 +325,6 @@ namespace WViewer
             // Link TextBox
             var txtLink = new TextBox
             {
-                //Anchor = AnchorStyles.Left | AnchorStyles.Right,
                 Size = new Size(200, 25),
                 Location = new Point(xPos, 7),
                 Text = "Enter stream URL...",
@@ -344,7 +343,6 @@ namespace WViewer
             // Add/Edit Button
             var btnAddEdit = new Button
             {
-                //Anchor = AnchorStyles.Right,
                 Text = "Add/Edit",
                 Size = new Size(80, 25),
                 Location = new Point(xPos, 7),
@@ -359,7 +357,6 @@ namespace WViewer
             // Layout ComboBox
             var cmbLayout = new ComboBox
             {
-                //Anchor = AnchorStyles.Right,
                 Size = new Size(80, 25),
                 Location = new Point(xPos, 7),
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -380,18 +377,23 @@ namespace WViewer
             // Open Stream Button
             var btnOpenStream = new Button
             {
-                //Anchor = AnchorStyles.Right,
                 Text = "Open Stream",
                 Size = new Size(100, 25),
                 Location = new Point(xPos, 7),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Color.LightGray
             };
-            btnOpenStream.Click += (s, e) => OpenOrUpdateLayoutForm(tabName);
-            tabTopPanel.Controls.Add(btnOpenStream);
+            btnOpenStream.Click += (s, e) =>
+            {
+                SaveAndSyncTabData(tabName);
+                OpenOrUpdateLayoutForm(tabName);
+            }; tabTopPanel.Controls.Add(btnOpenStream);
             tabOpenStreamButtons[tabName] = btnOpenStream;
         }
-        
+
+        // Tab Management Methods -----------------------------------------------------------------------------------------------------
+
+        // Adds a new tab page with initial configuration
         private void AddNewTabPage(string tabName)
         {
             if (tabControlLinks.TabCount >= 14)
@@ -401,18 +403,33 @@ namespace WViewer
                                MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+
             var tabPage = new TabPage(tabName);
             tabControlLinks.TabPages.Add(tabPage);
 
             CreateTabPageUI(tabPage);
-            tabStreamUrls[tabName] = new List<(string, int, string)>();
+
+            // Tab-Daten initialisieren
+            tabData[tabName] = new TabInfo
+            {
+                StreamUrls = new List<string>(),
+                Rows = 1,
+                Columns = 1,
+                Layout = "1x1"
+            };
+
+            // ComboBox auf Standard-Layout setzen
+            if (tabLayoutComboBoxes.ContainsKey(tabName))
+            {
+                tabLayoutComboBoxes[tabName].SelectedItem = "1x1";
+            }
 
             GenerateLinkCells(tabName, 1, 1);
             tabControlLinks.SelectedTab = tabPage;
 
             UpdateBtnOpenStreamStatus(tabName);
         }
-        
+        // Removes the currently selected tab
         private void RemoveCurrentTab()
         {
             if (tabControlLinks.SelectedTab != null && tabControlLinks.TabCount > 1)
@@ -421,10 +438,12 @@ namespace WViewer
                 string tabName = tabToRemove.Text;
                 int selectedIndex = tabControlLinks.SelectedIndex;
 
-                // Ressourcen aufräumen
+                Console.WriteLine($"=== Removing tab: {tabName} ===");
+
+                // Clean up resources (schließt LayoutForm und entfernt Daten)
                 CleanupTabPageResources(tabName);
 
-                // Remove Tab
+                // Remove Tab - dies löst TabControlLinks_ControlRemoved aus
                 tabControlLinks.TabPages.Remove(tabToRemove);
                 RenumberTabs();
 
@@ -433,6 +452,8 @@ namespace WViewer
                     int newSelectedIndex = (selectedIndex == 0) ? 0 : selectedIndex - 1;
                     tabControlLinks.SelectedIndex = newSelectedIndex;
                 }
+
+                Console.WriteLine($"=== Tab {tabName} removed successfully ===\n");
             }
             else if (tabControlLinks.TabCount == 1)
             {
@@ -440,7 +461,7 @@ namespace WViewer
                                MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
-
+        // Renumbers all tabs sequentially starting from 1
         private void RenumberTabs()
         {
             // Rename All Tabs beginning from 1
@@ -451,12 +472,12 @@ namespace WViewer
 
                 if (oldName != newName)
                 {
-                    // Rename Data
-                    if (tabStreamUrls.ContainsKey(oldName))
+                    // Rename Data - KORREKTUR: tabData verwenden statt tabStreamUrls
+                    if (tabData.ContainsKey(oldName))
                     {
-                        var data = tabStreamUrls[oldName];
-                        tabStreamUrls.Remove(oldName);
-                        tabStreamUrls[newName] = data;
+                        var data = tabData[oldName];
+                        tabData.Remove(oldName);
+                        tabData[newName] = data;
                     }
                     // Rename UI
                     tabControlLinks.TabPages[i].Text = newName;
@@ -472,20 +493,47 @@ namespace WViewer
                 }
             }
         }
+        // Cleans up resources when a tab is removed
+        private void CleanupTabPageResources(string tabName)
+        {
+            Console.WriteLine($"Cleaning up resources for tab: {tabName}");
 
+            // Close associated LayoutForm
+            var layoutForms = Application.OpenForms.OfType<LayoutForm>()
+                .Where(f => f.Tag?.ToString() == tabName)
+                .ToList();
+
+            foreach (var layoutForm in layoutForms)
+            {
+                Console.WriteLine($"  Closing LayoutForm for tab: {tabName}");
+                layoutForm.Close();
+            }
+
+            // Remove data structures
+            tabData.Remove(tabName);
+            tabLayoutPanels.Remove(tabName);
+            tabLinkTextBoxes.Remove(tabName);
+            tabLayoutComboBoxes.Remove(tabName);
+            tabAddLinkButtons.Remove(tabName);
+            tabOpenStreamButtons.Remove(tabName);
+            selectedPanels.Remove(tabName);
+            selectedContainers.Remove(tabName);
+
+            Console.WriteLine($"  Cleaned up data structures for tab: {tabName}");
+        }
+
+        // Grid/Layout Methods ----------------------------------------------------------------------------------------------------------
+
+        // Generates the grid of stream panels based on rows and columns
         private void GenerateLinkCells(string tabName, int rows, int cols)
         {
             var tlpLinks = tabLayoutPanels[tabName];
             if (tlpLinks == null) return;
 
-            // Save old URLs from DATA STRUCTURE, not from UI
-            var previousUrls = tabStreamUrls.ContainsKey(tabName)
-                ? tabStreamUrls[tabName].Select(x => x.Url).ToList()
-                : new List<string>();
-
             tlpLinks.Controls.Clear();
             DeselectPanel(tabName);
 
+            // TableLayout konfigurieren
             tlpLinks.RowStyles.Clear();
             tlpLinks.ColumnStyles.Clear();
             tlpLinks.RowCount = rows;
@@ -496,233 +544,120 @@ namespace WViewer
             for (int c = 0; c < cols; c++)
                 tlpLinks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / cols));
 
-            if (!tabStreamUrls.ContainsKey(tabName))
-                tabStreamUrls[tabName] = new List<(string, int, string)>();
+            // Sicherstellen, dass Datenstruktur existiert
+            if (!tabData.ContainsKey(tabName))
+                tabData[tabName] = new TabInfo();
 
-            var streamUrls = tabStreamUrls[tabName];
+            var tabInfo = tabData[tabName];
+
+            // Daten auf Grid-Größe anpassen
             int totalCells = rows * cols;
+            while (tabInfo.StreamUrls.Count < totalCells)
+                tabInfo.StreamUrls.Add("");
+            while (tabInfo.StreamUrls.Count > totalCells)
+                tabInfo.StreamUrls.RemoveAt(tabInfo.StreamUrls.Count - 1);
 
-            // Datenstruktur korrekt aufbauen
-            streamUrls.Clear();
-            for (int i = 0; i < totalCells; i++)
-            {
-                string url = i < previousUrls.Count ? previousUrls[i] : "";
-                streamUrls.Add((tabName, i, url));
-            }
+            Console.WriteLine($"GenerateLinkCells: Tab '{tabName}', Layout {rows}x{cols}, {totalCells} Zellen");
 
-            // UI erstellen basierend auf der Datenstruktur
+            // UI erstellen - WICHTIG: Reihenfolge muss mit TableLayoutPanel übereinstimmen
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < cols; c++)
                 {
-                    int idx = r * cols + c;
-                    var container = new Panel
-                    {
-                        Dock = DockStyle.Fill,
-                        Margin = new Padding(2),
-                        Padding = new Padding(3),
-                        BackColor = Color.Black
-                    };
+                    int index = r * cols + c; // Korrekte Index-Berechnung
+                    string url = tabInfo.StreamUrls[index];
 
-                    var sp = new StreamPanel
-                    {
-                        StreamUrl = streamUrls[idx].Url, // Aus Datenstruktur
-                        Tag = tabName
-                    };
+                    Console.WriteLine($"  Erstelle Container - Zeile {r}, Spalte {c} -> Index {index}, URL: '{url}'");
 
-                    sp.LinkClicked += (s, url) => StreamPanel_LinkClicked(tabName, s, url);
-                    sp.Deselected += (s, e) => StreamPanel_Deselected(tabName, s, e);
-                    sp.UrlChanged += (s, newUrl) =>
-                    {
-                        int panelIndex = GetPanelIndex(tabName, sp);
-                        if (panelIndex >= 0)
-                            streamUrls[panelIndex] = (tabName, panelIndex, newUrl);
-
-                        UpdateLayoutForms(tabName, keepStreams: true, refreshUi: true);
-                        OpenOrUpdateLayoutForm(tabName);
-                    };
-
-                    container.Controls.Add(sp);
-                    tlpLinks.Controls.Add(container, c, r);
+                    var container = CreateStreamContainer(tabName, url, index);
+                    tlpLinks.Controls.Add(container, c, r); // WICHTIG: c, r Reihenfolge
                 }
             }
+
+            // Daten speichern und synchronisieren
+            SaveAndSyncTabData(tabName);
         }
-        private int GetPanelIndex(string tabName, StreamPanel panel)
+        // Creates a container panel with a StreamPanel for a single cell
+        private Panel CreateStreamContainer(string tabName, string url, int index)
         {
-            if (panel == null) return -1;
-            var tlpLinks = tabLayoutPanels[tabName];
-            if (tlpLinks == null) return -1;
-
-            var container = panel.Parent as Panel;
-            if (container == null) return -1;
-
-            var pos = tlpLinks.GetPositionFromControl(container);
-            if (tlpLinks.ColumnCount <= 0) return -1;
-
-            return pos.Row * tlpLinks.ColumnCount + pos.Column;
-        }
-
-        private void SelectPanel(string tabName, StreamPanel panel)
-        {
-            selectedPanels[tabName] = panel;
-            selectedContainers[tabName] = GetContainerFromStreamPanel(tabName, panel);
-            selectedContainers[tabName].BackColor = Color.Green;
-
-            if (tabLinkTextBoxes.ContainsKey(tabName))
+            var container = new Panel
             {
-                tabLinkTextBoxes[tabName].Text = panel.StreamUrl ?? "";
-                tabLinkTextBoxes[tabName].SelectAll();
-                tabLinkTextBoxes[tabName].Focus();
-            }
-        }
+                Dock = DockStyle.Fill,
+                Margin = new Padding(2),
+                Padding = new Padding(3),
+                BackColor = Color.Black
+            };
 
-        private void DeselectPanel(string tabName)
-        {
-            if (selectedContainers.ContainsKey(tabName) && selectedContainers[tabName] != null)
-                selectedContainers[tabName].BackColor = Color.Black;
-
-            if (selectedPanels.ContainsKey(tabName))
-                selectedPanels[tabName] = null;
-            if (selectedContainers.ContainsKey(tabName))
-                selectedContainers[tabName] = null;
-
-            if (tabLinkTextBoxes.ContainsKey(tabName))
-                tabLinkTextBoxes[tabName].Text = "";
-        }
-
-        private StreamPanel GetStreamPanelFromContainer(Panel container) =>
-            container?.Controls.OfType<StreamPanel>().FirstOrDefault();
-
-        private Panel GetContainerFromStreamPanel(string tabName, StreamPanel panel)
-        {
-            var tlpLinks = tabLayoutPanels[tabName];
-            if (tlpLinks == null) return null;
-
-            return tlpLinks.Controls
-                .OfType<Panel>()
-                .FirstOrDefault(p => p.Controls.OfType<StreamPanel>().Contains(panel));
-        }
-
-        private void StreamPanel_LinkClicked(string tabName, object sender, string url)
-        {
-            var panel = sender as StreamPanel;
-            if (panel == null) return;
-
-            var container = GetContainerFromStreamPanel(tabName, panel);
-
-            if (!selectedContainers.ContainsKey(tabName) || selectedContainers[tabName] == null)
+            var streamPanel = new StreamPanel
             {
-                SelectPanel(tabName, panel);
-                return;
-            }
+                StreamUrl = url,
+                Tag = tabName
+            };
 
-            if (selectedContainers[tabName] == container)
+            // Event-Handler - KORREKTUR: Richtige Parameter übergeben
+            streamPanel.LinkClicked += (s, panelUrl) => StreamPanel_LinkClicked(tabName, s, panelUrl);
+            streamPanel.Deselected += (s, e) => StreamPanel_Deselected(tabName, s, e);
+            streamPanel.UrlChanged += (s, newUrl) =>
             {
-                DeselectPanel(tabName);
-                return;
-            }
-
-            // Panels tauschen
-            var otherPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
-            if (otherPanel != null && selectedPanels.ContainsKey(tabName) && selectedPanels[tabName] != null)
-            {
-                int id1 = GetPanelIndex(tabName, selectedPanels[tabName]);
-                int id2 = GetPanelIndex(tabName, otherPanel);
-
-                Console.WriteLine($"=== Tausch gestartet ===");
-                Console.WriteLine($"MainForm: Tausche Positionen {id1} <-> {id2}");
-
-                // 1. ZUERST: URLs in der Datenstruktur tauschen
-                SwapStreamUrls(tabName, id1, id2);
-
-                // 2. DANN: UI-Positionen in MainForm tauschen
-                var pos1 = tabLayoutPanels[tabName].GetPositionFromControl(GetContainerFromStreamPanel(tabName, selectedPanels[tabName]));
-                var pos2 = tabLayoutPanels[tabName].GetPositionFromControl(GetContainerFromStreamPanel(tabName, otherPanel));
-
-                tabLayoutPanels[tabName].SetCellPosition(GetContainerFromStreamPanel(tabName, selectedPanels[tabName]),
-                    new TableLayoutPanelCellPosition(pos2.Column, pos2.Row));
-                tabLayoutPanels[tabName].SetCellPosition(GetContainerFromStreamPanel(tabName, otherPanel),
-                    new TableLayoutPanelCellPosition(pos1.Column, pos1.Row));
-
-                // 3. Labels aktualisieren
-                selectedPanels[tabName].CenterLabel();
-                otherPanel.CenterLabel();
-
-                // 4. NUR: In LayoutForm die physischen Positionen tauschen
-                // KEIN UpdateLayoutForms Aufruf mehr - die URLs bleiben an ihren Positionen!
-                foreach (var layout in Application.OpenForms.OfType<LayoutForm>().Where(f => f.Tag?.ToString() == tabName))
+                try
                 {
-                    Console.WriteLine($"MainForm: Sende SwapPanels({id1}, {id2}) an LayoutForm");
-                    layout.SwapPanels(id1, id2);
+                    Console.WriteLine($"=== UrlChanged Event (Drag & Drop) ===");
+                    Console.WriteLine($"  Tab: {tabName}");
+                    Console.WriteLine($"  Neue URL: '{newUrl}'");
+
+                    // IMMER den aktuellen Index berechnen
+                    var currentPanel = s as StreamPanel;
+                    int currentIndex = GetPanelIndex(tabName, currentPanel);
+
+                    Console.WriteLine($"  Aktueller Index: {currentIndex}");
+
+                    if (currentIndex >= 0 && tabData.ContainsKey(tabName))
+                    {
+                        // Sicherstellen, dass tabData die richtige Größe hat
+                        var tabInfo = tabData[tabName];
+                        int totalCells = tabLayoutPanels[tabName].RowCount * tabLayoutPanels[tabName].ColumnCount;
+
+                        // Falls nötig, tabData anpassen
+                        while (tabInfo.StreamUrls.Count < totalCells)
+                            tabInfo.StreamUrls.Add("");
+
+                        if (currentIndex < tabInfo.StreamUrls.Count)
+                        {
+                            string oldUrl = tabInfo.StreamUrls[currentIndex];
+                            tabInfo.StreamUrls[currentIndex] = newUrl;
+
+                            Console.WriteLine($"  URL in tabData aktualisiert: [{currentIndex}] '{oldUrl}' -> '{newUrl}'");
+
+                            // SOFORT synchronisieren
+                            SaveAndSyncTabData(tabName);
+
+                            // LayoutForm SOFORT aktualisieren
+                            OpenOrUpdateLayoutForm(tabName);
+
+                            Console.WriteLine($"  Synchronisation abgeschlossen");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"  FEHLER: Index {currentIndex} außerhalb des Bereichs (0-{tabInfo.StreamUrls.Count - 1})");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine($"  FEHLER: Ungültiger Index {currentIndex} oder Tab nicht gefunden");
+                    }
+
+                    Console.WriteLine($"=== UrlChanged Ende ===\n");
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"FEHLER in UrlChanged: {ex.Message}");
+                }
+            };
 
-                Console.WriteLine($"=== Tausch abgeschlossen ===\n");
-            }
-
-            // OpenOrUpdateLayoutForm nur aufrufen, wenn keine LayoutForm existiert
-            var existingLayoutForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
-            if (existingLayoutForm == null)
-            {
-                OpenOrUpdateLayoutForm(tabName);
-            }
-
-            DeselectPanel(tabName);
+            container.Controls.Add(streamPanel);
+            return container;
         }
-        private void StreamPanel_Deselected(string tabName, object sender, EventArgs e)
-        {
-            DeselectPanel(tabName);
-
-            // Stattdessen nur OpenOrUpdateLayoutForm wenn nötig
-            var existingLayoutForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
-            if (existingLayoutForm == null)
-            {
-                OpenOrUpdateLayoutForm(tabName);
-            }
-        }
-
-        private void AddOrRenameLink(string tabName)
-        {
-            if (!tabLinkTextBoxes.ContainsKey(tabName)) return;
-
-            string link = tabLinkTextBoxes[tabName].Text.Trim();
-            if (string.IsNullOrEmpty(link)) return;
-
-            if (selectedPanels.ContainsKey(tabName) && selectedPanels[tabName] != null)
-            {
-                selectedPanels[tabName].StreamUrl = link;
-                selectedPanels[tabName].CenterLabel();
-
-                int idx = GetPanelIndex(tabName, selectedPanels[tabName]);
-                if (idx >= 0 && tabStreamUrls.ContainsKey(tabName))
-                    tabStreamUrls[tabName][idx] = (tabName, idx, link);
-
-                DeselectPanel(tabName);
-                UpdateLayoutForms(tabName, keepStreams: true, refreshUi: true);
-                OpenOrUpdateLayoutForm(tabName);
-                return;
-            }
-
-            var tlpLinks = tabLayoutPanels[tabName];
-            if (tlpLinks == null) return;
-
-            var target = tlpLinks.Controls
-                .OfType<Panel>()
-                .Select(p => p.Controls.OfType<StreamPanel>().FirstOrDefault())
-                .FirstOrDefault(sp => string.IsNullOrEmpty(sp?.StreamUrl));
-
-            if (target == null) return;
-
-            target.StreamUrl = link;
-            target.CenterLabel();
-            int targetIdx = GetPanelIndex(tabName, target);
-            if (targetIdx >= 0 && tabStreamUrls.ContainsKey(tabName))
-                tabStreamUrls[tabName][targetIdx] = (tabName, targetIdx, link);
-
-            tabLinkTextBoxes[tabName].Text = "";
-            UpdateLayoutForms(tabName, keepStreams: true, refreshUi: true);
-            OpenOrUpdateLayoutForm(tabName);
-        }
-
+        // Handles layout combobox selection changes
         private void CmbLayout_SelectedIndexChanged(string tabName)
         {
             if (!tabLayoutComboBoxes.ContainsKey(tabName)) return;
@@ -738,12 +673,276 @@ namespace WViewer
             var cmb = tabLayoutComboBoxes[tabName];
             if (cmb.SelectedItem != null && layouts.TryGetValue(cmb.SelectedItem.ToString(), out var layout))
             {
+                // Tab-Daten aktualisieren
+                if (tabData.ContainsKey(tabName))
+                {
+                    tabData[tabName].Rows = layout.rows;
+                    tabData[tabName].Columns = layout.cols;
+                    tabData[tabName].Layout = cmb.SelectedItem.ToString();
+                }
+
                 GenerateLinkCells(tabName, layout.rows, layout.cols);
-                UpdateLayoutForms(tabName, keepStreams: false);
+
+                // LayoutForm komplett neu erstellen mit neuem Layout
+                UpdateLayoutFormWithNewLayout(tabName, layout.rows, layout.cols);
+            }
+        }
+        // Updates layout form with new grid dimensions
+        private void UpdateLayoutFormWithNewLayout(string tabName, int rows, int cols)
+        {
+            var existingForm = Application.OpenForms.OfType<LayoutForm>()
+                .FirstOrDefault(f => f.Tag?.ToString() == tabName);
+
+            if (existingForm != null)
+            {
+                // Bestehende LayoutForm mit neuem Layout aktualisieren
+                var cells = GetStreamCellsForTab(tabName);
+                existingForm.UpdateLayout(rows, cols, cells);
+            }
+            else
+            {
+                // Neue LayoutForm könnte geöffnet werden, falls Streams vorhanden
                 OpenOrUpdateLayoutForm(tabName);
             }
         }
 
+        // Selection Management Methods -----------------------------------------------------------------------------------------------
+
+        // Selects a stream panel and highlights it
+        private void SelectPanel(string tabName, StreamPanel panel)
+        {
+            // Alte Auswahl entfernen
+            if (selectedContainers.ContainsKey(tabName) && selectedContainers[tabName] != null)
+            {
+                selectedContainers[tabName].BackColor = Color.Black;
+                selectedContainers[tabName].Padding = new Padding(3);
+            }
+
+            // Neue Auswahl setzen
+            selectedPanels[tabName] = panel;
+            selectedContainers[tabName] = GetContainerFromStreamPanel(tabName, panel);
+
+            if (selectedContainers[tabName] != null)
+            {
+                selectedContainers[tabName].BackColor = Color.Green;
+                selectedContainers[tabName].Padding = new Padding(1); // Dünnerer Rand für bessere Sichtbarkeit
+            }
+
+            if (tabLinkTextBoxes.ContainsKey(tabName))
+            {
+                tabLinkTextBoxes[tabName].Text = panel.StreamUrl ?? "";
+                tabLinkTextBoxes[tabName].SelectAll();
+                tabLinkTextBoxes[tabName].Focus();
+            }
+            int panelIndex = GetPanelIndex(tabName, panel);
+            Console.WriteLine($"SelectPanel: Tab '{tabName}', Panel Index: {panelIndex}, URL: '{panel.StreamUrl}'");
+
+            // Alle URLs im TLP ausgeben für Debugging
+            if (tabData.ContainsKey(tabName))
+            {
+                var tabInfo = tabData[tabName];
+                Console.WriteLine($"  Alle URLs im TLP ({tabInfo.StreamUrls.Count}):");
+                for (int i = 0; i < tabInfo.StreamUrls.Count; i++)
+                {
+                    Console.WriteLine($"    [{i}] '{tabInfo.StreamUrls[i]}'");
+                }
+            }
+        }
+        // Deselects the currently selected panel
+        private void DeselectPanel(string tabName)
+        {
+            if (selectedContainers.ContainsKey(tabName) && selectedContainers[tabName] != null)
+            {
+                selectedContainers[tabName].BackColor = Color.Black;
+                selectedContainers[tabName].Padding = new Padding(3);
+            }
+
+            if (selectedPanels.ContainsKey(tabName))
+                selectedPanels[tabName] = null;
+            if (selectedContainers.ContainsKey(tabName))
+                selectedContainers[tabName] = null;
+
+            if (tabLinkTextBoxes.ContainsKey(tabName))
+                tabLinkTextBoxes[tabName].Text = "";
+        }
+
+        // Gets the StreamPanel from its container panel
+        private StreamPanel GetStreamPanelFromContainer(Panel container)
+        {
+            return container?.Controls.OfType<StreamPanel>().FirstOrDefault();
+        }
+
+        // Gets the container panel for a StreamPanel
+        private Panel GetContainerFromStreamPanel(string tabName, StreamPanel panel)
+        {
+            if (panel == null) return null;
+
+            var tlpLinks = tabLayoutPanels[tabName];
+            if (tlpLinks == null) return null;
+
+            return tlpLinks.Controls
+                .OfType<Panel>()
+                .FirstOrDefault(p => p.Controls.OfType<StreamPanel>().Contains(panel));
+        }
+        // Calculates the index of a panel in the grid
+        private int GetPanelIndex(string tabName, StreamPanel panel)
+        {
+            if (panel == null)
+            {
+                Console.WriteLine("GetPanelIndex: Panel ist null");
+                return -1;
+            }
+
+            var tlpLinks = tabLayoutPanels[tabName];
+            if (tlpLinks == null)
+            {
+                Console.WriteLine($"GetPanelIndex: TLP für Tab '{tabName}' nicht gefunden");
+                return -1;
+            }
+
+            var container = panel.Parent as Panel;
+            if (container == null)
+            {
+                Console.WriteLine("GetPanelIndex: Container des Panels nicht gefunden");
+                return -1;
+            }
+
+            try
+            {
+                var position = tlpLinks.GetPositionFromControl(container);
+                int calculatedIndex = position.Row * tlpLinks.ColumnCount + position.Column;
+
+                Console.WriteLine($"GetPanelIndex: Position ({position.Column},{position.Row}) -> Index {calculatedIndex}");
+
+                // Validierung
+                int totalCells = tlpLinks.RowCount * tlpLinks.ColumnCount;
+                if (calculatedIndex < 0 || calculatedIndex >= totalCells)
+                {
+                    Console.WriteLine($"GetPanelIndex: WARUNG - Index {calculatedIndex} außerhalb des gültigen Bereichs (0-{totalCells - 1})");
+                    return -1;
+                }
+
+                return calculatedIndex;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"GetPanelIndex: Fehler - {ex.Message}");
+                return -1;
+            }
+        }
+
+        // Stream URL Management Methods -------------------------------------------------------------------------------------------
+
+        // Adds or renames a link in the selected or first empty panel
+        private void AddOrRenameLink(string tabName)
+        {
+            if (!tabLinkTextBoxes.ContainsKey(tabName)) return;
+
+            string link = tabLinkTextBoxes[tabName].Text.Trim();
+            if (string.IsNullOrEmpty(link)) return;
+
+            if (selectedPanels.ContainsKey(tabName) && selectedPanels[tabName] != null)
+            {
+                // Ausgewähltes Panel aktualisieren
+                selectedPanels[tabName].StreamUrl = link;
+                DeselectPanel(tabName);
+            }
+            else
+            {
+                // Erstes leeres Panel finden und aktualisieren
+                var emptyPanel = FindFirstEmptyStreamPanel(tabName);
+                if (emptyPanel != null)
+                {
+                    emptyPanel.StreamUrl = link;
+                    tabLinkTextBoxes[tabName].Text = "";
+                }
+            }
+
+            // Daten speichern und SYNCHRONISIEREN ERZWINGEN
+            SaveAndSyncTabData(tabName);
+
+            // LayoutForm SOFORT aktualisieren
+            OpenOrUpdateLayoutForm(tabName);
+        }
+        // Finds the first empty stream panel in the grid
+        private StreamPanel FindFirstEmptyStreamPanel(string tabName)
+        {
+            var tlpLinks = tabLayoutPanels[tabName];
+            if (tlpLinks == null) return null;
+
+            return tlpLinks.Controls
+                .OfType<Panel>()
+                .Select(p => p.Controls.OfType<StreamPanel>().FirstOrDefault())
+                .FirstOrDefault(sp => string.IsNullOrEmpty(sp?.StreamUrl));
+        }
+
+        // Swaps URLs between two panels in tabData
+        private void SwapStreamUrls(string tabName, int id1, int id2)
+        {
+            if (!tabData.ContainsKey(tabName))
+            {
+                Console.WriteLine($"FEHLER: tabData enthält keinen Eintrag für {tabName}");
+                return;
+            }
+
+            var tabInfo = tabData[tabName];
+            var streamUrls = tabInfo.StreamUrls;
+
+            if (id1 < 0 || id2 < 0 || id1 >= streamUrls.Count || id2 >= streamUrls.Count)
+            {
+                Console.WriteLine($"FEHLER: Ungültige Indizes: {id1}, {id2} (Anzahl: {streamUrls.Count})");
+                return;
+            }
+
+            // URLs tauschen
+            var temp = streamUrls[id1];
+            streamUrls[id1] = streamUrls[id2];
+            streamUrls[id2] = temp;
+
+            Console.WriteLine($"URLs getauscht: [{id1}] '{temp}' <-> [{id2}] '{streamUrls[id1]}'");
+        }
+
+        // Event Handlers -----------------------------------------------------------------------------------------------------------
+
+        // Handles stream panel click events (selection or swap)
+        private void StreamPanel_LinkClicked(string tabName, object sender, string url)
+        {
+            var clickedPanel = sender as StreamPanel;
+            if (clickedPanel == null) return;
+
+            // Wenn keine Auswahl vorhanden ist, diese Zelle auswählen
+            if (!selectedPanels.ContainsKey(tabName) || selectedPanels[tabName] == null)
+            {
+                SelectPanel(tabName, clickedPanel);
+                return;
+            }
+
+            var selectedPanel = selectedPanels[tabName];
+
+            // Wenn dieselbe Zelle geklickt wurde, Auswahl aufheben
+            if (selectedPanel == clickedPanel)
+            {
+                DeselectPanel(tabName);
+                return;
+            }
+
+            // Zwei verschiedene Zellen wurden geklickt -> Tauschen
+            SwapPanelsDirect(tabName, selectedPanel, clickedPanel);
+            DeselectPanel(tabName);
+        }
+        // Handles stream panel deselection events
+        private void StreamPanel_Deselected(string tabName, object sender, EventArgs e)
+        {
+            DeselectPanel(tabName);
+
+            // Stattdessen nur OpenOrUpdateLayoutForm wenn nötig
+            var existingLayoutForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
+            if (existingLayoutForm == null)
+            {
+                OpenOrUpdateLayoutForm(tabName);
+            }
+        }
+        // Handles table layout panel click events
         private void PnlLinks_Click(string tabName, object sender, EventArgs e)
         {
             var panel = sender as StreamPanel;
@@ -754,126 +953,207 @@ namespace WViewer
 
             SelectPanel(tabName, panel);
         }
-
-        private void SwapStreamUrls(string tabName, int id1, int id2)
+        // Handles tab control selection changes
+        private void TabControlLinks_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (!tabStreamUrls.ContainsKey(tabName))
+            if (tabControlLinks.SelectedTab != null)
             {
-                Console.WriteLine($"FEHLER: tabStreamUrls enthält keinen Eintrag für {tabName}");
-                return;
+                string tabName = tabControlLinks.SelectedTab.Text;
+                UpdateBtnOpenStreamStatus(tabName);
             }
-
-            var streamUrls = tabStreamUrls[tabName];
-
-            if (id1 < 0 || id2 < 0 || id1 >= streamUrls.Count || id2 >= streamUrls.Count)
+        }
+        // Handles tab control add events
+        private void TabControlLinks_ControlAdded(object sender, ControlEventArgs e)
+        {
+            // Neue TabPage wurde hinzugefügt - kann für spätere Erweiterungen genutzt werden
+            Console.WriteLine($"TabPage added: {e.Control.Text}");
+        }
+        // Handles tab control remove events
+        private void TabControlLinks_ControlRemoved(object sender, ControlEventArgs e)
+        {
+            var tabPage = e.Control as TabPage;
+            if (tabPage != null)
             {
-                Console.WriteLine($"FEHLER: Ungültige Indizes: {id1}, {id2} (Anzahl: {streamUrls.Count})");
-                return;
+                string tabName = tabPage.Text;
+                Console.WriteLine($"TabControlLinks_ControlRemoved: Tab '{tabName}' was removed");
             }
-
-            // URLs tauschen - auch leere URLs werden korrekt behandelt
-            var temp = streamUrls[id1];
-            streamUrls[id1] = streamUrls[id2];
-            streamUrls[id2] = temp;
-
-            Console.WriteLine($"URLs getauscht: [{id1}] '{temp.Url}' <-> [{id2}] '{streamUrls[id1].Url}'");
         }
 
-        // LayoutForm Management
-        private void UpdateLayoutForms(string tabName, bool keepStreams = true, bool refreshUi = true, bool updateUrlsOnly = false)
+        // Data Synchronization Methods --------------------------------------------------------------------------------------------
+
+        // Saves tab data and synchronizes with layout form
+        private void SaveAndSyncTabData(string tabName)
         {
+            if (string.IsNullOrEmpty(tabName) || !tabLayoutPanels.ContainsKey(tabName))
+            {
+                Console.WriteLine($"SaveAndSyncTabData: Ungültiger TabName: {tabName}");
+                return;
+            }
+
             var tlpLinks = tabLayoutPanels[tabName];
             if (tlpLinks == null) return;
 
-            int rows = tlpLinks.RowCount;
-            int cols = tlpLinks.ColumnCount;
-
-            // AKTUELLE Daten aus der tabStreamUrls Struktur holen
-            List<StreamCell> cells = new List<StreamCell>();
-
-            if (tabStreamUrls.ContainsKey(tabName))
+            // Sicherstellen, dass Tab-Daten existieren
+            if (!tabData.ContainsKey(tabName))
             {
-                cells = tabStreamUrls[tabName]
-                    .Select(streamUrl => new StreamCell
-                    {
-                        Url = StreamHelper.ConvertToEmbedUrl(streamUrl.Url ?? ""),
-                        IsValid = !string.IsNullOrEmpty(streamUrl.Url)
-                    }).ToList();
+                tabData[tabName] = new TabInfo();
+                Console.WriteLine($"SaveAndSyncTabData: Neue TabInfo erstellt für: {tabName}");
             }
 
+            var tabInfo = tabData[tabName];
+
+            // Alte URLs löschen
+            tabInfo.StreamUrls.Clear();
+
+            int totalCells = tlpLinks.RowCount * tlpLinks.ColumnCount;
+            Console.WriteLine($"SaveAndSyncTabData: Tab '{tabName}', {tlpLinks.RowCount}x{tlpLinks.ColumnCount} = {totalCells} Zellen");
+
+            // URLs aus der UI sammeln - MIT AKTUELLEN POSITIONEN
+            for (int r = 0; r < tlpLinks.RowCount; r++)
+            {
+                for (int c = 0; c < tlpLinks.ColumnCount; c++)
+                {
+                    int index = r * tlpLinks.ColumnCount + c;
+                    var container = tlpLinks.GetControlFromPosition(c, r) as Panel;
+                    string url = "";
+
+                    if (container != null)
+                    {
+                        var streamPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
+                        url = streamPanel?.StreamUrl ?? "";
+                    }
+
+                    tabInfo.StreamUrls.Add(url);
+                    Console.WriteLine($"  [{index}] -> '{url}'");
+                }
+            }
+
+            // Layout-Informationen aktualisieren
+            tabInfo.Rows = tlpLinks.RowCount;
+            tabInfo.Columns = tlpLinks.ColumnCount;
+
+            // LayoutForm synchronisieren
+            SyncWithLayoutForm(tabName);
+        }
+        // Saves tab data without synchronizing with layout form
+        private void SaveTabDataWithoutSync(string tabName)
+        {
+            if (string.IsNullOrEmpty(tabName) || !tabLayoutPanels.ContainsKey(tabName)) return;
+
+            var tlpLinks = tabLayoutPanels[tabName];
+            if (tlpLinks == null) return;
+
+            if (!tabData.ContainsKey(tabName))
+                tabData[tabName] = new TabInfo();
+
+            var tabInfo = tabData[tabName];
+            tabInfo.StreamUrls.Clear();
+
+            foreach (Control control in tlpLinks.Controls)
+            {
+                if (control is Panel container)
+                {
+                    var streamPanel = container.Controls.OfType<StreamPanel>().FirstOrDefault();
+                    tabInfo.StreamUrls.Add(streamPanel?.StreamUrl ?? "");
+                }
+            }
+
+            tabInfo.Rows = tlpLinks.RowCount;
+            tabInfo.Columns = tlpLinks.ColumnCount;
+        }
+        // Synchronizes data with the layout form
+        private void SyncWithLayoutForm(string tabName)
+        {
+            if (!tabData.ContainsKey(tabName)) return;
+
+            var tabInfo = tabData[tabName];
+            var cells = tabInfo.StreamUrls.Select(url => new StreamCell
+            {
+                Url = StreamHelper.ConvertToEmbedUrl(url ?? ""),
+                IsValid = !string.IsNullOrEmpty(url)
+            }).ToList();
+
+            // LayoutForm aktualisieren
+            UpdateLayoutForms(tabName, cells);
+        }
+        // Updates all layout forms with new cell data
+        private void UpdateLayoutForms(string tabName, List<StreamCell> cells)
+        {
             foreach (var layoutForm in Application.OpenForms.OfType<LayoutForm>())
             {
                 if (layoutForm.Tag?.ToString() == tabName)
                 {
-                    // Immer die aktuellen Zellen übergeben
                     layoutForm.UpdateCurrentCells(cells);
 
-                    if (updateUrlsOnly)
-                    {
-                        // NUR URLs aktualisieren, keine Positionsänderung
-                        layoutForm.UpdatePanelUrls(cells);
-                    }
-                    else if (!keepStreams)
-                    {
-                        layoutForm.UpdateLayout(rows, cols, cells);
-                    }
-                    else if (refreshUi)
-                    {
-                        layoutForm.RefreshPanels(cells);
-                    }
-                    else
-                    {
-                        layoutForm.UpdatePanelUrls(cells);
-                    }
+                    // Thread-sichere Aktualisierung
+                    layoutForm.SafeUpdateLayout(
+                        tabData[tabName].Rows,
+                        tabData[tabName].Columns,
+                        cells
+                    );
                 }
             }
         }
-        private void OpenOrUpdateLayoutForm(string tabName)
+        // Gets stream cells for a specific tab
+        private List<StreamCell> GetStreamCellsForTab(string tabName)
         {
-            var tlpLinks = tabLayoutPanels[tabName];
-            if (tlpLinks == null) return;
-
-            int rows = tlpLinks.RowCount;
-            int cols = tlpLinks.ColumnCount;
-
-            // AKTUELLE Daten aus der Datenstruktur verwenden
-            List<StreamCell> cells = new List<StreamCell>();
-
-            if (tabStreamUrls.ContainsKey(tabName))
+            if (tabData.ContainsKey(tabName))
             {
-                cells = tabStreamUrls[tabName]
-                    .Select(streamUrl => new StreamCell
-                    {
-                        Url = StreamHelper.ConvertToEmbedUrl(streamUrl.Url ?? ""),
-                        IsValid = !string.IsNullOrEmpty(streamUrl.Url)
-                    }).ToList();
+                return tabData[tabName].StreamUrls.Select(url => new StreamCell
+                {
+                    Url = StreamHelper.ConvertToEmbedUrl(url ?? ""),
+                    IsValid = !string.IsNullOrEmpty(url)
+                }).ToList();
             }
 
+            return new List<StreamCell>();
+        }
+
+        // Layout Form Management Methods ---------------------------------------------------------------------------------------
+
+        // Opens or updates the layout form for a tab
+        private void OpenOrUpdateLayoutForm(string tabName)
+        {
+            if (!tabData.ContainsKey(tabName)) return;
+
+            // IMMER aktuelle Daten aus tabData holen
+            var tabInfo = tabData[tabName];
+            var cells = GetStreamCellsForTab(tabName);
+
             // Prüfen ob überhaupt Streams vorhanden sind
-            if (!cells.Any(c => !string.IsNullOrEmpty(c.Url)))
+            bool hasValidStreams = cells.Any(c => !string.IsNullOrEmpty(c.Url));
+
+            var existingForm = Application.OpenForms.OfType<LayoutForm>()
+                .FirstOrDefault(f => f.Tag?.ToString() == tabName);
+
+            if (!hasValidStreams)
             {
-                // Keine Links vorhanden - LayoutForm schließen falls offen
-                var existingForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
+                // Keine Links vorhanden - LayoutForm schließen
                 existingForm?.Close();
                 this.BringToFront();
+                UpdateBtnOpenStreamStatus(tabName);
                 return;
             }
 
-            var layoutForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
-
-            if (layoutForm == null)
+            if (existingForm == null)
             {
-                layoutForm = new LayoutForm(tabName, rows, cols, cells) { Tag = tabName };
-                layoutForm.FormClosed += (s, e) => UpdateBtnOpenStreamStatus(tabName);
-                layoutForm.Show();
+                // LayoutForm mit gespeichertem Layout öffnen
+                existingForm = new LayoutForm(tabName, tabInfo.Rows, tabInfo.Columns, cells)
+                {
+                    Tag = tabName
+                };
+                existingForm.FormClosed += (s, e) => UpdateBtnOpenStreamStatus(tabName);
+                existingForm.Show();
             }
             else
             {
-                layoutForm.RefreshPanels(cells);
+                // Bestehende LayoutForm aktualisieren - IMMER mit aktuellen Daten
+                existingForm.UpdateLayout(tabInfo.Rows, tabInfo.Columns, cells);
             }
+
             UpdateBtnOpenStreamStatus(tabName);
-            this.BringToFront();
         }
+        // Updates the open stream button status
         private void UpdateBtnOpenStreamStatus(string tabName)
         {
             if (!tabOpenStreamButtons.ContainsKey(tabName)) return;
@@ -883,13 +1163,68 @@ namespace WViewer
 
             tabOpenStreamButtons[tabName].Enabled = !layoutFormOpen;
         }
-
-        // Data class for each grid cell
-        public class StreamCell
+        // Directly swaps panels between two positions
+        private void SwapPanelsDirect(string tabName, StreamPanel panel1, StreamPanel panel2)
         {
-            public string Url { get; set; } = "";
-            public bool IsEmpty => string.IsNullOrWhiteSpace(Url);
-            public bool IsValid { get; set; } = true;
+            try
+            {
+                // Indizes der Panels ermitteln
+                int index1 = GetPanelIndex(tabName, panel1);
+                int index2 = GetPanelIndex(tabName, panel2);
+
+                if (index1 < 0 || index2 < 0 || index1 == index2) return;
+
+                Console.WriteLine($"MainForm: Tausche {index1} <-> {index2}");
+
+                // 1. URLs in tabData tauschen
+                if (tabData.ContainsKey(tabName))
+                {
+                    var tabInfo = tabData[tabName];
+                    if (index1 < tabInfo.StreamUrls.Count && index2 < tabInfo.StreamUrls.Count)
+                    {
+                        var tempUrl = tabInfo.StreamUrls[index1];
+                        tabInfo.StreamUrls[index1] = tabInfo.StreamUrls[index2];
+                        tabInfo.StreamUrls[index2] = tempUrl;
+                        Console.WriteLine($"MainForm: URLs getauscht - [{index1}] '{tempUrl}' <-> [{index2}] '{tabInfo.StreamUrls[index1]}'");
+                    }
+                }
+
+                // 2. UI-Positionen in MainForm tauschen
+                var tlp = tabLayoutPanels[tabName];
+                if (tlp != null)
+                {
+                    var container1 = GetContainerFromStreamPanel(tabName, panel1);
+                    var container2 = GetContainerFromStreamPanel(tabName, panel2);
+
+                    if (container1 != null && container2 != null)
+                    {
+                        var pos1 = tlp.GetPositionFromControl(container1);
+                        var pos2 = tlp.GetPositionFromControl(container2);
+
+                        tlp.SetCellPosition(container1, new TableLayoutPanelCellPosition(pos2.Column, pos2.Row));
+                        tlp.SetCellPosition(container2, new TableLayoutPanelCellPosition(pos1.Column, pos1.Row));
+                        Console.WriteLine($"MainForm: UI-Positionen getauscht");
+                    }
+                }
+
+                // 3. LayoutForm über Tausch informieren - IMMER senden!
+                var layoutForms = Application.OpenForms.OfType<LayoutForm>()
+                    .Where(f => f.Tag?.ToString() == tabName);
+
+                foreach (var layoutForm in layoutForms)
+                {
+                    Console.WriteLine($"MainForm: Sende Tausch an LayoutForm");
+                    layoutForm.SwapPanelsDirect(index1, index2);
+                }
+
+                // 4. Daten speichern
+                SaveTabDataWithoutSync(tabName);
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fehler beim Tauschen: {ex.Message}");
+            }
         }
     }
 }
