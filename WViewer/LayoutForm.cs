@@ -96,9 +96,9 @@ namespace WViewer
                 Text = "⚙",
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI Symbol", 12),
-                Size = new Size(20, 20),
+                Size = new Size(30, 28),
                 Location = new Point(5, (topBarHeight - 20) / 2),
-                TextAlign = ContentAlignment.MiddleCenter,
+                TextAlign = ContentAlignment.TopCenter,
                 Cursor = Cursors.Hand,
                 BackColor = Color.Transparent
             };
@@ -109,7 +109,7 @@ namespace WViewer
             cbTopMost = new CheckBox
             {
                 Size = new Size(80, 20),
-                Location = new Point(30, (topBarHeight - 20) / 2),
+                Location = new Point(40, (topBarHeight - 20) / 2),
                 Text = "Always on top",
                 ForeColor = Color.White,
                 BackColor = Color.Black,

@@ -21,7 +21,12 @@ namespace WViewer
 
         // UI Elements
         private Label lblTitle;
-        private Panel tabButtonPanel;
+        private Button btnAddTab;
+        private Button btnRemoveTab;
+        private Button btnMinimize;
+        private Button btnMaximize;
+        private Button btnClose;
+
         public TabControl tabControlLinks;
 
         // Datenstruktur für Stream-URLs pro TabPage
@@ -54,10 +59,28 @@ namespace WViewer
             this.Controls.Clear();
 
             CreateLblTitle();
-            CreateTabButtonPanel();
             CreateTabControlLinks();
             AddNewTabPage("1");
+            CreateToolTips();
         }
+
+        private void CreateToolTips()
+        {
+            ToolTip toolTip = new ToolTip
+            {
+                AutoPopDelay = 5000,
+                InitialDelay = 500,
+                ReshowDelay = 100,
+                ShowAlways = true
+            };
+            // LblTitle
+            toolTip.SetToolTip(btnAddTab, "Add new tab");
+            toolTip.SetToolTip(btnRemoveTab, "Remove current tab");
+            toolTip.SetToolTip(btnMinimize, "Minimize window");
+            toolTip.SetToolTip(btnMaximize, "Maximize window");
+            toolTip.SetToolTip(btnClose, "Close window");
+        }
+
         // LblTitle
         private void CreateLblTitle()
         {
@@ -69,7 +92,7 @@ namespace WViewer
                 BackColor = Color.Black,
                 ForeColor = Color.White,
                 Text = "WViewer",
-                TextAlign = ContentAlignment.MiddleLeft,
+                TextAlign = ContentAlignment.MiddleCenter,
                 Padding = new Padding(10, 0, 0, 0),
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = new Font("Segoe UI", 10, FontStyle.Bold)
@@ -84,8 +107,45 @@ namespace WViewer
             int buttonHeight = 28;
             int spacing = 0;
             int topOffset = 0;
+
+            // + Button (Add New Tab)
+            btnAddTab = new Button
+            {
+                Text = "+",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(0, topOffset),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Symbol", 10, FontStyle.Regular),
+                TabStop = false
+            };
+            btnAddTab.FlatAppearance.BorderSize = 0;
+            btnAddTab.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnAddTab.Click += (s, e) => AddNewTabPage((tabControlLinks.TabCount + 1).ToString());
+            lblTitle.Controls.Add(btnAddTab);
+
+            // - Button (Remove Tab)
+            btnRemoveTab = new Button
+            {
+                Text = "−",
+                Size = new Size(buttonWidth, buttonHeight),
+                Location = new Point(0 + buttonWidth + spacing, topOffset),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Symbol", 10, FontStyle.Regular),
+                TabStop = false
+            };
+            btnRemoveTab.FlatAppearance.BorderSize = 0;
+            btnRemoveTab.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, 60, 60);
+            btnRemoveTab.Click += (s, e) => RemoveCurrentTab();
+            lblTitle.Controls.Add(btnRemoveTab);
+
             // Close Button
-            Button btnClose = new Button
+            btnClose = new Button
             {
                 Text = "✕",
                 Size = new Size(buttonWidth, buttonHeight),
@@ -103,7 +163,7 @@ namespace WViewer
             lblTitle.Controls.Add(btnClose);
 
             // Maximize Button
-            Button btnMaximize = new Button
+            btnMaximize = new Button
             {
                 Text = "🗖",
                 Size = new Size(buttonWidth, buttonHeight),
@@ -126,7 +186,7 @@ namespace WViewer
             lblTitle.Controls.Add(btnMaximize);
 
             // Minimize Button
-            Button btnMinimize = new Button
+            btnMinimize = new Button
             {
                 Text = "🗕",
                 Size = new Size(buttonWidth, buttonHeight),
@@ -144,59 +204,15 @@ namespace WViewer
             lblTitle.Controls.Add(btnMinimize);
         }
 
-        // TabButtonPanel
-        private void CreateTabButtonPanel()
-        {
-            tabButtonPanel = new Panel
-            {
-                Location = new Point(0, lblTitle.Bottom),
-                Size = new Size(this.ClientSize.Width, 40),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                BackColor = Color.Transparent,
-                Padding = new Padding(5)
-            };
-            this.Controls.Add(tabButtonPanel);
-            CreateTabButtonPanelButtons();
-        }
-        private void CreateTabButtonPanelButtons()
-        {
-            int xPos = 10;
-
-            // + Button (Add New Tab)
-            var btnAddTab = new Button
-            {
-                Text = "+",
-                Size = new Size(30, 30),
-                Location = new Point(xPos, 5),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
-            };
-            btnAddTab.Click += (s, e) => AddNewTabPage((tabControlLinks.TabCount + 1).ToString());
-            tabButtonPanel.Controls.Add(btnAddTab);
-            xPos += btnAddTab.Width + 10;
-
-            // - Button (Remove Tab)
-            var btnRemoveTab = new Button
-            {
-                Text = "−",
-                Size = new Size(30, 30),
-                Location = new Point(xPos, 5),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                Font = new Font("Segoe UI", 12, FontStyle.Bold)
-            };
-            btnRemoveTab.Click += (s, e) => RemoveCurrentTab();
-            tabButtonPanel.Controls.Add(btnRemoveTab);
-        }
-
         // TabControlLinks
         private void CreateTabControlLinks()
         {
             tabControlLinks = new TabControl
             {
-                Location = new Point(0, tabButtonPanel.Bottom),
-                Size = new Size(this.ClientSize.Width, this.ClientSize.Height - tabButtonPanel.Bottom),
+                Location = new Point(0, lblTitle.Bottom),
+                Size = new Size(this.ClientSize.Width, this.ClientSize.Height - lblTitle.Bottom),
+                //Location = new Point(0, tabButtonPanel.Bottom),
+                //Size = new Size(this.ClientSize.Width, this.ClientSize.Height - tabButtonPanel.Bottom),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
                 ContextMenuStrip = CreateTabContextMenu()
             };
@@ -207,18 +223,18 @@ namespace WViewer
             this.Controls.Add(tabControlLinks);
             this.Resize += (s, e) =>
             {
-                tabControlLinks.Size = new Size(this.ClientSize.Width, this.ClientSize.Height - tabButtonPanel.Bottom);
+                tabControlLinks.Size = new Size(this.ClientSize.Width, this.ClientSize.Height - lblTitle.Bottom);
             };
         }
         private ContextMenuStrip CreateTabContextMenu()
         {
             var menu = new ContextMenuStrip();
 
-            var addItem = new ToolStripMenuItem("Neuen Tab hinzufügen");
+            var addItem = new ToolStripMenuItem("Add new Tab");
             addItem.Click += (s, e) => AddNewTabPage((tabControlLinks.TabCount + 1).ToString());
             menu.Items.Add(addItem);
 
-            var removeItem = new ToolStripMenuItem("Tab entfernen");
+            var removeItem = new ToolStripMenuItem("Remove Tab");
             removeItem.Click += (s, e) => RemoveCurrentTab();
             menu.Items.Add(removeItem);
 
@@ -381,6 +397,13 @@ namespace WViewer
         
         private void AddNewTabPage(string tabName)
         {
+            if (tabControlLinks.TabCount >= 14)
+            {
+                MessageBox.Show("Maximum of 14 tabs reached.\nPlease remove another tab first.",
+                               "Maximum Number of Tabs",
+                               MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             var tabPage = new TabPage(tabName);
             tabControlLinks.TabPages.Add(tabPage);
 
@@ -399,6 +422,7 @@ namespace WViewer
             {
                 var tabToRemove = tabControlLinks.SelectedTab;
                 string tabName = tabToRemove.Text;
+                int selectedIndex = tabControlLinks.SelectedIndex;
 
                 // Ressourcen aufräumen
                 CleanupTabPageResources(tabName);
@@ -406,10 +430,16 @@ namespace WViewer
                 // Remove Tab
                 tabControlLinks.TabPages.Remove(tabToRemove);
                 RenumberTabs();
+
+                if (tabControlLinks.TabCount > 0)
+                {
+                    int newSelectedIndex = (selectedIndex == 0) ? 0 : selectedIndex - 1;
+                    tabControlLinks.SelectedIndex = newSelectedIndex;
+                }
             }
             else if (tabControlLinks.TabCount == 1)
             {
-                MessageBox.Show("Mindestens ein Tab muss vorhanden sein.", "Info",
+                MessageBox.Show("At least one tab must be present.", "Information",
                                MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
@@ -828,6 +858,7 @@ namespace WViewer
                 // Keine Links vorhanden - LayoutForm schließen falls offen
                 var existingForm = Application.OpenForms.OfType<LayoutForm>().FirstOrDefault(f => f.Tag?.ToString() == tabName);
                 existingForm?.Close();
+                this.BringToFront();
                 return;
             }
 
@@ -843,7 +874,6 @@ namespace WViewer
             {
                 layoutForm.RefreshPanels(cells);
             }
-
             UpdateBtnOpenStreamStatus(tabName);
             this.BringToFront();
         }
