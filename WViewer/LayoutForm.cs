@@ -498,6 +498,7 @@ namespace WViewer
             if (lblTitle != null && !lblTitle.IsDisposed)
             {
                 lblTitle.Text = $"WViewer - ({tabName})";
+                this.Text = $"WViewer - ({tabName})";
             }
         }
 
