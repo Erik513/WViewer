@@ -10,14 +10,14 @@ using WViewer.Helpers.UI;
 
 namespace WViewer
 {
-    public partial class StreamPanel2 : Panel
+    public partial class StreamPanel : Panel
     {
         // ========== FIELDS ==========
-        private FloatingBar floatingBar;
+        private StreamOverlay floatingBar;
         private StreamControl streamControl;
         private Label lblLink;
 
-        public FloatingBar FloatingBar => floatingBar;
+        public StreamOverlay FloatingBar => floatingBar;
         public event EventHandler FullscreenRequested;
 
         // ========== EVENTS ==========
@@ -45,7 +45,7 @@ namespace WViewer
         }
 
         // ========== CONSTRUCTOR ==========
-        public StreamPanel2()
+        public StreamPanel()
         {
             this.DoubleBuffered = true;
             this.Dock = DockStyle.Fill;
@@ -92,7 +92,7 @@ namespace WViewer
         }
         private void InitializeFloatingBar()
         {
-            floatingBar = new FloatingBar
+            floatingBar = new StreamOverlay
             {
                 Parent = this
             };

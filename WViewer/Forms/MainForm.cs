@@ -26,7 +26,7 @@ namespace WViewer
 
         // Fullscreen
         private bool isFullscreenMode = false;
-        private StreamPanel2 fullscreenPanel = null;
+        private StreamPanel fullscreenPanel = null;
         private Control fullscreenPanelOriginalParent;
         private int fullscreenPanelOriginalRow;
         private int fullscreenPanelOriginalColumn;
@@ -308,9 +308,9 @@ namespace WViewer
         }
 
         // ========== 3. STREAM MANAGEMENT ==========
-        private StreamPanel2 CreateStreamPanel(string url, int index)
+        private StreamPanel CreateStreamPanel(string url, int index)
         {
-            var streamPanel = new StreamPanel2
+            var streamPanel = new StreamPanel
             {
                 StreamUrl = url,
                 Dock = DockStyle.Fill,
@@ -325,7 +325,7 @@ namespace WViewer
 
             streamPanel.FullscreenRequested += (s, e) =>
             {
-                if (s is StreamPanel2 panel)
+                if (s is StreamPanel panel)
                 {
                     ToggleStreamFullscreen(panel);
                 }
@@ -337,7 +337,7 @@ namespace WViewer
         {
             if (streamLayoutPanel == null) return;
 
-            var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel2>().ToList();
+            var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel>().ToList();
 
             streamLayoutPanel.SuspendLayout();
             streamLayoutPanel.Controls.Clear();
@@ -364,7 +364,7 @@ namespace WViewer
                 {
                     string url = panelIndex < streamUrls.Count ? streamUrls[panelIndex] : "";
 
-                    StreamPanel2 streamPanel;
+                    StreamPanel streamPanel;
 
                     if (panelIndex < panelsToPreserve.Count)
                     {
@@ -390,7 +390,7 @@ namespace WViewer
 
             foreach (Control control in streamLayoutPanel.Controls)
             {
-                if (control is StreamPanel2 panel)
+                if (control is StreamPanel panel)
                 {
                     streamUrls.Add(panel.StreamUrl ?? "");
                 }
@@ -400,7 +400,7 @@ namespace WViewer
         }
         private bool HasActiveStreams()
         {
-            return streamLayoutPanel.Controls.OfType<StreamPanel2>()
+            return streamLayoutPanel.Controls.OfType<StreamPanel>()
                 .Any(p => !string.IsNullOrWhiteSpace(p.StreamUrl));
         }
         private void UpdateStreamLayoutPosition()
@@ -493,7 +493,7 @@ namespace WViewer
         {
             foreach (Control control in streamLayoutPanel.Controls)
             {
-                if (control is StreamPanel2 panel)
+                if (control is StreamPanel panel)
                 {
                     panel.UpdateFloatingBarButtons();
                 }
@@ -501,7 +501,7 @@ namespace WViewer
         }
 
         // ========== 6. FULLSCREEN METHODS ==========
-        public void ToggleStreamFullscreen(StreamPanel2 panel)
+        public void ToggleStreamFullscreen(StreamPanel panel)
         {
             if (IsLayoutOneByOne())
             {
@@ -520,7 +520,7 @@ namespace WViewer
             }
         }
         public bool IsLayoutOneByOne() => rows == 1 && columns == 1;
-        private void EnterStreamFullscreen(StreamPanel2 panel)
+        private void EnterStreamFullscreen(StreamPanel panel)
         {
             try
             {

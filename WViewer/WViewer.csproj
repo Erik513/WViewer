@@ -98,14 +98,12 @@
     <Compile Include="Forms\BorderlessResizableForm.Designer.cs">
       <DependentUpon>BorderlessResizableForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Controls\FloatingBar.cs">
+    <Compile Include="Controls\StreamOverlay.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Helpers\ErrorNotification.cs" />
-    <Compile Include="Helpers\UI\ControlAnimationPreset.cs" />
-    <Compile Include="Helpers\UI\AutoHideManager.cs" />
     <Compile Include="Helpers\SleepPreventer.cs" />
-    <Compile Include="Controls\StreamPanel2.cs">
+    <Compile Include="Controls\StreamPanel.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Helpers\UI\DragDropHelper.cs" />
@@ -124,7 +122,6 @@
     <Compile Include="Controls\StreamControl.Designer.cs">
       <DependentUpon>StreamControl.cs</DependentUpon>
     </Compile>
-    <Compile Include="Helpers\UI\UIAnimationDirection.cs" />
     <Compile Include="Helpers\UI\UIStyles.cs" />
     <Compile Include="Helpers\UrlValidator.cs" />
     <EmbeddedResource Include="Forms\BorderlessResizableForm.resx">

@@ -5,11 +5,10 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using WViewer.Helpers;
 using WViewer.Helpers.UI;
-using static System.Windows.Forms.LinkLabel;
 
 namespace WViewer
 {
-    public class FloatingBar : Panel
+    public class StreamOverlay : Panel
     {
         // ========== ENUMS & PROPERTIES ==========
         public enum BarState { Collapsed, Expanded, Settings }
@@ -55,7 +54,7 @@ namespace WViewer
         private int paddingTotal = 10; // Gesamt-Padding (links+rechts)
 
         // ========== CONSTRUCTOR ==========
-        public FloatingBar()
+        public StreamOverlay()
         {
             InitializeComponent();
             InitializeTimers();
@@ -939,7 +938,7 @@ namespace WViewer
         // ========== 7. SETTINGS - VALIDATION ==========
         private string GetCurrentStreamUrl()
         {
-            if (this.Parent is StreamPanel2 streamPanel)
+            if (this.Parent is StreamPanel streamPanel)
                 return streamPanel.StreamUrl ?? "";
 
             return "";
