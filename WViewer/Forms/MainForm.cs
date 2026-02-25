@@ -8,7 +8,7 @@ using WViewer.Helpers;
 
 namespace WViewer
 {
-    public partial class IntegratedMainForm : BorderlessResizableForm
+    public partial class MainForm : BorderlessResizableForm
     {
         // ========== FIELDS ==========
         // UI Elements
@@ -56,7 +56,7 @@ namespace WViewer
         }
 
         // ========== CONSTRUCTOR ==========
-        public IntegratedMainForm()
+        public MainForm()
         {
             SleepPreventer.PreventSleep();
             InitializeComponent();

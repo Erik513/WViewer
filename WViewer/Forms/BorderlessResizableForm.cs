@@ -54,7 +54,15 @@ namespace WViewer
                     m.Result = (IntPtr)HTBOTTOM;
             }
         }
-
+        /// <summary>
+        /// Erstellt ein fensterloses Formular ohne Standard-Titelleiste, 
+        /// das dennoch in der Größe verändert werden kann.
+        /// </summary>
+        /// <remarks>
+        /// Die Klasse überschreibt die WndProc-Methode, um WM_NCHITTEST-Nachrichten abzufangen.
+        /// Dadurch wird ein 6 Pixel breiter Rand um das Formular als Resize-Bereich definiert,
+        /// der alle 8 Ziehpunkte (Ecken und Kanten) für die Größenänderung unterstützt.
+        /// </remarks>
         public BorderlessResizableForm()
         {
             InitializeComponent();

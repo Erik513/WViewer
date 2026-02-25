@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using WViewer.Controls;
 using WViewer.Helpers;
 using WViewer.Helpers.UI;
 
@@ -22,7 +21,6 @@ namespace WViewer
         public event EventHandler FullscreenRequested;
 
         // ========== EVENTS ==========
-        public event EventHandler<string> LinkClicked;
         public event EventHandler Deselected;
         public event EventHandler<string> UrlChanged;
         public event EventHandler<string> StreamAdded;

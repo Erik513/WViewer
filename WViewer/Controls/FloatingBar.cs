@@ -683,7 +683,7 @@ namespace WViewer
             if (this.Parent == null) return false;
 
             // Suche nach der MainForm
-            var mainForm = this.FindForm() as IntegratedMainForm;
+            var mainForm = this.FindForm() as MainForm;
             if (mainForm != null)
             {
                 // Hier müsstest du eine Methode in IntegratedMainForm hinzufügen,
