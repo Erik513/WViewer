@@ -128,10 +128,23 @@ namespace WViewer.Helpers
         }
 
         // Validiert und repariert URL wenn nötig
-        public static (bool IsValid, string RepairedUrl, string ErrorMessage) ValidateAndRepairUrl(string url)
+        public static (bool IsValid, string RepairedUrl, string ErrorMessage) ValidateAndRepairUrl(string url, bool allowEmpty = false)
         {
+            // DEBUG: Zeige den genauen Inhalt der URL
+            Console.WriteLine($"URLValidator received: '{url}'");
+            Console.WriteLine($"URL length: {url?.Length ?? 0}");
+            if (url != null)
+            {
+                Console.WriteLine($"URL char codes: {string.Join(", ", url.Select(c => (int)c))}");
+            }
+            // Leere URLs sind optional erlaubt
             if (string.IsNullOrWhiteSpace(url))
-                return (false, url, ErrorNotification.EMPTY_URL);
+            {
+                if (allowEmpty)
+                    return (true, url, null);  // Erlaubt - KEINE Fehlermeldung!
+                else
+                    return (false, url, "URL cannot be empty.");  // Nur hier Fehlermeldung
+            }
 
             string trimmed = url.Trim();
 
@@ -157,9 +170,7 @@ namespace WViewer.Helpers
         // Erstellt eine hilfreiche Fehlermeldung
         private static string BuildErrorMessage(string url)
         {
-            if (string.IsNullOrWhiteSpace(url))
-                return ErrorNotification.EMPTY_URL;
-
+            // Diese Methode wird NUR für nicht-leere, ungültige URLs aufgerufen
             if (url.Contains(" "))
                 return "URLs should not contain spaces. Please remove spaces or encode them with %20.";
 

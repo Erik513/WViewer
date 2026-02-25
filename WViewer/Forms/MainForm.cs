@@ -26,7 +26,7 @@ namespace WViewer
 
         // Fullscreen
         private bool isFullscreenMode = false;
-        private StreamPanel fullscreenPanel = null;
+        private StreamPanel streamPanel = null;
         private Control fullscreenPanelOriginalParent;
         private int fullscreenPanelOriginalRow;
         private int fullscreenPanelOriginalColumn;
@@ -70,8 +70,15 @@ namespace WViewer
             SetupTitleBarEvents();
 
             this.Resize += MainForm_Resize;
-        }
 
+            this.Shown += (s, e) =>
+            {
+                this.BeginInvoke(new Action(() =>
+                {
+                    OpenAllStreamOverlaysInSettings();
+                }));
+            };
+        }
         // ========== 1. UI CREATION METHODS ==========
         private void CreateIntegratedUI()
         {
@@ -383,6 +390,39 @@ namespace WViewer
             }
 
             streamLayoutPanel.ResumeLayout(true);
+            OpenAllStreamOverlaysInSettings();
+        }
+        private void OpenAllStreamOverlaysInSettings()
+        {
+            if (streamLayoutPanel == null || streamLayoutPanel.Controls.Count == 0)
+                return;
+
+            // Kleine Verzögerung, damit alles geladen ist
+            System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+            timer.Interval = 100;
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop();
+                timer.Dispose();
+
+                foreach (Control control in streamLayoutPanel.Controls)
+                {
+                    if (control is StreamPanel panel && panel.StreamOverlay != null)
+                    {
+                        // NUR öffnen, wenn die URL leer ist
+                        if (string.IsNullOrWhiteSpace(panel.StreamUrl))
+                        {
+                            Console.WriteLine($"Opening StreamOverlay in Settings mode for empty panel");
+                            panel.StreamOverlay.SetState(StreamOverlay.BarState.Settings, false);
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Panel has URL '{panel.StreamUrl}' - keeping overlay collapsed");
+                        }
+                    }
+                }
+            };
+            timer.Start();
         }
         private void UpdateStreamUrlsList()
         {
@@ -487,6 +527,8 @@ namespace WViewer
                 columns = dimensions.cols;
                 UpdateStreamLayout();
                 NotifyAllFloatingBars();
+
+                OpenAllStreamOverlaysInSettings();
             }
         }
         private void NotifyAllFloatingBars()
@@ -495,7 +537,7 @@ namespace WViewer
             {
                 if (control is StreamPanel panel)
                 {
-                    panel.UpdateFloatingBarButtons();
+                    panel.UpdateStreamOverlayButtons();
                 }
             }
         }
@@ -511,9 +553,9 @@ namespace WViewer
 
             if (!isFullscreenMode)
                 EnterStreamFullscreen(panel);
-            else if (fullscreenPanel == panel)
+            else if (streamPanel == panel)
                 ExitStreamFullscreen();
-            else if (isFullscreenMode && fullscreenPanel != panel)
+            else if (isFullscreenMode && streamPanel != panel)
             {
                 ExitStreamFullscreen();
                 EnterStreamFullscreen(panel);
@@ -528,7 +570,7 @@ namespace WViewer
 
                 SaveCurrentLayout();
 
-                fullscreenPanel = panel;
+                streamPanel = panel;
                 fullscreenPanelOriginalParent = panel.Parent;
 
                 var position = streamLayoutPanel.GetPositionFromControl(panel);
@@ -554,11 +596,11 @@ namespace WViewer
                 panel.Dock = DockStyle.Fill;
                 streamLayoutPanel.ResumeLayout(true);
 
-                if (panel.FloatingBar != null)
+                if (panel.StreamOverlay != null)
                 {
-                    panel.FloatingBar.Visible = true;
-                    panel.FloatingBar.BringToFront();
-                    panel.FloatingBar.UpdatePosition();
+                    panel.StreamOverlay.Visible = true;
+                    panel.StreamOverlay.BringToFront();
+                    panel.StreamOverlay.UpdatePosition();
                 }
 
                 isFullscreenMode = true;
@@ -574,29 +616,29 @@ namespace WViewer
         {
             try
             {
-                if (fullscreenPanel == null) return;
+                if (streamPanel == null) return;
 
                 Console.WriteLine("Exiting fullscreen");
 
-                streamLayoutPanel.Controls.Remove(fullscreenPanel);
+                streamLayoutPanel.Controls.Remove(streamPanel);
                 RestoreSavedLayout();
 
-                streamLayoutPanel.Controls.Add(fullscreenPanel,
+                streamLayoutPanel.Controls.Add(streamPanel,
                     fullscreenPanelOriginalColumn, fullscreenPanelOriginalRow);
-                fullscreenPanel.Dock = DockStyle.Fill;
+                streamPanel.Dock = DockStyle.Fill;
 
                 foreach (Control control in streamLayoutPanel.Controls)
                 {
                     control.Visible = true;
                 }
 
-                if (fullscreenPanel.FloatingBar != null)
+                if (streamPanel.StreamOverlay != null)
                 {
-                    fullscreenPanel.FloatingBar.Visible = true;
-                    fullscreenPanel.FloatingBar.UpdatePosition();
+                    streamPanel.StreamOverlay.Visible = true;
+                    streamPanel.StreamOverlay.UpdatePosition();
                 }
 
-                fullscreenPanel = null;
+                streamPanel = null;
                 isFullscreenMode = false;
                 Console.WriteLine("Exited fullscreen mode");
             }

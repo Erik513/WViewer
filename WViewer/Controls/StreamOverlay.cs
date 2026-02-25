@@ -45,6 +45,7 @@ namespace WViewer
         private TableLayoutPanel tlpSettings, tlpSettingsButtons;
         private Button btnClose, btnSave;
         private TextBox textBox;
+        private string textBoxPlaceholder = "";
         private string originalUrl = "";
         private bool isUrlValid = false;
 
@@ -52,6 +53,8 @@ namespace WViewer
         private int buttonWidth = 28; // Breite eines Buttons
         private int buttonHeight = 28; // Höhe eines Buttons
         private int paddingTotal = 10; // Gesamt-Padding (links+rechts)
+
+        private const float SETTINGS_SIZE_PERCENT = 0.8f; // 80% der Parent-Größe
 
         // ========== CONSTRUCTOR ==========
         public StreamOverlay()
@@ -193,7 +196,7 @@ namespace WViewer
         }
 
         // ========== 2. STATE MANAGEMENT ==========
-        private void SetState(BarState newState, bool animate = true)
+        public void SetState(BarState newState, bool animate = true)
         {
             if (CurrentState == newState) return;
 
@@ -393,34 +396,36 @@ namespace WViewer
 
             animationTimer.Start();
         }
-        
+
         // ========== 3. POSITIONING ==========
         private Point CalculatePositionForSize(Size size)
         {
             if (this.Parent == null)
                 return new Point(5, 0);
 
-            // Immer links (5px Abstand)
             int x = 5;
+            int y = 5;
 
-            // OBEN (nicht mehr mittig)
-            int y = 5; // Fix: 5px Abstand von oben
-
-            //// Vertikal mittig im Parent
-            //int y = (this.Parent.ClientSize.Height - size.Height) / 2;
-
-            // Sicherstellen, dass Y innerhalb des Parents bleibt
             y = Math.Max(5, Math.Min(y, this.Parent.ClientSize.Height - size.Height - 5));
+            return new Point(x, y);
+        }
+        private Point CalculateSettingsPosition(Size size)
+        {
+            if (this.Parent == null)
+                return new Point(0, 0);
+
+            int x = (this.Parent.ClientSize.Width - size.Width) / 2;
+            int y = (this.Parent.ClientSize.Height - size.Height) / 2;
 
             return new Point(x, y);
         }
+
         public void SetPosition(int parentHeight)
         {
             if (this.Parent == null) return;
 
             this.Size = new Size(CollapsedWidth, CollapsedHeight);
-            this.Top = 5; // Fix: 5px von oben
-            //this.Top = (parentHeight - this.Height) / 2; // Mittig
+            this.Top = 5;
             this.Left = 5;
         }
         public void UpdatePosition()
@@ -429,7 +434,6 @@ namespace WViewer
 
             if (this.Parent == null) return;
 
-            // FloatingBar positionieren (nur wenn nicht in Settings)
             if (CurrentState != BarState.Settings)
             {
                 Point newLocation = CalculatePositionForSize(this.Size);
@@ -437,19 +441,34 @@ namespace WViewer
                 Console.WriteLine($"FloatingBar repositioned to: {this.Location}");
             }
 
-            // Settings-Overlay nur neu positionieren (nicht vergrößern/verkleinern)
+            // Settings-Overlay mit prozentualer Größe und mittiger Position
             if (CurrentState == BarState.Settings && settingsPanel != null)
             {
-                // BEHALTE DIE FESTE GRÖßE BEI!
-                int width = settingsPanel.Width;  // Aktuelle Breite beibehalten
-                int height = settingsPanel.Height; // Aktuelle Höhe beibehalten
+                // Größe basierend auf Parent berechnen (80%)
+                int parentWidth = this.Parent.ClientSize.Width;
+                int parentHeight = this.Parent.ClientSize.Height;
 
-                // Nur Position neu berechnen (mittig)
-                int x = (this.Parent.ClientSize.Width - width) / 2;
-                int y = (this.Parent.ClientSize.Height - height) / 2;
+                int newWidth = (int)(parentWidth * SETTINGS_SIZE_PERCENT);
+                int newHeight = (int)(parentHeight * SETTINGS_SIZE_PERCENT);
+
+                // KEINE Mindestgröße mehr!
+                // Nur sicherstellen, dass es nicht größer als Parent wird
+                newWidth = Math.Min(newWidth, parentWidth);
+                newHeight = Math.Min(newHeight, parentHeight);
+
+                // Größe aktualisieren wenn nötig
+                if (settingsPanel.Size != new Size(newWidth, newHeight))
+                {
+                    settingsPanel.Size = new Size(newWidth, newHeight);
+                    Console.WriteLine($"Settings panel resized to: {newWidth}x{newHeight}");
+                }
+
+                // Mittige Position berechnen
+                int x = (parentWidth - newWidth) / 2;
+                int y = (parentHeight - newHeight) / 2;
 
                 settingsPanel.Location = new Point(x, y);
-                Console.WriteLine($"Overlay repositioned to: ({x},{y})");
+                Console.WriteLine($"Settings panel positioned to: ({x},{y})");
                 settingsPanel.BringToFront();
             }
         }
@@ -780,28 +799,28 @@ namespace WViewer
 
             RemoveSettingsOverlay();
 
-            // FESTE GRÖßE - nicht prozentual vom Parent
-            int width = 400;  // Feste Breite
-            int height = 150; // Feste Höhe
-
-            Console.WriteLine($"Overlay size: {width}x{height}");
-
+            // KEINE feste Größe mehr - wird in UpdatePosition berechnet
             settingsPanel = UIStyles.Panels.CreateDark();
             settingsPanel.BorderStyle = BorderStyle.FixedSingle;
-            settingsPanel.Size = new Size(width, height); // Feste Größe
 
+            // Erstmal eine Standardgröße, wird sofort in UpdatePosition angepasst
+            int initialWidth = 200;
+            int initialHeight = 150;
+            settingsPanel.Size = new Size(initialWidth, initialHeight);
             settingsPanel.AutoSize = false;
 
-            // Position berechnen (mittig)
-            int x = (this.Parent.ClientSize.Width - width) / 2;
-            int y = (this.Parent.ClientSize.Height - height) / 2;
-            settingsPanel.Location = new Point(x, y);
+            // Position wird in UpdatePosition berechnet
+            settingsPanel.Location = CalculateSettingsPosition(settingsPanel.Size);
 
             // Inhalt erstellen
             CreateSettingsContent(settingsPanel);
 
             this.Parent.Controls.Add(settingsPanel);
             settingsPanel.BringToFront();
+
+            // Direkt UpdatePosition aufrufen für korrekte Größe
+            UpdatePosition();
+
             Console.WriteLine($"Overlay added to parent. Parent controls: {this.Parent.Controls.Count}");
         }
         private void CreateSettingsContent(Panel container)
@@ -814,21 +833,22 @@ namespace WViewer
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
                 RowCount = 1,
-                Padding = new Padding(2),
+                Padding = new Padding(1), // Weniger Padding
                 Margin = new Padding(0),
                 BackColor = UIStyles.Colors.BackgroundDark,
                 MinimumSize = Size.Empty
             };
 
-            // Spaltenverteilung: 90% TextBox, 10% Buttons
-            tlpSettings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 90f));
-            tlpSettings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10f));
+            // Spaltenverteilung: 82% TextBox, 18% Buttons
+            tlpSettings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 82f));
+            tlpSettings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18f));
 
             // Linke Zelle: TextBox
-            textBox = UIStyles.TextBoxes.CreateStandard(GetCurrentStreamUrl(), "");
+            textBoxPlaceholder = "Enter stream URL here... (leave empty to disable)";
+            textBox = UIStyles.TextBoxes.CreateStandard(GetCurrentStreamUrl(), textBoxPlaceholder);
             textBox.Dock = DockStyle.Fill;
             textBox.Multiline = true;
-            textBox.MinimumSize = new Size(50, 30); // Kleine Mindestgröße
+            textBox.MinimumSize = Size.Empty; // Keine Mindestgröße
 
             // ENTER-Taste zum Speichern
             textBox.KeyDown += TextBox_EnterKeyDown;
@@ -845,16 +865,14 @@ namespace WViewer
 
             // 2. Echtzeit-Validierung während der Eingabe
             textBox.TextChanged += TextBox_TextChanged;
-
             textBox.KeyDown += TextBox_KeyDown;
+
             // 3. Drag & Drop für Textbox
             ConfigureTextBoxDragDrop(textBox);
 
             // 4. Tooltip
             ToolTip toolTip = UIStyles.ToolTips.CreateToolTip();
             toolTip.SetToolTip(textBox, "Right-click for more options");
-
-            //textBox.MouseHover += TextBox_MouseHover;
 
             // Rechte Zelle: Buttons-TLP
             tlpSettingsButtons = new TableLayoutPanel
@@ -865,21 +883,23 @@ namespace WViewer
                 Padding = new Padding(1),
                 Margin = new Padding(0),
                 BackColor = Color.FromArgb(255, 60, 60, 60),
-                MinimumSize = Size.Empty
+                MinimumSize = Size.Empty,
+                AutoSize = true, // AutoSize für bessere Anpassung
+                AutoSizeMode = AutoSizeMode.GrowAndShrink
             };
 
-            // Zeilenverteilung: 85% Close, 15% Save
+            // Zeilenverteilung: 70% Close, 30% Save
             tlpSettingsButtons.RowStyles.Add(new RowStyle(SizeType.Percent, 70f));
             tlpSettingsButtons.RowStyles.Add(new RowStyle(SizeType.Percent, 30f));
 
             // Close Button
             btnClose = UIStyles.Buttons.CreateStandard("✕", "Close Settings", new Size(30, 30));
             btnClose.Font = UIStyles.Fonts.Icon;
-            btnClose.MinimumSize = new Size(15, 15); // Kleinere Mindestgröße
+            btnClose.MinimumSize = new Size(20, 20); // Kleinere Mindestgröße
             btnClose.Dock = DockStyle.Fill;
+            btnClose.Margin = new Padding(1);
             btnClose.Click += (s, e) =>
             {
-                // Beim Schließen: Original-URL wiederherstellen
                 if (!string.IsNullOrEmpty(originalUrl) && textBox.Text != originalUrl)
                 {
                     textBox.Text = originalUrl;
@@ -890,15 +910,15 @@ namespace WViewer
             // Save Button
             btnSave = UIStyles.Buttons.CreatePrimary("💾", "Save Settings", new Size(30, 30));
             btnSave.Font = UIStyles.Fonts.Icon;
-            btnSave.MinimumSize = new Size(15, 15);
+            btnSave.MinimumSize = new Size(20, 20); // Kleinere Mindestgröße
             btnSave.Dock = DockStyle.Fill;
-            btnSave.Enabled = isUrlValid; // Initial basierend auf Validierung
+            btnSave.Margin = new Padding(1);
+            btnSave.Enabled = isUrlValid;
             btnSave.Click += async (s, e) =>
             {
                 await SaveSettingsAsync(textBox.Text);
             };
 
-            // Alles zusammenbauen
             tlpSettingsButtons.Controls.Add(btnClose, 0, 0);
             tlpSettingsButtons.Controls.Add(btnSave, 0, 1);
 
@@ -945,36 +965,59 @@ namespace WViewer
         }
         private void ValidateUrlForSaveButton(string url)
         {
-            if (string.IsNullOrWhiteSpace(url) || url == "Enter stream URL here...")
+            Console.WriteLine($"ValidateUrlForSaveButton called with: '{url}'");
+            // Prüfen ob es der Platzhaltertext ist
+            if (url == textBoxPlaceholder)
             {
-                isUrlValid = false;
+                Console.WriteLine("Placeholder text detected - treating as empty");
+                isUrlValid = true;
+            }
+            // Leere URL ist IMMER erlaubt
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                isUrlValid = true;
+                Console.WriteLine("Empty URL -> isUrlValid = true");
+            }
+            else if (url == "Enter stream URL here..." || url == "Enter stream URL here... (leave empty to disable)")
+            {
+                isUrlValid = true;
+                Console.WriteLine("Placeholder text -> isUrlValid = true");
             }
             else
             {
-                var (isValid, _, _) = UrlValidator.ValidateAndRepairUrl(url);
+                var (isValid, _, _) = UrlValidator.ValidateAndRepairUrl(url, true);
                 isUrlValid = isValid;
-
-                // Prüfe ob URL sich geändert hat
-                string currentStreamUrl = GetCurrentStreamUrl();
-                if (url == currentStreamUrl)
-                {
-                    isUrlValid = false; // Deaktivieren wenn gleich
-                    Console.WriteLine($"URL unchanged: '{url}' == '{currentStreamUrl}'");
-                }
+                Console.WriteLine($"Non-empty URL '{url}' -> isValid = {isValid}");
             }
 
             // Save-Button aktivieren/deaktivieren
             if (btnSave != null && !btnSave.IsDisposed)
             {
                 btnSave.Enabled = isUrlValid;
+                Console.WriteLine($"Save button enabled: {btnSave.Enabled}");
             }
         }
-
+        
+        
+        
+        
         // ========== 8. SETTINGS - SAVE ==========
         private async Task SaveSettingsAsync(string newUrl)
         {
+            // Prüfen ob es der Platzhaltertext ist
+            if (newUrl == textBoxPlaceholder)
+            {
+                newUrl = ""; // Als leeren String behandeln
+            }
+            Console.WriteLine("========== STREAMOVERLAY SAVE START ==========");
+            Console.WriteLine($"newUrl: '{newUrl}'");
+            Console.WriteLine($"isUrlValid: {isUrlValid}");
+            Console.WriteLine($"CurrentState before save: {CurrentState}");
+            Console.WriteLine($"btnSave.Enabled: {btnSave?.Enabled}");
+
             if (!isUrlValid)
             {
+                Console.WriteLine("ERROR: isUrlValid is false, cannot save");
                 ErrorNotification.ShowError(
                     "Cannot save invalid URL. Please enter a valid URL first.",
                     "Invalid URL",
@@ -985,36 +1028,25 @@ namespace WViewer
             try
             {
                 btnSave.Enabled = false;
-                btnSave.Text = "Saving...";
 
                 await Task.Delay(100);
 
-                Console.WriteLine($"SaveSettingsAsync: {newUrl}");
+                Console.WriteLine($"Invoking SettingsSaved with: '{newUrl}'");
+                Console.WriteLine($"SettingsSaved event has handlers: {SettingsSaved?.GetInvocationList()?.Length ?? 0}");
 
-                // Hier den Event auslösen - DIES IST DER WICHTIGSTE TEIL!
-                if (!string.IsNullOrWhiteSpace(newUrl) && newUrl != "Enter stream URL here...")
-                {
-                    // SettingsSaved Event auslösen - StreamPanel2 hört darauf
-                    SettingsSaved?.Invoke(this, newUrl);
+                // Event auslösen
+                SettingsSaved?.Invoke(this, newUrl);
+                Console.WriteLine("SettingsSaved event invoked successfully");
 
-                    // Schließe das Settings-Panel erst NACH erfolgreichem Event
-                    SetState(BarState.Collapsed, false);
-                }
-                else
-                {
-                    ErrorNotification.ShowWarning(
-                        "Cannot save empty URL.",
-                        "Save Warning",
-                        this);
-
-                    btnSave.Enabled = true;
-                    btnSave.Text = "💾";
-                }
+                // Settings-Panel schließen
+                Console.WriteLine("Calling SetState to Collapsed...");
+                SetState(BarState.Collapsed, false);
+                Console.WriteLine($"SetState completed. CurrentState now: {CurrentState}");
             }
             catch (Exception ex)
             {
-                textBox.Text = originalUrl;
-                ValidateUrlForSaveButton(originalUrl);
+                Console.WriteLine($"ERROR in SaveSettingsAsync: {ex.Message}");
+                Console.WriteLine($"Stack trace: {ex.StackTrace}");
 
                 ErrorNotification.ShowError(
                     $"Error saving settings: {ex.Message}",
@@ -1022,10 +1054,13 @@ namespace WViewer
                     this);
 
                 btnSave.Enabled = true;
-                btnSave.Text = "💾";
             }
-        }
 
+            Console.WriteLine("========== STREAMOVERLAY SAVE END ==========");
+        }
+        
+        
+        
         // ========== 9. SETTINGS - TEXTBOX CONTEXT MENU ==========
         private ContextMenuStrip CreateTextBoxContextMenu()
         {
@@ -1062,7 +1097,7 @@ namespace WViewer
             {
                 copyItem.Enabled = !string.IsNullOrEmpty(textBox.Text);
                 copySelectionItem.Enabled = !string.IsNullOrEmpty(textBox.SelectedText);
-                var (isValid, _, _) = UrlValidator.ValidateAndRepairUrl(textBox.Text);
+                var (isValid, _, _) = UrlValidator.ValidateAndRepairUrl(textBox.Text, true);
                 openInBrowserItem.Enabled = isValid;
                 pasteItem.Enabled = Clipboard.ContainsText();
                 selectAllItem.Enabled = !string.IsNullOrEmpty(textBox.Text);
@@ -1092,7 +1127,7 @@ namespace WViewer
                     string clipboardText = Clipboard.GetText();
 
                     // Versuche URL zu reparieren/validieren
-                    var (isValid, repairedUrl, errorMessage) = UrlValidator.ValidateAndRepairUrl(clipboardText);
+                    var (isValid, repairedUrl, errorMessage) = UrlValidator.ValidateAndRepairUrl(clipboardText, true);
 
                     if (isValid)
                     {
@@ -1190,7 +1225,7 @@ namespace WViewer
                 string url = textBox.Text.Trim();
 
                 // Validierung
-                var (isValid, repairedUrl, errorMessage) = UrlValidator.ValidateAndRepairUrl(url);
+                var (isValid, repairedUrl, errorMessage) = UrlValidator.ValidateAndRepairUrl(url, true);
 
                 if (!isValid)
                 {
@@ -1362,46 +1397,42 @@ namespace WViewer
             // Save-Button basierend auf Validierung aktivieren/deaktivieren
             ValidateUrlForSaveButton(currentText);
 
-            // Zusätzliche Prüfung: Button deaktivieren wenn Text gleich Original-URL
-            if (currentText == currentStreamUrl && btnSave != null && !btnSave.IsDisposed)
-            {
-                btnSave.Enabled = false;
-                Console.WriteLine("Save button disabled - URL unchanged");
-            }
+            //// WICHTIG: Bei LEERER URL soll der Button AKTIV bleiben!
+            //// Nur deaktivieren wenn:
+            //// 1. Der Text ist NICHT leer
+            //// 2. UND der Text ist gleich der aktuellen URL
+            //if (!string.IsNullOrWhiteSpace(currentText) &&
+            //    currentText == currentStreamUrl &&
+            //    btnSave != null &&
+            //    !btnSave.IsDisposed)
+            //{
+            //    btnSave.Enabled = false;
+            //    Console.WriteLine("Save button disabled - URL unchanged");
+            //}
 
-            // Nur validieren wenn Text nicht leer
-            if (!string.IsNullOrWhiteSpace(currentText))
-            {
-                // Echtzeit-Validierung
-                var (isValid, repairedUrl, _) = UrlValidator.ValidateAndRepairUrl(currentText);
-
-                // Visuelles Feedback
-                if (isValid)
-                {
-                    // Gültige URL - grüner Rand oder ähnliches
-                    textBox.BackColor = Color.FromArgb(255, 40, 40, 40); // Standard
-                    textBox.ForeColor = Color.LightGreen;
-
-                    // Optional: Auto-Korrektur während der Eingabe
-                    if (repairedUrl != currentText && currentText.EndsWith(" ") == false)
-                    {
-                        // Nur automatisch reparieren wenn der Benutzer nicht aktiv tippt
-                        // Hier könntest du eine sanfte Korrektur einbauen
-                        Console.WriteLine($"URL could be repaired to: {repairedUrl}");
-                    }
-                }
-                else
-                {
-                    // Ungültige URL - roter Rand oder ähnliches
-                    textBox.BackColor = Color.FromArgb(60, 30, 30); // Leicht rot
-                    textBox.ForeColor = Color.LightCoral;
-                }
-            }
-            else
+            // Visuelles Feedback
+            if (string.IsNullOrWhiteSpace(currentText))
             {
                 // Leeres Feld - Standard
                 textBox.BackColor = Color.FromArgb(255, 40, 40, 40);
                 textBox.ForeColor = Color.White;
+            }
+            else
+            {
+                // Echtzeit-Validierung
+                var (isValid, repairedUrl, _) = UrlValidator.ValidateAndRepairUrl(currentText, true);
+
+                // Visuelles Feedback
+                if (isValid)
+                {
+                    textBox.BackColor = Color.FromArgb(255, 40, 40, 40);
+                    textBox.ForeColor = Color.LightGreen;
+                }
+                else
+                {
+                    textBox.BackColor = Color.FromArgb(60, 30, 30);
+                    textBox.ForeColor = Color.LightCoral;
+                }
             }
         }
 
@@ -1444,7 +1475,7 @@ namespace WViewer
         }
         private void ProcessDroppedText(string droppedText)
         {
-            var (isValid, repairedUrl, errorMessage) = UrlValidator.ValidateAndRepairUrl(droppedText);
+            var (isValid, repairedUrl, errorMessage) = UrlValidator.ValidateAndRepairUrl(droppedText, true);
 
             if (isValid)
             {
