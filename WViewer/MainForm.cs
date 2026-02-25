@@ -8,13 +8,13 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using WViewer.Helpers;
+using WViewer.Helpers.UI;
 
 namespace WViewer
 {
     public partial class MainForm : BorderlessResizableForm
     {
-        private DraggableControl draggableControl;
+        private FormDragHandle formDragHandle;
 
         // UI Elements
         private Label lblTitle;
@@ -112,7 +112,7 @@ namespace WViewer
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = new Font("Segoe UI", 10, FontStyle.Bold)
             };
-            draggableControl = new DraggableControl(lblTitle);
+            formDragHandle = new FormDragHandle(lblTitle);
             this.Controls.Add(lblTitle);
             CreateLblTitleButtons();
         }

@@ -14,9 +14,20 @@ namespace WViewer
         [STAThread]
         static void Main()
         {
+            AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+            {
+                SleepPreventer.AllowSleep();
+            };
+
+            Application.ThreadException += (sender, e) =>
+            {
+                SleepPreventer.AllowSleep();
+            };
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            //Application.Run(new MainForm());
+            Application.Run(new IntegratedMainForm());
         }
     }
 }

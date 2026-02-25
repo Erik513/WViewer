@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using WViewer.Helpers.UI;
 using static WViewer.MainForm;
 using Button = System.Windows.Forms.Button;
 
@@ -12,7 +13,7 @@ namespace WViewer
 {
     public partial class LayoutForm : BorderlessResizableForm
     {
-        private DraggableControl draggableControl;
+        private FormDragHandle formDragHandle;
         private Timer hideTimer;
         private int inactivitySeconds = 3; // Time in seconds before top bar hides
         private int topBarHeight = 30; // Original height of the top bar
@@ -114,7 +115,7 @@ namespace WViewer
             };
 
             // DraggableControl für die TopBar
-            draggableControl = new DraggableControl(lblTitle);
+            formDragHandle = new FormDragHandle(lblTitle);
             this.Controls.Add(lblTitle);
 
             lblSettings = new Label

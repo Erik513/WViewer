@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Forms;
 
-namespace WViewer.Helpers
+namespace WViewer.Helpers.UI
 {
     /// <summary>
     /// Utility class to attach Drag&Drop text support to any Control.
