@@ -438,11 +438,10 @@ namespace WViewer
             {
                 Point newLocation = CalculatePositionForSize(this.Size);
                 this.Location = newLocation;
-                Console.WriteLine($"FloatingBar repositioned to: {this.Location}");
             }
 
             // Settings-Overlay mit prozentualer Größe und mittiger Position
-            if (CurrentState == BarState.Settings && settingsPanel != null)
+            if (CurrentState == BarState.Settings && settingsPanel != null && !settingsPanel.IsDisposed)
             {
                 // Größe basierend auf Parent berechnen (80%)
                 int parentWidth = this.Parent.ClientSize.Width;
@@ -451,24 +450,27 @@ namespace WViewer
                 int newWidth = (int)(parentWidth * SETTINGS_SIZE_PERCENT);
                 int newHeight = (int)(parentHeight * SETTINGS_SIZE_PERCENT);
 
-                // KEINE Mindestgröße mehr!
-                // Nur sicherstellen, dass es nicht größer als Parent wird
                 newWidth = Math.Min(newWidth, parentWidth);
                 newHeight = Math.Min(newHeight, parentHeight);
 
-                // Größe aktualisieren wenn nötig
-                if (settingsPanel.Size != new Size(newWidth, newHeight))
+                // NUR aktualisieren wenn sich die Größe wirklich geändert hat
+                if (settingsPanel.Size.Width != newWidth || settingsPanel.Size.Height != newHeight)
                 {
                     settingsPanel.Size = new Size(newWidth, newHeight);
                     Console.WriteLine($"Settings panel resized to: {newWidth}x{newHeight}");
                 }
 
-                // Mittige Position berechnen
+                // Position berechnen
                 int x = (parentWidth - newWidth) / 2;
                 int y = (parentHeight - newHeight) / 2;
 
-                settingsPanel.Location = new Point(x, y);
-                Console.WriteLine($"Settings panel positioned to: ({x},{y})");
+                // NUR aktualisieren wenn sich die Position wirklich geändert hat
+                if (settingsPanel.Location.X != x || settingsPanel.Location.Y != y)
+                {
+                    settingsPanel.Location = new Point(x, y);
+                    Console.WriteLine($"Settings panel positioned to: ({x},{y})");
+                }
+
                 settingsPanel.BringToFront();
             }
         }
@@ -797,16 +799,25 @@ namespace WViewer
                 return;
             }
 
+            // WICHTIG: Prüfe ob bereits ein Settings-Panel existiert
+            if (settingsPanel != null && !settingsPanel.IsDisposed)
+            {
+                Console.WriteLine("Settings panel already exists, updating position");
+                UpdatePosition();
+                return;
+            }
+
             RemoveSettingsOverlay();
 
-            // KEINE feste Größe mehr - wird in UpdatePosition berechnet
             settingsPanel = UIStyles.Panels.CreateDark();
             settingsPanel.BorderStyle = BorderStyle.FixedSingle;
+            settingsPanel.Name = "SettingsOverlayPanel"; // WICHTIG: Name für Identifikation
 
-            // Erstmal eine Standardgröße, wird sofort in UpdatePosition angepasst
-            int initialWidth = 200;
-            int initialHeight = 150;
-            settingsPanel.Size = new Size(initialWidth, initialHeight);
+            // Verhindere dass das Panel selbst Drag-Events empfängt
+            settingsPanel.AllowDrop = false;
+
+            // Größe wird in UpdatePosition berechnet
+            settingsPanel.Size = new Size(200, 150);
             settingsPanel.AutoSize = false;
 
             // Position wird in UpdatePosition berechnet
@@ -818,7 +829,7 @@ namespace WViewer
             this.Parent.Controls.Add(settingsPanel);
             settingsPanel.BringToFront();
 
-            // Direkt UpdatePosition aufrufen für korrekte Größe
+            // Direkt UpdatePosition aufrufen
             UpdatePosition();
 
             Console.WriteLine($"Overlay added to parent. Parent controls: {this.Parent.Controls.Count}");

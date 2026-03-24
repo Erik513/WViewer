@@ -32,6 +32,14 @@ namespace WViewer
         private int fullscreenPanelOriginalColumn;
         private TableLayoutPanelLayout fullscreenOriginalLayout;
 
+        // Drag & Drop
+        private StreamPanel _lastActivePanel;
+        private bool _isDragActive = false;
+        private bool _isDragging = false;                          // Ob gerade ein Drag-Vorgang aktiv ist
+        private StreamPanel _currentDragTargetPanel = null;        // Die aktuell anvisierte Zelle
+        private bool _settingsOpenedForCurrentDrag = false;        // Ob für diese Zelle schon Settings 
+        private bool _ignoreChildControls = false;                  // NEU: Controls ignorieren während Drag
+
         // Layout Management
         private int rows = 1;
         private int columns = 1;
@@ -43,7 +51,7 @@ namespace WViewer
         private const int TOP_BAR_COLLAPSED_HEIGHT = 0;
         private const int OUTER_MARGIN = 2;
         private const int TOP_MARGIN = 2;
-        private const int CELL_PADDING = 1;
+        private const int CELL_PADDING = 2;
 
         // Hilfsklasse für Layout-Speicherung
         private class TableLayoutPanelLayout
@@ -53,6 +61,7 @@ namespace WViewer
             public List<RowStyle> RowStyles { get; set; } = new List<RowStyle>();
             public List<ColumnStyle> ColumnStyles { get; set; } = new List<ColumnStyle>();
             public Dictionary<Control, (int row, int col)> ControlPositions { get; set; } = new Dictionary<Control, (int, int)>();
+
         }
 
         // ========== CONSTRUCTOR ==========
@@ -60,6 +69,9 @@ namespace WViewer
         {
             SleepPreventer.PreventSleep();
             InitializeComponent();
+
+            this.AllowDrop = true;
+
             this.BackColor = UIStyles.Colors.Black;
             this.MinimumSize = new Size(640, 360);
             this.Size = new Size(1024, 768);
@@ -79,6 +91,147 @@ namespace WViewer
                 }));
             };
         }
+        protected override void OnDragLeave(EventArgs e)
+        {
+            base.OnDragLeave(e);
+            Console.WriteLine("Form Drag Leave");
+            ResetDragState();
+        }
+        protected override void OnDragOver(DragEventArgs e)
+        {
+            base.OnDragOver(e);
+
+            if (!e.Data.GetDataPresent(DataFormats.Text) &&
+                !e.Data.GetDataPresent("UniformResourceLocator"))
+                return;
+
+            e.Effect = DragDropEffects.Copy;
+
+            HandleDragPosition(new Point(e.X, e.Y));
+        }
+        private void HandleDragPosition(Point screenPos)
+        {
+            // WICHTIG: Prüfe zuerst, ob die Maus über einem Settings-Panel ist
+            Control controlAtCursor = this.GetChildAtPoint(this.PointToClient(screenPos));
+
+            // Wenn wir über einem Settings-Panel oder einer TextBox sind, ignoriere das Drag-Handling
+            if (IsOverSettingsPanel(controlAtCursor))
+            {
+                CloseLastPanel();
+                _isDragActive = false;
+                return;
+            }
+
+            if (_lastActivePanel != null &&
+                _lastActivePanel.StreamOverlay?.CurrentState == StreamOverlay.BarState.Settings)
+            {
+                return;
+            }
+
+            if (!_isDragActive)
+                return;
+
+            Point tlpClient = streamLayoutPanel.PointToClient(screenPos);
+
+            if (!streamLayoutPanel.ClientRectangle.Contains(tlpClient))
+            {
+                CloseLastPanel();
+                return;
+            }
+
+            // NEU: Diese Methode verwendet jetzt automatisch den richtigen Modus
+            var panel = GetPanelFromPosition(tlpClient);
+
+            if (panel == null)
+                return;
+
+            // Nur reagieren wenn Zelle gewechselt wurde
+            if (_lastActivePanel == panel)
+                return;
+
+            CloseLastPanel();
+
+            panel.StreamOverlay?
+                .SetState(StreamOverlay.BarState.Settings, false);
+
+            _lastActivePanel = panel;
+        }
+        private StreamPanel GetPanelFromPosition(Point clientPos)
+        {
+            // NEU: Wenn wir Controls ignorieren sollen, berechne direkt die Zelle
+            if (_ignoreChildControls)
+            {
+                int column = -1;
+                int row = -1;
+
+                int currentX = 0;
+                for (int c = 0; c < streamLayoutPanel.ColumnCount; c++)
+                {
+                    currentX += streamLayoutPanel.GetColumnWidths()[c];
+                    if (clientPos.X < currentX)
+                    {
+                        column = c;
+                        break;
+                    }
+                }
+
+                int currentY = 0;
+                for (int r = 0; r < streamLayoutPanel.RowCount; r++)
+                {
+                    currentY += streamLayoutPanel.GetRowHeights()[r];
+                    if (clientPos.Y < currentY)
+                    {
+                        row = r;
+                        break;
+                    }
+                }
+
+                if (row == -1 || column == -1)
+                    return null;
+
+                // Panel direkt an Position holen - ignoriert alle verschachtelten Controls!
+                return streamLayoutPanel.GetControlFromPosition(column, row) as StreamPanel;
+            }
+
+            // Alte Logik für normalen Betrieb
+            int columnOld = -1;
+            int rowOld = -1;
+
+            int currentXOld = 0;
+            for (int c = 0; c < streamLayoutPanel.ColumnCount; c++)
+            {
+                currentXOld += streamLayoutPanel.GetColumnWidths()[c];
+                if (clientPos.X < currentXOld)
+                {
+                    columnOld = c;
+                    break;
+                }
+            }
+
+            int currentYOld = 0;
+            for (int r = 0; r < streamLayoutPanel.RowCount; r++)
+            {
+                currentYOld += streamLayoutPanel.GetRowHeights()[r];
+                if (clientPos.Y < currentYOld)
+                {
+                    rowOld = r;
+                    break;
+                }
+            }
+
+            if (rowOld == -1 || columnOld == -1)
+                return null;
+
+            return streamLayoutPanel.GetControlFromPosition(columnOld, rowOld) as StreamPanel;
+        }
+        private void CloseLastPanel()
+        {
+            _lastActivePanel?.StreamOverlay?
+                .SetState(StreamOverlay.BarState.Collapsed, false);
+
+            _lastActivePanel = null;
+        }
+
         // ========== 1. UI CREATION METHODS ==========
         private void CreateIntegratedUI()
         {
@@ -161,8 +314,13 @@ namespace WViewer
                 BackColor = UIStyles.Colors.Black,
                 CellBorderStyle = TableLayoutPanelCellBorderStyle.None,
                 Margin = new Padding(0),
-                Padding = new Padding(0)
+                Padding = new Padding(0),
+                AllowDrop = true
             };
+            streamLayoutPanel.DragOver += StreamLayoutPanel_DragOver;
+            streamLayoutPanel.DragLeave += StreamLayoutPanel_DragLeave;
+            streamLayoutPanel.DragEnter += StreamLayoutPanel_DragEnter;
+            streamLayoutPanel.DragDrop += StreamLayoutPanel_DragDrop;
 
             // MouseMove für Trigger-Zone (20px)
             streamLayoutPanel.MouseMove += (s, e) =>
@@ -194,6 +352,181 @@ namespace WViewer
             this.Controls.Add(streamLayoutPanel);
             UpdateStreamLayoutPosition();
         }
+        private void StreamLayoutPanel_DragOver(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.Text) &&
+                !e.Data.GetDataPresent("UniformResourceLocator"))
+                return;
+
+            e.Effect = DragDropEffects.Copy;
+
+            // WICHTIG: Prüfe ob wir über einem Settings-Panel sind
+            Point clientPoint = this.PointToClient(new Point(e.X, e.Y));
+            Control controlAtCursor = this.GetChildAtPoint(clientPoint, GetChildAtPointSkip.Invisible);
+
+            if (IsOverSettingsPanel(controlAtCursor))
+            {
+                // Wenn über Settings-Panel, ignoriere alles
+                return;
+            }
+
+            Point tlpClient = streamLayoutPanel.PointToClient(new Point(e.X, e.Y));
+
+            if (!streamLayoutPanel.ClientRectangle.Contains(tlpClient))
+            {
+                // Außerhalb des Layout-Panels -> zurücksetzen
+                ResetDragState();
+                return;
+            }
+
+            var panel = GetPanelFromPosition(tlpClient);
+
+            if (panel == null)
+                return;
+
+            // NEU: Nur wenn wir die Zelle gewechselt haben ODER der Drag gerade beginnt
+            if (_currentDragTargetPanel != panel)
+            {
+                Console.WriteLine($"Neue Zelle betreten: {panel.Tag}");
+
+                // Alte Zelle zurücksetzen
+                if (_currentDragTargetPanel != null && _currentDragTargetPanel != panel)
+                {
+                    _currentDragTargetPanel.StreamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
+                }
+
+                // NEUE Zelle: Settings öffnen
+                _currentDragTargetPanel = panel;
+                _settingsOpenedForCurrentDrag = true;
+                panel.StreamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
+            }
+        }
+
+        // StreamLayoutPanel_DragLeave aktualisieren:
+        private void StreamLayoutPanel_DragLeave(object sender, EventArgs e)
+        {
+            // Prüfe ob die Maus wirklich das gesamte Fenster verlassen hat
+            Point screenPos = Cursor.Position;
+            Point clientPos = this.PointToClient(screenPos);
+
+            // Wenn Maus außerhalb des Forms, dann zurücksetzen
+            if (!this.ClientRectangle.Contains(clientPos))
+            {
+                Console.WriteLine("Drag leave - Maus hat Form verlassen");
+                ResetDragState();
+            }
+        }
+
+        // StreamLayoutPanel_DragDrop aktualisieren:
+        private void StreamLayoutPanel_DragDrop(object sender, DragEventArgs e)
+        {
+            Console.WriteLine("Drag Drop - Vorgang beendet");
+
+            // Hier den Drop verarbeiten...
+            string url = GetUrlFromDragData(e.Data);
+            if (!string.IsNullOrEmpty(url) && _currentDragTargetPanel != null)
+            {
+                // URL setzen
+                _currentDragTargetPanel.StreamUrl = url;
+
+                // Settings schließen
+                _currentDragTargetPanel.StreamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
+            }
+
+            ResetDragState();
+        }
+
+        private void StreamLayoutPanel_DragEnter(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.Text) &&
+                !e.Data.GetDataPresent("UniformResourceLocator"))
+                return;
+
+            Console.WriteLine("Drag Enter - Drag beginnt");
+            _isDragging = true;
+            _settingsOpenedForCurrentDrag = false;
+            _currentDragTargetPanel = null;
+
+            // NEU: Controls ignorieren während Drag
+            _ignoreChildControls = true;
+        }
+
+        // ResetDragState aktualisieren:
+        private void ResetDragState()
+        {
+            Console.WriteLine("Reset drag state");
+
+            if (_currentDragTargetPanel != null)
+            {
+                _currentDragTargetPanel.StreamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
+                _currentDragTargetPanel = null;
+            }
+
+            _settingsOpenedForCurrentDrag = false;
+            _isDragging = false;
+            _lastActivePanel = null;
+
+            // NEU: Controls wieder normal behandeln
+            _ignoreChildControls = false;
+        }
+        private string GetUrlFromDragData(IDataObject data)
+        {
+            if (data.GetDataPresent(DataFormats.Text))
+            {
+                return (string)data.GetData(DataFormats.Text);
+            }
+
+            if (data.GetDataPresent("UniformResourceLocator"))
+            {
+                return (string)data.GetData("UniformResourceLocator");
+            }
+
+            if (data.GetDataPresent(DataFormats.FileDrop))
+            {
+                string[] files = (string[])data.GetData(DataFormats.FileDrop);
+                if (files.Length > 0)
+                    return $"file:///{files[0].Replace("\\", "/")}";
+            }
+
+            return null;
+        }
+
+        // IsOverSettingsPanel verbessern:
+        private bool IsOverSettingsPanel(Control control)
+        {
+            while (control != null)
+            {
+                // Prüfe auf Settings-Panel
+                if (control is Panel panel && panel.Name == "SettingsOverlayPanel")
+                {
+                    return true;
+                }
+
+                // Prüfe auf TextBox im Settings-Panel
+                if (control is TextBox textBox)
+                {
+                    // Gehe die Parent-Kette hoch
+                    Control parent = textBox.Parent;
+                    while (parent != null)
+                    {
+                        if (parent is Panel p && p.Name == "SettingsOverlayPanel")
+                            return true;
+                        parent = parent.Parent;
+                    }
+                }
+
+                control = control.Parent;
+            }
+
+            return false;
+        }
+
+
+
+
+
+
+
         private void CreateToolTips()
         {
             var toolTip = UIStyles.ToolTips.CreateToolTip();

@@ -12,6 +12,7 @@ namespace WViewer
         private bool webViewInitialized = false;
         private string currentUrl;
         private bool isYouTubeUrl = false;
+        public StreamOverlay streamOverlay;
 
         public string Url => currentUrl;
 
@@ -35,6 +36,15 @@ namespace WViewer
         public StreamControl(string url) : this()
         {
             Initialize(url);
+        }
+        public void OpenSettingsFromExternalDrag()
+        {
+            streamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
+        }
+
+        public void CloseSettings()
+        {
+            streamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
         }
 
         private async void Initialize(string url)

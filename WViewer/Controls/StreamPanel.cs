@@ -16,6 +16,7 @@ namespace WViewer
         private StreamOverlay streamOverlay;
         private StreamControl streamControl;
 
+        public StreamControl StreamControl { get; private set; }
         public StreamOverlay StreamOverlay => streamOverlay;
         public event EventHandler FullscreenRequested;
 
