@@ -21,6 +21,9 @@ namespace WViewer.Helpers.UI
         /// </summary>
         public Control DragHandle { get; private set; }
 
+        private Timer _refreshTimer;
+        private bool _isDragging;
+
         /// <summary>
         /// Erstellt einen neuen FormDragHandle für das angegebene Control
         /// </summary>
@@ -31,7 +34,16 @@ namespace WViewer.Helpers.UI
             DragHandle.MouseMove += OnMouseMove;
             DragHandle.DoubleClick += OnDoubleClick;
             DragHandle.MouseUp += OnMouseUp;
+
+            // Für Resize-Optimierung
+            var form = DragHandle.FindForm();
+            if (form != null)
+            {
+                form.ResizeBegin += OnFormResizeBegin;
+                form.ResizeEnd += OnFormResizeEnd;
+            }
         }
+
         private void OnDoubleClick(object sender, EventArgs e)
         {
             var form = DragHandle.FindForm();
@@ -43,7 +55,7 @@ namespace WViewer.Helpers.UI
                     : FormWindowState.Normal;
                 form.ResumeLayout(true);
 
-                // VERZÖGERT refreshen
+                // Verzögertes Refreshen
                 form.BeginInvoke(new Action(() => RefreshFormControls(form)));
             }
         }
@@ -66,14 +78,16 @@ namespace WViewer.Helpers.UI
                 var form = DragHandle.FindForm();
                 if (form != null)
                 {
-                    // WENN maximiert -> zuerst in Normal wechseln
+                    _isDragging = true;
+
+                    // Wenn maximiert -> zuerst in Normal wechseln
                     if (form.WindowState == FormWindowState.Maximized)
                     {
                         form.WindowState = FormWindowState.Normal;
-                        // WICHTIG: Sofort refreshen
+                        // Sofort refreshen
                         RefreshFormNow(form);
 
-                        // Position für Drag neu berechnen (nicht oben links)
+                        // Position für Drag neu berechnen
                         var screen = Screen.FromControl(form);
                         form.Location = new Point(
                             Cursor.Position.X - (form.Width / 2),
@@ -88,6 +102,7 @@ namespace WViewer.Helpers.UI
                 }
             }
         }
+
         private void OnMouseUp(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
@@ -95,8 +110,65 @@ namespace WViewer.Helpers.UI
                 var form = DragHandle.FindForm();
                 if (form != null)
                 {
-                    // NACH Drag-Release refreshen
+                    _isDragging = false;
+                    // Nach Drag-Release refreshen
                     form.BeginInvoke(new Action(() => RefreshFormControls(form)));
+                }
+            }
+        }
+
+        private void OnFormResizeBegin(object sender, EventArgs e)
+        {
+            // Beim Beginn des Resizings: Buttons ausblenden für flüssigeres Resizing
+            var form = DragHandle.FindForm();
+            if (form != null)
+            {
+                HideWindowButtons(form, true);
+            }
+        }
+
+        private void OnFormResizeEnd(object sender, EventArgs e)
+        {
+            // Nach dem Resizing: Buttons wieder einblenden und neu zeichnen
+            var form = DragHandle.FindForm();
+            if (form != null)
+            {
+                HideWindowButtons(form, false);
+
+                // Verzögertes Refreshen für alle Controls
+                form.BeginInvoke(new Action(() => RefreshFormControls(form)));
+
+                // Zusätzlich einen Timer für erneutes Refreshen (falls nötig)
+                _refreshTimer?.Dispose();
+                _refreshTimer = new Timer { Interval = 50 };
+                _refreshTimer.Tick += (s, args) =>
+                {
+                    RefreshFormControls(form);
+                    _refreshTimer?.Stop();
+                    _refreshTimer?.Dispose();
+                };
+                _refreshTimer.Start();
+            }
+        }
+
+        private void HideWindowButtons(Form form, bool hide)
+        {
+            // Durchsucht die Form nach Fenster-Buttons und blendet sie ein/aus
+            foreach (Control control in GetAllControls(form))
+            {
+                // Erkenne Buttons an typischen Eigenschaften
+                if (control is Button button &&
+                    (button.Text == "✕" || button.Text == "🗖" || button.Text == "🗕" ||
+                     button.Text == "❐" || button.Text == "🗗" || button.Text == "🗙"))
+                {
+                    button.Visible = !hide;
+
+                    // Wenn eingeblendet wird, Position aktualisieren und neu zeichnen
+                    if (!hide)
+                    {
+                        button.Invalidate();
+                        button.Update();
+                    }
                 }
             }
         }
@@ -127,6 +199,7 @@ namespace WViewer.Helpers.UI
             form.Invalidate(true);
             form.Update();
         }
+
         private void RefreshFormControls(Form form)
         {
             form.SuspendLayout();
@@ -179,8 +252,18 @@ namespace WViewer.Helpers.UI
                 DragHandle.MouseMove -= OnMouseMove;
                 DragHandle.DoubleClick -= OnDoubleClick;
                 DragHandle.MouseUp -= OnMouseUp;
+
+                var form = DragHandle.FindForm();
+                if (form != null)
+                {
+                    form.ResizeBegin -= OnFormResizeBegin;
+                    form.ResizeEnd -= OnFormResizeEnd;
+                }
+
                 DragHandle = null;
             }
+
+            _refreshTimer?.Dispose();
         }
     }
 
