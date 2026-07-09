@@ -1,4 +1,4 @@
-﻿namespace WViewer
+namespace WViewer.UI.Forms
 {
     partial class MainForm
     {

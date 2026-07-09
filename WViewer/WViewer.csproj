@@ -67,6 +67,10 @@
   </PropertyGroup>
   <PropertyGroup />
   <ItemGroup>
+    <Reference Include="CustomWFUI">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\CustomWFUI.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="HtmlAgilityPack, Version=1.12.2.0, Culture=neutral, PublicKeyToken=bd319b19eaf3b43a, processorArchitecture=MSIL">
       <HintPath>..\packages\HtmlAgilityPack.1.12.2\lib\Net45\HtmlAgilityPack.dll</HintPath>
     </Reference>
@@ -92,41 +96,59 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Forms\BorderlessResizableForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\BorderlessResizableForm.Designer.cs">
-      <DependentUpon>BorderlessResizableForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\StreamOverlay.cs">
+    <Compile Include="CompositionRoot.cs" />
+    <Compile Include="PresetApplicationContext.cs" />
+    <Compile Include="Data\Interfaces\IPresetRepository.cs" />
+    <Compile Include="Data\Interfaces\IStreamSiteRepository.cs" />
+    <Compile Include="Logic\Interfaces\IStreamLayoutService.cs" />
+    <Compile Include="Logic\Interfaces\IPresetService.cs" />
+    <Compile Include="Logic\Interfaces\IPlayerUrlResolver.cs" />
+    <Compile Include="Logic\Interfaces\IStreamSiteService.cs" />
+    <Compile Include="Logic\Interfaces\IUrlValidator.cs" />
+    <Compile Include="Logic\Interfaces\IYouTubeUrlService.cs" />
+    <Compile Include="Logic\Models\StreamLayoutOption.cs" />
+    <Compile Include="Logic\Models\StreamPreset.cs" />
+    <Compile Include="Logic\Models\StreamSite.cs" />
+    <Compile Include="Logic\Services\PresetService.cs" />
+    <Compile Include="Logic\Services\PlayerUrlResolver.cs" />
+    <Compile Include="Logic\Services\StreamSiteService.cs" />
+    <Compile Include="Logic\Services\StreamLayoutService.cs" />
+    <Compile Include="Logic\Services\UrlValidator.cs" />
+    <Compile Include="Logic\Services\YouTubeUrlService.cs" />
+    <Compile Include="Data\Interfaces\IPowerManagementService.cs" />
+    <Compile Include="Data\Repositories\XmlPresetRepository.cs" />
+    <Compile Include="Data\Repositories\XmlStreamSiteRepository.cs" />
+    <Compile Include="Data\SystemServices\SleepPreventer.cs" />
+    <Compile Include="UI\Controls\StreamOverlay.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Helpers\ErrorNotification.cs" />
-    <Compile Include="Helpers\SleepPreventer.cs" />
-    <Compile Include="Controls\StreamPanel.cs">
+    <Compile Include="UI\Diagnostics\UiLog.cs" />
+    <Compile Include="UI\Notifications\ErrorNotification.cs" />
+    <Compile Include="UI\Notifications\ToastNotification.cs" />
+    <Compile Include="UI\Controls\StreamPanel.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Helpers\UI\DragDropHelper.cs" />
-    <Compile Include="Helpers\UI\FormDragHandle.cs" />
-    <Compile Include="Forms\MainForm.cs">
+    <Compile Include="UI\Factories\StreamFormPool.cs" />
+    <Compile Include="UI\Forms\WViewerStyledForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\MainForm.Designer.cs">
+    <Compile Include="UI\Forms\WViewerSettingsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Controls\StreamControl.cs">
+    <Compile Include="UI\Controls\StreamControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Controls\StreamControl.Designer.cs">
+    <Compile Include="UI\Controls\StreamControl.Designer.cs">
       <DependentUpon>StreamControl.cs</DependentUpon>
     </Compile>
-    <Compile Include="Helpers\UI\UIStyles.cs" />
-    <Compile Include="Helpers\UrlValidator.cs" />
-    <EmbeddedResource Include="Forms\BorderlessResizableForm.resx">
-      <DependentUpon>BorderlessResizableForm.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
@@ -137,7 +159,7 @@
       <DependentUpon>Resources.resx</DependentUpon>
       <DesignTime>True</DesignTime>
     </Compile>
-    <EmbeddedResource Include="Controls\StreamControl.resx">
+    <EmbeddedResource Include="UI\Controls\StreamControl.resx">
       <DependentUpon>StreamControl.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="packages.config" />

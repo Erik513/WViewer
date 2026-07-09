@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using WViewer.Data.Interfaces;
+using WViewer.Logic.Interfaces;
+using WViewer.Logic.Models;
+
+namespace WViewer.Logic.Services
+{
+    public class StreamSiteService : IStreamSiteService
+    {
+        private static readonly IReadOnlyList<StreamSite> DefaultSites =
+            new List<StreamSite>
+            {
+                new StreamSite("Twitch", "https://www.twitch.tv/"),
+                new StreamSite("YouTube", "https://www.youtube.com/")
+            }.AsReadOnly();
+
+        private readonly IStreamSiteRepository streamSiteRepository;
+        private readonly IUrlValidator urlValidator;
+
+        public StreamSiteService(IStreamSiteRepository streamSiteRepository, IUrlValidator urlValidator)
+        {
+            this.streamSiteRepository = streamSiteRepository;
+            this.urlValidator = urlValidator;
+        }
+
+        public IReadOnlyList<StreamSite> LoadSites()
+        {
+            var sites = streamSiteRepository.Exists
+                ? streamSiteRepository.LoadSites()
+                : DefaultSites;
+
+            return NormalizeSites(sites).ToList();
+        }
+
+        public bool SaveSite(StreamSite site, string originalUrl, out string errorMessage)
+        {
+            errorMessage = null;
+
+            if (!TryNormalizeSite(site, out StreamSite normalizedSite, out errorMessage))
+                return false;
+
+            string normalizedOriginalUrl = NormalizeUrl(originalUrl);
+            var sites = LoadSites().ToList();
+
+            bool duplicateExists = sites.Any(item =>
+                !string.Equals(item.Url, normalizedOriginalUrl, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(item.Url, normalizedSite.Url, StringComparison.OrdinalIgnoreCase));
+
+            if (duplicateExists)
+            {
+                errorMessage = "A site with this URL already exists.";
+                return false;
+            }
+
+            int existingIndex = sites.FindIndex(item =>
+                string.Equals(item.Url, normalizedOriginalUrl, StringComparison.OrdinalIgnoreCase));
+
+            if (existingIndex >= 0)
+                sites[existingIndex] = normalizedSite;
+            else
+                sites.Add(normalizedSite);
+
+            streamSiteRepository.SaveSites(NormalizeSites(sites));
+            return true;
+        }
+
+        public bool DeleteSite(string url)
+        {
+            string normalizedUrl = NormalizeUrl(url);
+            if (string.IsNullOrWhiteSpace(normalizedUrl))
+                return false;
+
+            var sites = LoadSites().ToList();
+            int removedCount = sites.RemoveAll(item =>
+                string.Equals(item.Url, normalizedUrl, StringComparison.OrdinalIgnoreCase));
+
+            if (removedCount <= 0)
+                return false;
+
+            streamSiteRepository.SaveSites(NormalizeSites(sites));
+            return true;
+        }
+
+        private IEnumerable<StreamSite> NormalizeSites(IEnumerable<StreamSite> sites)
+        {
+            return (sites ?? Enumerable.Empty<StreamSite>())
+                .Select(site =>
+                {
+                    TryNormalizeSite(site, out StreamSite normalizedSite, out _);
+                    return normalizedSite;
+                })
+                .Where(site => site != null)
+                .Where(site => !IsRetiredDefaultSite(site))
+                .GroupBy(site => site.Url, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .OrderBy(site => site.Name)
+                .ToList();
+        }
+
+        private static bool IsRetiredDefaultSite(StreamSite site)
+        {
+            return string.Equals(site.Url, "https://kick.com/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool TryNormalizeSite(StreamSite site, out StreamSite normalizedSite, out string errorMessage)
+        {
+            normalizedSite = null;
+            errorMessage = null;
+
+            if (site == null)
+            {
+                errorMessage = "Site data is missing.";
+                return false;
+            }
+
+            var validation = urlValidator.ValidateAndRepairUrl(site.Url, false);
+            if (!validation.IsValid)
+            {
+                errorMessage = validation.ErrorMessage;
+                return false;
+            }
+
+            string url = NormalizeUrl(validation.RepairedUrl);
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                errorMessage = "Site URL cannot be empty.";
+                return false;
+            }
+
+            string name = string.IsNullOrWhiteSpace(site.Name)
+                ? BuildNameFromUrl(url)
+                : site.Name.Trim();
+
+            normalizedSite = new StreamSite(name, url);
+            return true;
+        }
+
+        private string NormalizeUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return string.Empty;
+
+            string repairedUrl = urlValidator.TryRepairUrl(url);
+            if (!Uri.TryCreate(repairedUrl, UriKind.Absolute, out Uri uri))
+                return repairedUrl?.Trim() ?? string.Empty;
+
+            var builder = new UriBuilder(uri)
+            {
+                Fragment = string.Empty
+            };
+
+            string normalized = builder.Uri.AbsoluteUri;
+            if (string.IsNullOrEmpty(builder.Path) || builder.Path == "/")
+                normalized = normalized.TrimEnd('/') + "/";
+
+            return normalized;
+        }
+
+        private static string BuildNameFromUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri))
+                return "Site";
+
+            string host = uri.Host;
+            if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+                host = host.Substring(4);
+
+            string name = host.Split('.').FirstOrDefault();
+            return string.IsNullOrWhiteSpace(name)
+                ? "Site"
+                : char.ToUpperInvariant(name[0]) + name.Substring(1);
+        }
+    }
+}

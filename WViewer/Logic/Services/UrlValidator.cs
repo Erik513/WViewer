@@ -4,12 +4,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
+using WViewer.Logic.Interfaces;
 
-namespace WViewer.Helpers
+namespace WViewer.Logic.Services
 {
-    public static class UrlValidator
+    public class UrlValidator : IUrlValidator
     {
-        // Unterstützte Protokolle (allgemein)
+        // UnterstÃ¼tzte Protokolle (allgemein)
         private static readonly string[] SupportedSchemes =
         {
             "http",
@@ -20,63 +21,63 @@ namespace WViewer.Helpers
             "file",
             "data"
         };
-        // Bekannte Domain-Erweiterungen für automatische Erkennung
+        // Bekannte Domain-Erweiterungen fÃ¼r automatische Erkennung
         private static readonly string[] CommonTlds =
         {
             ".com", ".org", ".net", ".de", ".uk", ".fr", ".it", ".es", ".nl",
             ".edu", ".gov", ".mil", ".io", ".co", ".tv", ".live", ".stream",
             ".info", ".biz", ".mobi", ".name", ".pro", ".museum", ".aero", ".to"
         };
-        // Versucht eine URL zu reparieren/zu vervollständigen
-        public static string TryRepairUrl(string input)
+        // Versucht eine URL zu reparieren/zu vervollstÃ¤ndigen
+        public string TryRepairUrl(string input)
         {
             if (string.IsNullOrWhiteSpace(input))
                 return input;
 
             string trimmed = input.Trim();
 
-            // 1. Entferne unerwünschte Zeichen am Anfang/Ende
+            // 1. Entferne unerwÃ¼nschte Zeichen am Anfang/Ende
             trimmed = trimmed.Trim('\'', '"', '<', '>', ' ', '\t', '\n', '\r');
 
-            // 2. Wenn es bereits eine gültige URL ist, zurückgeben
+            // 2. Wenn es bereits eine gÃ¼ltige URL ist, zurÃ¼ckgeben
             if (IsValidUrl(trimmed))
                 return trimmed;
 
-            // 3. Prüfe ob es eine E-Mail-Adresse ist
+            // 3. PrÃ¼fe ob es eine E-Mail-Adresse ist
             if (IsValidEmail(trimmed))
                 return $"mailto:{trimmed}";
 
-            // 4. Prüfe ob ein Protokoll fehlt
+            // 4. PrÃ¼fe ob ein Protokoll fehlt
             if (!HasProtocol(trimmed))
             {
-                // 4a. Prüfe ob es wie eine Domain aussieht
+                // 4a. PrÃ¼fe ob es wie eine Domain aussieht
                 if (LooksLikeDomain(trimmed))
                 {
-                    // Füge https:// voran (Standard für Web)
+                    // FÃ¼ge https:// voran (Standard fÃ¼r Web)
                     return $"https://{trimmed}";
                 }
 
-                // 4b. Prüfe ob es eine IP-Adresse ist
+                // 4b. PrÃ¼fe ob es eine IP-Adresse ist
                 if (LooksLikeIpAddress(trimmed))
                 {
                     return $"http://{trimmed}";
                 }
 
-                // 4c. Prüfe ob es ein lokaler Pfad ist
+                // 4c. PrÃ¼fe ob es ein lokaler Pfad ist
                 if (LooksLikeLocalPath(trimmed))
                 {
                     return $"file:///{trimmed.Replace("\\", "/")}";
                 }
             }
 
-            // 5. Prüfe ob Protokoll korrigiert werden muss
+            // 5. PrÃ¼fe ob Protokoll korrigiert werden muss
             if (HasMalformedProtocol(trimmed))
             {
-                // Korrigiere häufige Tippfehler
+                // Korrigiere hÃ¤ufige Tippfehler
                 trimmed = CorrectProtocolTypos(trimmed);
             }
 
-            // 6. Füge fehlendes www. hinzu wenn nötig
+            // 6. FÃ¼ge fehlendes www. hinzu wenn nÃ¶tig
             if (ShouldAddWww(trimmed))
             {
                 trimmed = AddWwwPrefix(trimmed);
@@ -84,59 +85,31 @@ namespace WViewer.Helpers
 
             return trimmed;
         }
-        // Validiert ob eine URL gültig ist
-        public static bool IsValidUrl(string url)
+        // Validiert ob eine URL gÃ¼ltig ist
+        public bool IsValidUrl(string url)
         {
             if (string.IsNullOrWhiteSpace(url))
                 return false;
 
             string trimmed = url.Trim();
 
-            // Schnelle Präfix-Checks
-            foreach (string scheme in SupportedSchemes)
-            {
-                if (trimmed.StartsWith($"{scheme}://", StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-
-            // Auch mailto: ohne // ist gültig
-            if (trimmed.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            // URI-Parsing für genaue Validierung
             try
             {
-                if (Uri.TryCreate(trimmed, UriKind.Absolute, out Uri uri))
-                {
-                    // Überprüfe das Schema
-                    foreach (string scheme in SupportedSchemes)
-                    {
-                        if (uri.Scheme.Equals(scheme, StringComparison.OrdinalIgnoreCase))
-                            return true;
-                    }
+                if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri uri))
+                    return false;
 
-                    // Auch andere absolute URIs sind okay
-                    return true;
-                }
+                return SupportedSchemes.Any(
+                    scheme => uri.Scheme.Equals(scheme, StringComparison.OrdinalIgnoreCase));
             }
             catch
             {
                 return false;
             }
-
-            return false;
         }
 
-        // Validiert und repariert URL wenn nötig
-        public static (bool IsValid, string RepairedUrl, string ErrorMessage) ValidateAndRepairUrl(string url, bool allowEmpty = false)
+        // Validiert und repariert URL wenn nÃ¶tig
+        public (bool IsValid, string RepairedUrl, string ErrorMessage) ValidateAndRepairUrl(string url, bool allowEmpty = false)
         {
-            // DEBUG: Zeige den genauen Inhalt der URL
-            Console.WriteLine($"URLValidator received: '{url}'");
-            Console.WriteLine($"URL length: {url?.Length ?? 0}");
-            if (url != null)
-            {
-                Console.WriteLine($"URL char codes: {string.Join(", ", url.Select(c => (int)c))}");
-            }
             // Leere URLs sind optional erlaubt
             if (string.IsNullOrWhiteSpace(url))
             {
@@ -158,11 +131,11 @@ namespace WViewer.Helpers
             // 3. Validiere die reparierte URL
             if (IsValidUrl(repairedUrl))
             {
-                // Erfolgreich repariert - keine Meldung nötig
+                // Erfolgreich repariert - keine Meldung nÃ¶tig
                 return (true, repairedUrl, null);
             }
 
-            // 4. URL ist ungültig und konnte nicht repariert werden
+            // 4. URL ist ungÃ¼ltig und konnte nicht repariert werden
             string error = BuildErrorMessage(trimmed);
             return (false, url, error);
         }
@@ -170,7 +143,7 @@ namespace WViewer.Helpers
         // Erstellt eine hilfreiche Fehlermeldung
         private static string BuildErrorMessage(string url)
         {
-            // Diese Methode wird NUR für nicht-leere, ungültige URLs aufgerufen
+            // Diese Methode wird NUR fÃ¼r nicht-leere, ungÃ¼ltige URLs aufgerufen
             if (url.Contains(" "))
                 return "URLs should not contain spaces. Please remove spaces or encode them with %20.";
 
@@ -182,10 +155,10 @@ namespace WViewer.Helpers
 
             return $"The entered text is not a valid URL.\n\nEntered: {url}\n\n" +
                    "Valid URL examples:\n" +
-                   "• https://example.com\n" +
-                   "• http://192.168.1.1\n" +
-                   "• mailto:user@example.com\n" +
-                   "• file:///C:/Users/Name/file.txt";
+                   "- https://example.com\n" +
+                   "- http://192.168.1.1\n" +
+                   "- mailto:user@example.com\n" +
+                   "- file:///C:/Users/Name/file.txt";
         }
 
         // Hilfsmethoden
@@ -207,7 +180,7 @@ namespace WViewer.Helpers
             // Extrahiere den Domain-Teil (alles vor erstem / oder ?)
             string domainPart = text.Split('/', '?')[0];
 
-            // Prüfe ob der letzte Teil nach dem Punkt eine typische TLD-Länge hat
+            // PrÃ¼fe ob der letzte Teil nach dem Punkt eine typische TLD-LÃ¤nge hat
             string[] parts = domainPart.Split('.');
             if (parts.Length >= 2)
             {
@@ -216,7 +189,7 @@ namespace WViewer.Helpers
                 // TLDs sind meist 2-6 Zeichen lang
                 if (lastPart.Length >= 2 && lastPart.Length <= 6)
                 {
-                    // Prüfe ob es nur Buchstaben sind (keine Zahlen oder Sonderzeichen)
+                    // PrÃ¼fe ob es nur Buchstaben sind (keine Zahlen oder Sonderzeichen)
                     if (lastPart.All(c => char.IsLetter(c)))
                     {
                         return true;
@@ -224,7 +197,7 @@ namespace WViewer.Helpers
                 }
             }
 
-            // Prüfe auf bekannte TLDs (auch im gesamten Text)
+            // PrÃ¼fe auf bekannte TLDs (auch im gesamten Text)
             foreach (string tld in CommonTlds)
             {
                 if (text.ToLowerInvariant().Contains(tld.ToLowerInvariant()))
@@ -258,7 +231,7 @@ namespace WViewer.Helpers
 
         private static bool HasMalformedProtocol(string url)
         {
-            // Häufige Tippfehler bei Protokollen
+            // HÃ¤ufige Tippfehler bei Protokollen
             string[] malformedProtocols =
             {
                 "htttp://", "htps://", "http//", "https//",
