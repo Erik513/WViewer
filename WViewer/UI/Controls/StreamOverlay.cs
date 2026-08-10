@@ -1117,7 +1117,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.Diagnostics.UiLog.WriteLine($"Could not load stream sites: {ex.Message}");
+                WViewer.Diagnostics.UiLog.LogError("Could not load stream sites", ex);
                 return FallbackSites;
             }
         }
@@ -1687,8 +1687,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.Diagnostics.UiLog.WriteLine($"ERROR in SaveSettingsAsync: {ex.Message}");
-                WViewer.Diagnostics.UiLog.WriteLine($"Stack trace: {ex.StackTrace}");
+                WViewer.Diagnostics.UiLog.LogError("Error in SaveSettingsAsync", ex);
 
                 ErrorNotification.ShowError(
                     $"Error saving settings: {ex.Message}",

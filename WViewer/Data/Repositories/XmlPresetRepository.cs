@@ -42,7 +42,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                UiLog.WriteLine($"Could not load presets: {ex.Message}");
+                UiLog.LogError("Could not load presets", ex);
                 return new List<StreamPreset>();
             }
         }
@@ -71,7 +71,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                UiLog.WriteLine($"Could not save presets: {ex.Message}");
+                UiLog.LogError("Could not save presets", ex);
             }
         }
 

@@ -97,7 +97,7 @@ namespace WViewer.UI.Forms
             }
             catch (Exception ex)
             {
-                UiLog.WriteLine($"Error entering fullscreen: {ex.Message}");
+                UiLog.LogError("Error entering fullscreen", ex);
                 Exit(layoutPanel);
             }
         }
@@ -135,7 +135,7 @@ namespace WViewer.UI.Forms
             }
             catch (Exception ex)
             {
-                UiLog.WriteLine($"Error exiting fullscreen: {ex.Message}");
+                UiLog.LogError("Error exiting fullscreen", ex);
             }
         }
 

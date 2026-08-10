@@ -44,7 +44,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                UiLog.WriteLine($"Could not load stream sites: {ex.Message}");
+                UiLog.LogError("Could not load stream sites", ex);
                 return new List<StreamSite>();
             }
         }
@@ -73,7 +73,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                UiLog.WriteLine($"Could not save stream sites: {ex.Message}");
+                UiLog.LogError("Could not save stream sites", ex);
             }
         }
 
