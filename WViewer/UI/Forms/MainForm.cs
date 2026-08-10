@@ -32,12 +32,7 @@ namespace WViewer.UI.Forms
         private readonly IStreamSiteService streamSiteService;
 
         // Fullscreen
-        private bool isFullscreenMode = false;
-        private StreamPanel streamPanel = null;
-        private Control fullscreenPanelOriginalParent;
-        private int fullscreenPanelOriginalRow;
-        private int fullscreenPanelOriginalColumn;
-        private TableLayoutPanelLayout fullscreenOriginalLayout;
+        private readonly FullscreenController fullscreenController = new FullscreenController();
 
         // Drag & Drop
         private StreamPanel _currentDragTargetPanel;
@@ -69,17 +64,6 @@ namespace WViewer.UI.Forms
 
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-        // Hilfsklasse für Layout-Speicherung
-        private class TableLayoutPanelLayout
-        {
-            public int RowCount { get; set; }
-            public int ColumnCount { get; set; }
-            public List<RowStyle> RowStyles { get; set; } = new List<RowStyle>();
-            public List<ColumnStyle> ColumnStyles { get; set; } = new List<ColumnStyle>();
-            public Dictionary<Control, (int row, int col)> ControlPositions { get; set; } = new Dictionary<Control, (int, int)>();
-
-        }
 
         // ========== CONSTRUCTOR ==========
         public MainForm(
@@ -302,13 +286,13 @@ namespace WViewer.UI.Forms
             if (isRestoringPreset || !isPresetLoaded || presetService == null)
                 return;
 
-            if (isFullscreenMode && streamPanel != null)
+            if (fullscreenController.IsActive && fullscreenController.Panel != null)
             {
                 streamLayoutService.EnsureCapacity(streamUrls, rows * columns);
-                int index = (fullscreenPanelOriginalRow * columns) + fullscreenPanelOriginalColumn;
+                int index = (fullscreenController.OriginalRow * columns) + fullscreenController.OriginalColumn;
 
                 if (index >= 0 && index < streamUrls.Count)
-                    streamUrls[index] = streamPanel.StreamUrl ?? string.Empty;
+                    streamUrls[index] = fullscreenController.Panel.StreamUrl ?? string.Empty;
             }
             else if (streamLayoutPanel != null)
             {
@@ -682,8 +666,7 @@ namespace WViewer.UI.Forms
             if (preset == null)
                 return;
 
-            if (isFullscreenMode)
-                ExitStreamFullscreen();
+            fullscreenController.ExitIfActive(streamLayoutPanel);
 
             isRestoringPreset = true;
 
@@ -714,8 +697,7 @@ namespace WViewer.UI.Forms
             if (saveCurrentPreset && isPresetLoaded)
                 SavePresetState(false);
 
-            if (isFullscreenMode)
-                ExitStreamFullscreen();
+            fullscreenController.ExitIfActive(streamLayoutPanel);
 
             isRestoringPreset = true;
 
@@ -1292,8 +1274,7 @@ namespace WViewer.UI.Forms
             if (dimensions == null)
                 return;
 
-            if (isFullscreenMode)
-                ExitStreamFullscreen();
+            fullscreenController.ExitIfActive(streamLayoutPanel);
 
             UpdateStreamUrlsList();
             currentLayoutName = dimensions.DisplayName;
@@ -1325,157 +1306,9 @@ namespace WViewer.UI.Forms
         // ========== 6. FULLSCREEN METHODS ==========
         public void ToggleStreamFullscreen(StreamPanel panel)
         {
-            if (panel == null || string.IsNullOrWhiteSpace(panel.StreamUrl))
-            {
-                WViewer.Diagnostics.UiLog.WriteLine("Fullscreen not possible without a stream URL");
-                return;
-            }
-
-            if (!isFullscreenMode)
-                EnterStreamFullscreen(panel);
-            else if (streamPanel == panel)
-                ExitStreamFullscreen();
-            else if (isFullscreenMode && streamPanel != panel)
-            {
-                ExitStreamFullscreen();
-                EnterStreamFullscreen(panel);
-            }
+            fullscreenController.Toggle(streamLayoutPanel, panel);
         }
         public bool IsLayoutOneByOne() => rows == 1 && columns == 1;
-        private void EnterStreamFullscreen(StreamPanel panel)
-        {
-            try
-            {
-                WViewer.Diagnostics.UiLog.WriteLine($"Entering fullscreen for panel");
-
-                SaveCurrentLayout();
-
-                streamPanel = panel;
-                fullscreenPanelOriginalParent = panel.Parent;
-
-                var position = streamLayoutPanel.GetPositionFromControl(panel);
-                fullscreenPanelOriginalRow = position.Row;
-                fullscreenPanelOriginalColumn = position.Column;
-
-                streamLayoutPanel.Controls.Remove(panel);
-
-                foreach (Control control in streamLayoutPanel.Controls)
-                {
-                    control.Visible = false;
-                }
-
-                streamLayoutPanel.SuspendLayout();
-                streamLayoutPanel.RowCount = 1;
-                streamLayoutPanel.ColumnCount = 1;
-                streamLayoutPanel.RowStyles.Clear();
-                streamLayoutPanel.ColumnStyles.Clear();
-                streamLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-                streamLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-
-                streamLayoutPanel.Controls.Add(panel, 0, 0);
-                panel.Dock = DockStyle.Fill;
-                streamLayoutPanel.ResumeLayout(true);
-
-                if (panel.StreamOverlay != null)
-                {
-                    panel.StreamOverlay.Visible = true;
-                    panel.StreamOverlay.BringToFront();
-                    panel.StreamOverlay.UpdatePosition();
-                }
-
-                isFullscreenMode = true;
-                WViewer.Diagnostics.UiLog.WriteLine("Entered fullscreen mode");
-            }
-            catch (Exception ex)
-            {
-                WViewer.Diagnostics.UiLog.WriteLine($"Error entering fullscreen: {ex.Message}");
-                ExitStreamFullscreen();
-            }
-        }
-        private void ExitStreamFullscreen()
-        {
-            try
-            {
-                if (streamPanel == null) return;
-
-                WViewer.Diagnostics.UiLog.WriteLine("Exiting fullscreen");
-
-                streamLayoutPanel.Controls.Remove(streamPanel);
-                RestoreSavedLayout();
-
-                streamLayoutPanel.Controls.Add(streamPanel,
-                    fullscreenPanelOriginalColumn, fullscreenPanelOriginalRow);
-                streamPanel.Dock = DockStyle.Fill;
-
-                foreach (Control control in streamLayoutPanel.Controls)
-                {
-                    control.Visible = true;
-                }
-
-                if (streamPanel.StreamOverlay != null)
-                {
-                    streamPanel.StreamOverlay.Visible = true;
-                    streamPanel.StreamOverlay.UpdatePosition();
-                }
-
-                streamPanel = null;
-                isFullscreenMode = false;
-                WViewer.Diagnostics.UiLog.WriteLine("Exited fullscreen mode");
-            }
-            catch (Exception ex)
-            {
-                WViewer.Diagnostics.UiLog.WriteLine($"Error exiting fullscreen: {ex.Message}");
-            }
-        }
-
-        // ========== 7. LAYOUT SAVE/RESTORE ==========
-        private void SaveCurrentLayout()
-        {
-            fullscreenOriginalLayout = new TableLayoutPanelLayout
-            {
-                RowCount = streamLayoutPanel.RowCount,
-                ColumnCount = streamLayoutPanel.ColumnCount
-            };
-
-            foreach (RowStyle style in streamLayoutPanel.RowStyles)
-            {
-                fullscreenOriginalLayout.RowStyles.Add(new RowStyle(style.SizeType, style.Height));
-            }
-
-            foreach (ColumnStyle style in streamLayoutPanel.ColumnStyles)
-            {
-                fullscreenOriginalLayout.ColumnStyles.Add(new ColumnStyle(style.SizeType, style.Width));
-            }
-
-            foreach (Control control in streamLayoutPanel.Controls)
-            {
-                var position = streamLayoutPanel.GetPositionFromControl(control);
-                fullscreenOriginalLayout.ControlPositions[control] = (position.Row, position.Column);
-            }
-        }
-        private void RestoreSavedLayout()
-        {
-            if (fullscreenOriginalLayout == null) return;
-
-            streamLayoutPanel.SuspendLayout();
-
-            streamLayoutPanel.RowCount = fullscreenOriginalLayout.RowCount;
-            streamLayoutPanel.ColumnCount = fullscreenOriginalLayout.ColumnCount;
-
-            streamLayoutPanel.RowStyles.Clear();
-            foreach (var style in fullscreenOriginalLayout.RowStyles)
-            {
-                streamLayoutPanel.RowStyles.Add(new RowStyle(style.SizeType, style.Height));
-            }
-
-            streamLayoutPanel.ColumnStyles.Clear();
-            foreach (var style in fullscreenOriginalLayout.ColumnStyles)
-            {
-                streamLayoutPanel.ColumnStyles.Add(new ColumnStyle(style.SizeType, style.Width));
-            }
-
-            streamLayoutPanel.ResumeLayout(true);
-        }
 
         // ========== 8. EVENT HANDLERS ==========
         private void MainForm_Resize(object sender, EventArgs e)
