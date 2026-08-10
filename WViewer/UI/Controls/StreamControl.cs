@@ -22,7 +22,6 @@ namespace WViewer.UI.Controls
         private string playerNavigationUrl = string.Empty;
         private readonly IYouTubeUrlService youTubeUrlService;
         private readonly IPlayerUrlResolver playerUrlResolver;
-        public StreamOverlay streamOverlay;
 
         public string Url => currentUrl;
         public bool HasPlayerMode => !string.IsNullOrWhiteSpace(playerNavigationUrl) &&
@@ -121,16 +120,6 @@ namespace WViewer.UI.Controls
         {
             Initialize(url);
         }
-        public void OpenSettingsFromExternalDrag()
-        {
-            streamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
-        }
-
-        public void CloseSettings()
-        {
-            streamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
-        }
-
         private void CreateWebView()
         {
             if (IsDisposed)
