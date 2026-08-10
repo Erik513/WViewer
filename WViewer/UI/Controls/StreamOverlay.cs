@@ -675,7 +675,7 @@ namespace WViewer.UI.Controls
             };
 
             // Spalten für sichtbare Buttons konfigurieren
-            ConfigureColumnStyles(visibleButtons);
+            ConfigureColumnStyles();
 
             // Buttons zum Layout hinzufügen (unsichtbare werden später ausgeblendet)
             tlpExpanded.Controls.Add(btnEdit, 0, 0);
@@ -692,15 +692,22 @@ namespace WViewer.UI.Controls
             // Position aktualisieren
             UpdatePosition();
         }
-        private void ConfigureColumnStyles(int visibleButtons)
+        private void ConfigureColumnStyles()
         {
             tlpExpanded.ColumnStyles.Clear();
 
-            int normalizedVisibleButtons = Math.Max(1, Math.Min(4, visibleButtons));
-            for (int i = 0; i < 4; i++)
+            // Buttons sitzen an festen Spalten (Edit=0, Refresh=1, PlayerMode=2, Fullscreen=3).
+            // PlayerMode ist unabhängig von Refresh/Fullscreen sichtbar - wenn also z.B. nur
+            // PlayerMode ausgeblendet ist, muss trotzdem genau Spalte 2 auf 0 schrumpfen, nicht
+            // "die letzte Spalte" (das war der Bug: Fullscreen landete dann in einer 0px-Spalte,
+            // obwohl sein Visible=true war).
+            bool[] columnVisible = { true, btnRefresh.Visible, btnPlayerMode.Visible, btnFullscreen.Visible };
+            int visibleCount = Math.Max(1, columnVisible.Count(v => v));
+
+            foreach (bool isVisible in columnVisible)
             {
-                tlpExpanded.ColumnStyles.Add(i < normalizedVisibleButtons
-                    ? new ColumnStyle(SizeType.Percent, 100f / normalizedVisibleButtons)
+                tlpExpanded.ColumnStyles.Add(isVisible
+                    ? new ColumnStyle(SizeType.Percent, 100f / visibleCount)
                     : new ColumnStyle(SizeType.Absolute, 0));
             }
         }
@@ -745,7 +752,7 @@ namespace WViewer.UI.Controls
                 // Layout und Größe anpassen
                 if (tlpExpanded != null)
                 {
-                    ConfigureColumnStyles(visibleButtons);
+                    ConfigureColumnStyles();
 
                     // NUR wenn wir im Expanded-Zustand sind, Größe direkt anpassen
                     if (CurrentState == BarState.Expanded)
