@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using CustomWFUI;
@@ -1378,7 +1376,7 @@ namespace WViewer.UI.Controls
 
             urlBox.DragDrop += (s, e) =>
             {
-                string droppedText = GetDroppedText(e.Data);
+                string droppedText = DroppedTextReader.GetText(e.Data);
                 if (string.IsNullOrWhiteSpace(droppedText))
                     return;
 
@@ -2142,57 +2140,10 @@ namespace WViewer.UI.Controls
         {
             textBox.BackColor = Color.FromArgb(255, 40, 40, 40);
 
-            string droppedText = GetDroppedText(e.Data);
+            string droppedText = DroppedTextReader.GetText(e.Data);
             if (!string.IsNullOrEmpty(droppedText))
                 ProcessDroppedText(droppedText);
         }
-        private string GetDroppedText(IDataObject data)
-        {
-            string browserUrl = GetDroppedBrowserUrl(data);
-            if (!string.IsNullOrWhiteSpace(browserUrl))
-                return browserUrl;
-
-            if (data.GetDataPresent(DataFormats.FileDrop))
-            {
-                string[] files = (string[])data.GetData(DataFormats.FileDrop);
-                return files.Length > 0 ? $"file:///{files[0].Replace("\\", "/")}" : "";
-            }
-            return data.GetDataPresent(DataFormats.Text) ? (string)data.GetData(DataFormats.Text) : "";
-        }
-
-        private static string GetDroppedBrowserUrl(IDataObject data)
-        {
-            if (data == null)
-                return string.Empty;
-
-            string url = GetDataObjectString(data, "UniformResourceLocatorW", Encoding.Unicode);
-            if (!string.IsNullOrWhiteSpace(url))
-                return url;
-
-            return GetDataObjectString(data, "UniformResourceLocator", Encoding.Default);
-        }
-
-        private static string GetDataObjectString(IDataObject data, string format, Encoding encoding)
-        {
-            if (!data.GetDataPresent(format))
-                return string.Empty;
-
-            object value = data.GetData(format);
-            if (value is string text)
-                return text.TrimEnd('\0', '\r', '\n').Trim();
-
-            if (value is MemoryStream stream)
-            {
-                using (var reader = new StreamReader(stream, encoding, true, 1024, true))
-                {
-                    stream.Position = 0;
-                    return reader.ReadToEnd().TrimEnd('\0', '\r', '\n').Trim();
-                }
-            }
-
-            return value?.ToString()?.Trim() ?? string.Empty;
-        }
-
         private void ProcessDroppedText(string droppedText)
         {
             var (isValid, repairedUrl, errorMessage) = urlValidator.ValidateAndRepairUrl(droppedText, true);
