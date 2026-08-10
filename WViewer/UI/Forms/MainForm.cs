@@ -35,8 +35,7 @@ namespace WViewer.UI.Forms
         private readonly FullscreenController fullscreenController = new FullscreenController();
 
         // Drag & Drop
-        private StreamPanel _currentDragTargetPanel;
-        private bool _isExternalDragActive;
+        private readonly ExternalDragTracker dragTracker = new ExternalDragTracker();
         private bool _dragLeaveCheckPending;
         private Timer dragTrackingTimer;
 
@@ -127,7 +126,7 @@ namespace WViewer.UI.Forms
         {
             base.OnDragOver(e);
 
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
                 return;
 
             e.Effect = DragDropEffects.Copy;
@@ -137,7 +136,7 @@ namespace WViewer.UI.Forms
         {
             base.OnDragDrop(e);
 
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
                 return;
 
             e.Effect = DragDropEffects.Copy;
@@ -149,7 +148,7 @@ namespace WViewer.UI.Forms
         private void TrackExternalDrag(StreamPanel fallbackPanel, Point screenPos)
         {
             StartExternalDragTracking();
-            SetDragTargetPanel(GetPanelFromScreenPosition(screenPos) ?? fallbackPanel);
+            dragTracker.SetTargetPanel(ExternalDragTracker.FindPanelAt(streamLayoutPanel, screenPos) ?? fallbackPanel);
         }
 
         private void InitializeDragTracking()
@@ -163,7 +162,7 @@ namespace WViewer.UI.Forms
 
         private void StartExternalDragTracking()
         {
-            _isExternalDragActive = true;
+            dragTracker.Activate();
 
             if (dragTrackingTimer != null && !dragTrackingTimer.Enabled)
                 dragTrackingTimer.Start();
@@ -171,7 +170,7 @@ namespace WViewer.UI.Forms
 
         private void DragTrackingTimer_Tick(object sender, EventArgs e)
         {
-            if (!_isExternalDragActive)
+            if (!dragTracker.IsActive)
             {
                 dragTrackingTimer.Stop();
                 return;
@@ -183,82 +182,11 @@ namespace WViewer.UI.Forms
                 return;
             }
 
-            StreamPanel panel = GetPanelFromScreenPosition(Cursor.Position);
+            StreamPanel panel = ExternalDragTracker.FindPanelAt(streamLayoutPanel, Cursor.Position);
             if (panel == null)
                 ResetDragState();
             else
-                SetDragTargetPanel(panel);
-        }
-
-        private StreamPanel GetPanelFromScreenPosition(Point screenPos)
-        {
-            if (streamLayoutPanel == null || streamLayoutPanel.IsDisposed)
-                return null;
-
-            Point tlpClient = streamLayoutPanel.PointToClient(screenPos);
-            if (!streamLayoutPanel.ClientRectangle.Contains(tlpClient))
-                return null;
-
-            return GetPanelFromPosition(tlpClient);
-        }
-
-        private StreamPanel GetPanelFromPosition(Point clientPos)
-        {
-            if (streamLayoutPanel == null ||
-                streamLayoutPanel.RowCount <= 0 ||
-                streamLayoutPanel.ColumnCount <= 0)
-            {
-                return null;
-            }
-
-            int column = GetIndexAtOffset(clientPos.X, streamLayoutPanel.GetColumnWidths());
-            int row = GetIndexAtOffset(clientPos.Y, streamLayoutPanel.GetRowHeights());
-
-            if (row < 0 || column < 0)
-                return null;
-
-            return streamLayoutPanel.GetControlFromPosition(column, row) as StreamPanel;
-        }
-
-        private static int GetIndexAtOffset(int offset, int[] sizes)
-        {
-            if (offset < 0 || sizes == null)
-                return -1;
-
-            int current = 0;
-            for (int i = 0; i < sizes.Length; i++)
-            {
-                current += Math.Max(0, sizes[i]);
-                if (offset < current)
-                    return i;
-            }
-
-            return -1;
-        }
-
-        private void SetDragTargetPanel(StreamPanel panel)
-        {
-            if (_currentDragTargetPanel == panel)
-            {
-                if (panel?.StreamOverlay?.CurrentState != StreamOverlay.BarState.Settings)
-                    panel?.PreviewExternalDrop();
-                return;
-            }
-
-            CollapseDragTarget(_currentDragTargetPanel);
-            _currentDragTargetPanel = panel;
-            _currentDragTargetPanel?.PreviewExternalDrop();
-        }
-
-        private static void CollapseDragTarget(StreamPanel panel)
-        {
-            if (panel == null)
-                return;
-
-            if (string.IsNullOrWhiteSpace(panel.StreamUrl))
-                panel.PreviewExternalDrop();
-            else
-                panel.StreamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
+                dragTracker.SetTargetPanel(panel);
         }
 
         private void LoadPresetState(StreamPreset preset)
@@ -909,7 +837,7 @@ namespace WViewer.UI.Forms
         }
         private void StreamLayoutPanel_DragOver(object sender, DragEventArgs e)
         {
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
                 return;
 
             e.Effect = DragDropEffects.Copy;
@@ -923,7 +851,7 @@ namespace WViewer.UI.Forms
 
         private void OnStreamPanelExternalDragOver(object sender, DragEventArgs e)
         {
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
                 return;
 
             e.Effect = DragDropEffects.Copy;
@@ -932,7 +860,7 @@ namespace WViewer.UI.Forms
 
         private void OnStreamPanelExternalDragDrop(object sender, DragEventArgs e)
         {
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
                 return;
 
             e.Effect = DragDropEffects.Copy;
@@ -951,7 +879,7 @@ namespace WViewer.UI.Forms
 
         private void StreamLayoutPanel_DragDrop(object sender, DragEventArgs e)
         {
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
             {
                 ResetDragState();
                 return;
@@ -963,7 +891,7 @@ namespace WViewer.UI.Forms
 
         private void StreamLayoutPanel_DragEnter(object sender, DragEventArgs e)
         {
-            if (!ContainsSupportedDropData(e.Data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
                 return;
 
             e.Effect = DragDropEffects.Copy;
@@ -972,9 +900,7 @@ namespace WViewer.UI.Forms
 
         private void ResetDragState()
         {
-            CollapseDragTarget(_currentDragTargetPanel);
-            _currentDragTargetPanel = null;
-            _isExternalDragActive = false;
+            dragTracker.Reset();
             _dragLeaveCheckPending = false;
 
             if (dragTrackingTimer != null)
@@ -983,7 +909,7 @@ namespace WViewer.UI.Forms
 
         private void ScheduleDragLeaveCheck()
         {
-            if (!_isExternalDragActive || _dragLeaveCheckPending || !IsHandleCreated || IsDisposed)
+            if (!dragTracker.IsActive || _dragLeaveCheckPending || !IsHandleCreated || IsDisposed)
                 return;
 
             _dragLeaveCheckPending = true;
@@ -993,14 +919,14 @@ namespace WViewer.UI.Forms
                 {
                     _dragLeaveCheckPending = false;
 
-                    if (IsDisposed || !_isExternalDragActive)
+                    if (IsDisposed || !dragTracker.IsActive)
                         return;
 
-                    StreamPanel panel = GetPanelFromScreenPosition(Cursor.Position);
+                    StreamPanel panel = ExternalDragTracker.FindPanelAt(streamLayoutPanel, Cursor.Position);
                     if (panel == null)
                         ResetDragState();
                     else
-                        SetDragTargetPanel(panel);
+                        dragTracker.SetTargetPanel(panel);
                 }));
             }
             catch (InvalidOperationException)
@@ -1009,29 +935,18 @@ namespace WViewer.UI.Forms
             }
         }
 
-        private static bool ContainsSupportedDropData(IDataObject data)
-        {
-            return data != null &&
-                   (data.GetDataPresent(DataFormats.Text) ||
-                    data.GetDataPresent("UniformResourceLocator") ||
-                    data.GetDataPresent(DataFormats.FileDrop));
-        }
-
         private void DropOnStreamAt(Point screenPos, IDataObject data)
             => DropOnStreamAt(null, screenPos, data);
 
         private void DropOnStreamAt(StreamPanel fallbackPanel, Point screenPos, IDataObject data)
         {
-            if (!ContainsSupportedDropData(data))
+            if (!ExternalDragTracker.ContainsSupportedDropData(data))
             {
                 ResetDragState();
                 return;
             }
 
-            StreamPanel targetPanel =
-                GetPanelFromScreenPosition(screenPos) ??
-                fallbackPanel ??
-                _currentDragTargetPanel;
+            StreamPanel targetPanel = dragTracker.ResolveTarget(streamLayoutPanel, fallbackPanel, screenPos);
 
             targetPanel?.AcceptDroppedData(data);
             ResetDragState();

@@ -131,6 +131,7 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\Factories\StreamFormPool.cs" />
+    <Compile Include="UI\Forms\ExternalDragTracker.cs" />
     <Compile Include="UI\Forms\FullscreenController.cs" />
     <Compile Include="UI\Forms\WViewerStyledForm.cs">
       <SubType>Form</SubType>
