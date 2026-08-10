@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -65,7 +63,7 @@ namespace WViewer.UI.Controls
         private int paddingTotal = 10; // Gesamt-Padding (links+rechts)
         private readonly IUrlValidator urlValidator;
         private readonly IStreamSiteService streamSiteService;
-        private readonly Dictionary<string, Image> siteIconCache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
+        private readonly SiteIconProvider siteIconProvider = new SiteIconProvider();
         private List<StreamSite> streamSites = new List<StreamSite>();
 
         private static event EventHandler GlobalStreamSitesChanged;
@@ -1048,7 +1046,7 @@ namespace WViewer.UI.Controls
                 suppressQuickLinkSelectionChanged = false;
             }
 
-            BeginLoadSiteIcons(comboBox);
+            siteIconProvider.BeginLoad(comboBox);
             return comboBox;
         }
 
@@ -1096,7 +1094,7 @@ namespace WViewer.UI.Controls
                 Math.Max(0, e.Bounds.Right - logoBounds.Right - 12),
                 e.Bounds.Height);
 
-            DrawSiteIcon(e.Graphics, logoBounds, site);
+            siteIconProvider.Draw(e.Graphics, logoBounds, site);
 
             Color textColor = (e.State & DrawItemState.Selected) == DrawItemState.Selected
                 ? SystemColors.HighlightText
@@ -1151,7 +1149,7 @@ namespace WViewer.UI.Controls
                 suppressQuickLinkSelectionChanged = false;
             }
 
-            BeginLoadSiteIcons(cmbQuickLinks);
+            siteIconProvider.BeginLoad(cmbQuickLinks);
             UpdateSiteActionButtonState();
             cmbQuickLinks.Invalidate();
         }
@@ -1228,14 +1226,13 @@ namespace WViewer.UI.Controls
             if (editedSite == null)
                 return;
 
-            string oldIconKey = GetSiteIconKey(selectedSite);
             if (!streamSiteService.SaveSite(editedSite, selectedSite.Url, out string errorMessage))
             {
                 ErrorNotification.ShowWarning(errorMessage, "Site not saved", this);
                 return;
             }
 
-            RemoveCachedSiteIcon(oldIconKey);
+            siteIconProvider.Remove(selectedSite);
             string savedUrl = FindSavedSiteUrl(editedSite);
             ReloadQuickLinks(savedUrl);
             SetTextBoxValueOrPlaceholder(savedUrl);
@@ -1255,14 +1252,13 @@ namespace WViewer.UI.Controls
             if (!confirmed)
                 return;
 
-            string iconKey = GetSiteIconKey(selectedSite);
             if (!streamSiteService.DeleteSite(selectedSite.Url))
             {
                 ErrorNotification.ShowWarning("The selected site could not be deleted.", "Delete site", this);
                 return;
             }
 
-            RemoveCachedSiteIcon(iconKey);
+            siteIconProvider.Remove(selectedSite);
 
             string currentUrl = GetEnteredUrl();
             if (string.Equals(currentUrl, selectedSite.Url, StringComparison.OrdinalIgnoreCase))
@@ -1491,290 +1487,6 @@ namespace WViewer.UI.Controls
 
             if (btnDeleteSite != null && !btnDeleteSite.IsDisposed)
                 btnDeleteSite.Enabled = hasSelection;
-        }
-
-        private void BeginLoadSiteIcons(ComboBox comboBox)
-        {
-            foreach (StreamSite site in comboBox.Items.OfType<StreamSite>())
-            {
-                string key = GetSiteIconKey(site);
-                if (siteIconCache.ContainsKey(key))
-                    continue;
-
-                siteIconCache[key] = null;
-                _ = LoadSiteIconAsync(site, comboBox);
-            }
-        }
-
-        private async Task LoadSiteIconAsync(StreamSite site, ComboBox comboBox)
-        {
-            string key = GetSiteIconKey(site);
-            Image icon = null;
-
-            try
-            {
-                icon = await Task.Run(() => TryLoadFavicon(site.Url));
-            }
-            catch (Exception ex)
-            {
-                WViewer.Diagnostics.UiLog.WriteLine($"Could not load favicon for {site.Url}: {ex.Message}");
-            }
-
-            if (comboBox.IsDisposed)
-            {
-                icon?.Dispose();
-                return;
-            }
-
-            if (siteIconCache.TryGetValue(key, out Image oldIcon) && oldIcon != null && !ReferenceEquals(oldIcon, icon))
-                oldIcon.Dispose();
-
-            siteIconCache[key] = icon;
-            comboBox.Invalidate();
-        }
-
-        private static Image TryLoadFavicon(string url)
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri))
-                return null;
-
-            var candidates = new[]
-            {
-                new Uri(uri.GetLeftPart(UriPartial.Authority) + "/favicon.ico"),
-                new Uri(uri.GetLeftPart(UriPartial.Authority) + "/favicon.png"),
-                new Uri(uri.GetLeftPart(UriPartial.Authority) + "/apple-touch-icon.png")
-            };
-
-            foreach (var candidate in candidates)
-            {
-                Image icon = TryDownloadIcon(candidate);
-                if (icon != null)
-                    return icon;
-            }
-
-            foreach (var candidate in DiscoverIconUris(uri))
-            {
-                Image icon = TryDownloadIcon(candidate);
-                if (icon != null)
-                    return icon;
-            }
-
-            return null;
-        }
-
-        private static IEnumerable<Uri> DiscoverIconUris(Uri pageUri)
-        {
-            var icons = new List<Uri>();
-            var rootUri = new Uri(pageUri.GetLeftPart(UriPartial.Authority) + "/");
-            string html = TryDownloadText(rootUri);
-            if (string.IsNullOrWhiteSpace(html))
-                return icons;
-
-            try
-            {
-                var document = new HtmlAgilityPack.HtmlDocument();
-                document.LoadHtml(html);
-
-                var nodes = document.DocumentNode.SelectNodes("//link[@href]");
-                if (nodes == null)
-                    return icons;
-
-                foreach (var node in nodes)
-                {
-                    string rel = node.GetAttributeValue("rel", string.Empty);
-                    if (rel.IndexOf("icon", StringComparison.OrdinalIgnoreCase) < 0)
-                        continue;
-
-                    string href = WebUtility.HtmlDecode(node.GetAttributeValue("href", string.Empty));
-                    if (string.IsNullOrWhiteSpace(href))
-                        continue;
-
-                    try
-                    {
-                        icons.Add(new Uri(rootUri, href));
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
-            catch
-            {
-            }
-
-            return icons;
-        }
-
-        private static string TryDownloadText(Uri uri)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create(uri);
-                request.Method = "GET";
-                request.Timeout = 1800;
-                request.ReadWriteTimeout = 1800;
-                request.UserAgent = "WViewer";
-
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var responseStream = response.GetResponseStream())
-                using (var reader = new StreamReader(responseStream ?? Stream.Null))
-                {
-                    return response.StatusCode == HttpStatusCode.OK
-                        ? reader.ReadToEnd()
-                        : string.Empty;
-                }
-            }
-            catch
-            {
-                return string.Empty;
-            }
-        }
-
-        private static Image TryDownloadIcon(Uri uri)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create(uri);
-                request.Method = "GET";
-                request.Timeout = 1800;
-                request.ReadWriteTimeout = 1800;
-                request.UserAgent = "WViewer";
-
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var responseStream = response.GetResponseStream())
-                using (var memory = new MemoryStream())
-                {
-                    if (response.StatusCode != HttpStatusCode.OK || responseStream == null)
-                        return null;
-
-                    responseStream.CopyTo(memory);
-                    if (memory.Length == 0)
-                        return null;
-
-                    memory.Position = 0;
-                    try
-                    {
-                        using (var icon = new Icon(memory, new Size(32, 32)))
-                            return icon.ToBitmap();
-                    }
-                    catch
-                    {
-                        memory.Position = 0;
-                        using (var image = Image.FromStream(memory))
-                            return new Bitmap(image);
-                    }
-                }
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private void DrawSiteIcon(Graphics graphics, Rectangle bounds, StreamSite site)
-        {
-            string key = GetSiteIconKey(site);
-            siteIconCache.TryGetValue(key, out Image icon);
-
-            if (icon != null)
-            {
-                InterpolationMode previousInterpolation = graphics.InterpolationMode;
-                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                graphics.DrawImage(icon, bounds);
-                graphics.InterpolationMode = previousInterpolation;
-                return;
-            }
-
-            DrawFallbackSiteIcon(graphics, bounds, site);
-        }
-
-        private static void DrawFallbackSiteIcon(Graphics graphics, Rectangle bounds, StreamSite site)
-        {
-            SmoothingMode previousSmoothing = graphics.SmoothingMode;
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-
-            using (var path = CreateRoundedRectanglePath(bounds, 4f))
-            using (var brush = new SolidBrush(GetFallbackIconColor(site)))
-            {
-                graphics.FillPath(brush, path);
-            }
-
-            string initial = GetSiteInitial(site);
-            using (var font = new Font(FontFamily.GenericSansSerif, Math.Max(8f, bounds.Height * 0.52f), FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var textBrush = new SolidBrush(Color.White))
-            using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            {
-                graphics.DrawString(initial, font, textBrush, bounds, format);
-            }
-
-            graphics.SmoothingMode = previousSmoothing;
-        }
-
-        private static Color GetFallbackIconColor(StreamSite site)
-        {
-            Color[] colors =
-            {
-                Color.FromArgb(79, 70, 229),
-                Color.FromArgb(14, 165, 233),
-                Color.FromArgb(16, 185, 129),
-                Color.FromArgb(245, 158, 11),
-                Color.FromArgb(239, 68, 68),
-                Color.FromArgb(168, 85, 247)
-            };
-
-            string key = site?.Url ?? site?.Name ?? string.Empty;
-            int index = (key.GetHashCode() & 0x7fffffff) % colors.Length;
-            return colors[index];
-        }
-
-        private static string GetSiteInitial(StreamSite site)
-        {
-            string source = site?.Name;
-            if (string.IsNullOrWhiteSpace(source) && Uri.TryCreate(site?.Url, UriKind.Absolute, out Uri uri))
-                source = uri.Host;
-
-            source = string.IsNullOrWhiteSpace(source) ? "?" : source.Trim();
-            return source.Substring(0, 1).ToUpperInvariant();
-        }
-
-        private static string GetSiteIconKey(StreamSite site)
-        {
-            if (site != null && Uri.TryCreate(site.Url, UriKind.Absolute, out Uri uri))
-                return uri.GetLeftPart(UriPartial.Authority);
-
-            return site?.Url ?? site?.Name ?? string.Empty;
-        }
-
-        private void RemoveCachedSiteIcon(string key)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-                return;
-
-            if (siteIconCache.TryGetValue(key, out Image icon))
-            {
-                icon?.Dispose();
-                siteIconCache.Remove(key);
-            }
-        }
-
-        private void DisposeSiteIcons()
-        {
-            foreach (var icon in siteIconCache.Values)
-                icon?.Dispose();
-
-            siteIconCache.Clear();
-        }
-
-        private static GraphicsPath CreateRoundedRectanglePath(Rectangle bounds, float radius)
-        {
-            float diameter = radius * 2f;
-            var path = new GraphicsPath();
-            path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
-            path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);
-            path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-            path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
-            path.CloseFigure();
-            return path;
         }
 
         private void FocusSettingsTextBoxWhenReady()
@@ -2561,7 +2273,7 @@ namespace WViewer.UI.Controls
                 collapseTimer?.Dispose();
                 RemoveCurrentContent();
                 RemoveSettingsOverlay();
-                DisposeSiteIcons();
+                siteIconProvider.DisposeAll();
             }
             base.Dispose(disposing);
         }
