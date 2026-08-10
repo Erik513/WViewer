@@ -37,6 +37,7 @@ namespace WViewer.UI.Controls
         // Timers
         private Timer hoverTimer;
         private Timer collapseTimer;
+        private Timer activeStateAnimationTimer;
         private bool isMouseOver = false;
         private DateTime mouseEnterTime;
         private DateTime mouseLeaveTime;
@@ -357,6 +358,11 @@ namespace WViewer.UI.Controls
         {
             WViewer.Diagnostics.UiLog.WriteLine($"AnimateToState: from {this.Size} to {targetSize}, from {this.Location} to {targetLocation}");
 
+            // Eine evtl. noch laufende Animation abbrechen, statt zwei Timer parallel laufen zu lassen -
+            // sonst kann ein spät feuernder Tick einer alten Animation auf bereits ersetzte/entsorgte
+            // Controls zugreifen (z.B. bei schnellem Drag über mehrere Panels).
+            CancelActiveAnimation();
+
             // Rahmen während Animation ausblenden
             this.Paint -= FloatingBar_Paint;
 
@@ -377,14 +383,24 @@ namespace WViewer.UI.Controls
             int stepX = (targetX - startX) / steps;
 
             var animationTimer = new Timer { Interval = stepTime };
+            activeStateAnimationTimer = animationTimer;
             int currentStep = 0;
 
             animationTimer.Tick += (s, e) =>
             {
+                if (IsDisposed)
+                {
+                    animationTimer.Stop();
+                    animationTimer.Dispose();
+                    return;
+                }
+
                 if (currentStep >= steps)
                 {
                     animationTimer.Stop();
                     animationTimer.Dispose();
+                    if (ReferenceEquals(activeStateAnimationTimer, animationTimer))
+                        activeStateAnimationTimer = null;
 
                     // Finale Größe und Position
                     this.Size = targetSize;
@@ -421,6 +437,16 @@ namespace WViewer.UI.Controls
             };
 
             animationTimer.Start();
+        }
+
+        private void CancelActiveAnimation()
+        {
+            if (activeStateAnimationTimer == null)
+                return;
+
+            activeStateAnimationTimer.Stop();
+            activeStateAnimationTimer.Dispose();
+            activeStateAnimationTimer = null;
         }
 
         // ========== 3. POSITIONING ==========
@@ -826,9 +852,9 @@ namespace WViewer.UI.Controls
         {
             WViewer.Diagnostics.UiLog.WriteLine("CreateSettingsOverlay called");
 
-            if (this.Parent == null)
+            if (IsDisposed || this.Parent == null || this.Parent.IsDisposed)
             {
-                WViewer.Diagnostics.UiLog.WriteLine("ERROR: Parent is null!");
+                WViewer.Diagnostics.UiLog.WriteLine("ERROR: Parent is null or disposed!");
                 return;
             }
 
@@ -843,30 +869,51 @@ namespace WViewer.UI.Controls
 
             RemoveSettingsOverlay();
 
-            settingsPanel = UIStyles.Panels.CreateDark();
-            settingsPanel.BorderStyle = BorderStyle.FixedSingle;
-            settingsPanel.Name = "SettingsOverlayPanel"; // WICHTIG: Name für Identifikation
+            // Erst in eine lokale Variable bauen: Wenn hier etwas schiefgeht (z.B. weil sich das
+            // Parent-Control durch sehr schnelles Drag-Hin-und-Her zwischenzeitlich geändert/aufgelöst
+            // hat), soll das Feld "settingsPanel" nicht auf ein halb aufgebautes, nie angehängtes
+            // Panel zeigen.
+            Panel newSettingsPanel = UIStyles.Panels.CreateDark();
+            try
+            {
+                newSettingsPanel.BorderStyle = BorderStyle.FixedSingle;
+                newSettingsPanel.Name = "SettingsOverlayPanel"; // WICHTIG: Name für Identifikation
 
-            // Verhindere dass das Panel selbst Drag-Events empfängt
-            settingsPanel.AllowDrop = false;
+                // Verhindere dass das Panel selbst Drag-Events empfängt
+                newSettingsPanel.AllowDrop = false;
 
-            // Größe wird in UpdatePosition berechnet
-            settingsPanel.Size = new Size(SettingsPanelMaxWidth, SettingsPanelHeight);
-            settingsPanel.AutoSize = false;
+                // Größe wird in UpdatePosition berechnet
+                newSettingsPanel.Size = new Size(SettingsPanelMaxWidth, SettingsPanelHeight);
+                newSettingsPanel.AutoSize = false;
 
-            // Position wird in UpdatePosition berechnet
-            settingsPanel.Location = CalculateSettingsPosition(settingsPanel.Size);
+                // Position wird in UpdatePosition berechnet
+                newSettingsPanel.Location = CalculateSettingsPosition(newSettingsPanel.Size);
 
-            // Inhalt erstellen
-            CreateSettingsContent(settingsPanel);
+                // Inhalt erstellen
+                CreateSettingsContent(newSettingsPanel);
 
-            this.Parent.Controls.Add(settingsPanel);
-            settingsPanel.BringToFront();
+                if (IsDisposed || this.Parent == null || this.Parent.IsDisposed)
+                {
+                    WViewer.Diagnostics.UiLog.WriteLine("Parent became unavailable while building the settings overlay; aborting");
+                    newSettingsPanel.Dispose();
+                    return;
+                }
 
-            // Direkt UpdatePosition aufrufen
-            UpdatePosition();
+                this.Parent.Controls.Add(newSettingsPanel);
+                newSettingsPanel.BringToFront();
 
-            WViewer.Diagnostics.UiLog.WriteLine($"Overlay added to parent. Parent controls: {this.Parent.Controls.Count}");
+                settingsPanel = newSettingsPanel;
+
+                // Direkt UpdatePosition aufrufen
+                UpdatePosition();
+
+                WViewer.Diagnostics.UiLog.WriteLine($"Overlay added to parent. Parent controls: {this.Parent.Controls.Count}");
+            }
+            catch (Exception ex)
+            {
+                WViewer.Diagnostics.UiLog.LogError("Could not create settings overlay", ex);
+                newSettingsPanel.Dispose();
+            }
         }
         private void CreateSettingsContent(Panel container)
         {
@@ -2203,6 +2250,7 @@ namespace WViewer.UI.Controls
                 GlobalStreamSitesChanged -= StreamOverlay_GlobalStreamSitesChanged;
                 hoverTimer?.Dispose();
                 collapseTimer?.Dispose();
+                CancelActiveAnimation();
                 RemoveCurrentContent();
                 RemoveSettingsOverlay();
                 siteIconProvider.DisposeAll();
