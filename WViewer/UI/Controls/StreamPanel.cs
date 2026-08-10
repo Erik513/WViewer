@@ -117,14 +117,14 @@ namespace WViewer.UI.Controls
         // ========== FLOATINGBAR EVENTS ==========
         private void FloatingBar_SettingsSaved(object sender, string newUrl)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine("========== STREAMPANEL SETTINGSSAVED START ==========");
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"newUrl: '{newUrl}'");
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"current streamUrl: '{streamUrl}'");
+            WViewer.Diagnostics.UiLog.WriteLine("========== STREAMPANEL SETTINGSSAVED START ==========");
+            WViewer.Diagnostics.UiLog.WriteLine($"newUrl: '{newUrl}'");
+            WViewer.Diagnostics.UiLog.WriteLine($"current streamUrl: '{streamUrl}'");
 
             // Leere URL - Stream deaktivieren (WebView ausblenden)
             if (string.IsNullOrWhiteSpace(newUrl))
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Empty URL received - disabling stream");
+                WViewer.Diagnostics.UiLog.WriteLine("Empty URL received - disabling stream");
 
                 if (!string.IsNullOrEmpty(streamUrl))
                 {
@@ -137,43 +137,43 @@ namespace WViewer.UI.Controls
             }
 
             // Nur für nicht-leere URLs validieren und verarbeiten
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Validating non-empty URL: '{newUrl}'");
+            WViewer.Diagnostics.UiLog.WriteLine($"Validating non-empty URL: '{newUrl}'");
             var validationResult = urlValidator.ValidateAndRepairUrl(newUrl, false);
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Validation result - IsValid: {validationResult.IsValid}, RepairedUrl: '{validationResult.RepairedUrl}'");
+            WViewer.Diagnostics.UiLog.WriteLine($"Validation result - IsValid: {validationResult.IsValid}, RepairedUrl: '{validationResult.RepairedUrl}'");
 
             if (!validationResult.IsValid)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Validation failed: {validationResult.ErrorMessage}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Validation failed: {validationResult.ErrorMessage}");
                 ErrorNotification.ShowError(validationResult.ErrorMessage, "Invalid URL", this);
                 return;
             }
 
             string finalUrl = validationResult.RepairedUrl;
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Final URL to use: '{finalUrl}'");
+            WViewer.Diagnostics.UiLog.WriteLine($"Final URL to use: '{finalUrl}'");
 
             if (finalUrl != streamUrl)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"URL changed: '{streamUrl}' -> '{finalUrl}'");
+                WViewer.Diagnostics.UiLog.WriteLine($"URL changed: '{streamUrl}' -> '{finalUrl}'");
                 StreamUrl = finalUrl;
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"StreamUrl set to: '{StreamUrl}'");
+                WViewer.Diagnostics.UiLog.WriteLine($"StreamUrl set to: '{StreamUrl}'");
             }
             else
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("URL unchanged, no action needed");
+                WViewer.Diagnostics.UiLog.WriteLine("URL unchanged, no action needed");
             }
 
             ExternalDragCompleted?.Invoke(this, EventArgs.Empty);
-            WViewer.UI.Diagnostics.UiLog.WriteLine("========== STREAMPANEL SETTINGSSAVED END ==========");
+            WViewer.Diagnostics.UiLog.WriteLine("========== STREAMPANEL SETTINGSSAVED END ==========");
         }
         private void OnStreamFullscreenRequested(object sender, EventArgs e)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine("Fullscreen requested from FloatingBar");
+            WViewer.Diagnostics.UiLog.WriteLine("Fullscreen requested from FloatingBar");
             FullscreenRequested?.Invoke(this, EventArgs.Empty);
         }
 
 
         private void OnStreamEditRequested(object sender, EventArgs e)
-            => WViewer.UI.Diagnostics.UiLog.WriteLine("Edit requested");
+            => WViewer.Diagnostics.UiLog.WriteLine("Edit requested");
 
         private void OnStreamRefreshRequested(object sender, EventArgs e)
             => streamControl?.RefreshStream();

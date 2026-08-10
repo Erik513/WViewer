@@ -22,7 +22,7 @@ namespace WViewer.UI.Notifications
         {
             ShowCustomMessage(message, title, CustomMessageBoxIcon.Error, parent);
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"ERROR: {title} - {message}");
+            WViewer.Diagnostics.UiLog.WriteLine($"ERROR: {title} - {message}");
         }
 
         // Warnung anzeigen
@@ -30,7 +30,7 @@ namespace WViewer.UI.Notifications
         {
             ShowCustomMessage(message, title, CustomMessageBoxIcon.Warning, parent);
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"WARNING: {title} - {message}");
+            WViewer.Diagnostics.UiLog.WriteLine($"WARNING: {title} - {message}");
         }
 
         // Info anzeigen
@@ -38,7 +38,7 @@ namespace WViewer.UI.Notifications
         {
             ShowCustomMessage(message, title, CustomMessageBoxIcon.Info, parent);
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"INFO: {title} - {message}");
+            WViewer.Diagnostics.UiLog.WriteLine($"INFO: {title} - {message}");
         }
 
         // Bestätigungsdialog
@@ -52,7 +52,7 @@ namespace WViewer.UI.Notifications
                 parent?.FindForm(),
                 CustomMessageBoxSize.Medium);
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"CONFIRM: {title} - {message} - Result: {result}");
+            WViewer.Diagnostics.UiLog.WriteLine($"CONFIRM: {title} - {message} - Result: {result}");
             return result == DialogResult.Yes;
         }
 

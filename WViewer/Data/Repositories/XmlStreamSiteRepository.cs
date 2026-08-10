@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Xml.Serialization;
 using WViewer.Data.Interfaces;
+using WViewer.Diagnostics;
 using WViewer.Logic.Models;
 
 namespace WViewer.Data.Repositories
@@ -44,7 +44,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Could not load stream sites: {ex.Message}");
+                UiLog.WriteLine($"Could not load stream sites: {ex.Message}");
                 return new List<StreamSite>();
             }
         }
@@ -73,7 +73,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Could not save stream sites: {ex.Message}");
+                UiLog.WriteLine($"Could not save stream sites: {ex.Message}");
             }
         }
 

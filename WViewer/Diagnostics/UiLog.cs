@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace WViewer.UI.Diagnostics
+namespace WViewer.Diagnostics
 {
     internal static class UiLog
     {

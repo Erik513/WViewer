@@ -122,7 +122,7 @@
     <Compile Include="UI\Controls\StreamOverlay.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="UI\Diagnostics\UiLog.cs" />
+    <Compile Include="Diagnostics\UiLog.cs" />
     <Compile Include="UI\Notifications\ErrorNotification.cs" />
     <Compile Include="UI\Notifications\ToastNotification.cs" />
     <Compile Include="UI\Controls\StreamPanel.cs">

@@ -320,7 +320,7 @@ namespace WViewer.UI.Controls
 
         private void WebView_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Navigation completed: {e.IsSuccess}");
+            WViewer.Diagnostics.UiLog.WriteLine($"Navigation completed: {e.IsSuccess}");
 
             if (!e.IsSuccess || !autoOpenPlayerAfterNormalLoad || !HasPlayerMode)
                 return;

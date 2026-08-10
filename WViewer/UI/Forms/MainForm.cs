@@ -1229,7 +1229,7 @@ namespace WViewer.UI.Forms
                 }
             }
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Stream URLs updated: {streamUrls.Count} URLs");
+            WViewer.Diagnostics.UiLog.WriteLine($"Stream URLs updated: {streamUrls.Count} URLs");
         }
         private bool HasActiveStreams()
         {
@@ -1258,7 +1258,7 @@ namespace WViewer.UI.Forms
             if (isUpdatingStreamLayout)
                 return;
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Stream hinzugefügt: {streamUrl}");
+            WViewer.Diagnostics.UiLog.WriteLine($"Stream hinzugefügt: {streamUrl}");
             UpdateStreamUrlsList();
             UpdateTopBarAutoHideState();
         }
@@ -1267,7 +1267,7 @@ namespace WViewer.UI.Forms
             if (isUpdatingStreamLayout)
                 return;
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Stream URL geändert: {newUrl}");
+            WViewer.Diagnostics.UiLog.WriteLine($"Stream URL geändert: {newUrl}");
 
             UpdateStreamUrlsList();
             UpdateTopBarAutoHideState();
@@ -1327,7 +1327,7 @@ namespace WViewer.UI.Forms
         {
             if (panel == null || string.IsNullOrWhiteSpace(panel.StreamUrl))
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Fullscreen not possible without a stream URL");
+                WViewer.Diagnostics.UiLog.WriteLine("Fullscreen not possible without a stream URL");
                 return;
             }
 
@@ -1346,7 +1346,7 @@ namespace WViewer.UI.Forms
         {
             try
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Entering fullscreen for panel");
+                WViewer.Diagnostics.UiLog.WriteLine($"Entering fullscreen for panel");
 
                 SaveCurrentLayout();
 
@@ -1384,11 +1384,11 @@ namespace WViewer.UI.Forms
                 }
 
                 isFullscreenMode = true;
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Entered fullscreen mode");
+                WViewer.Diagnostics.UiLog.WriteLine("Entered fullscreen mode");
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Error entering fullscreen: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Error entering fullscreen: {ex.Message}");
                 ExitStreamFullscreen();
             }
         }
@@ -1398,7 +1398,7 @@ namespace WViewer.UI.Forms
             {
                 if (streamPanel == null) return;
 
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Exiting fullscreen");
+                WViewer.Diagnostics.UiLog.WriteLine("Exiting fullscreen");
 
                 streamLayoutPanel.Controls.Remove(streamPanel);
                 RestoreSavedLayout();
@@ -1420,11 +1420,11 @@ namespace WViewer.UI.Forms
 
                 streamPanel = null;
                 isFullscreenMode = false;
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Exited fullscreen mode");
+                WViewer.Diagnostics.UiLog.WriteLine("Exited fullscreen mode");
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Error exiting fullscreen: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Error exiting fullscreen: {ex.Message}");
             }
         }
 

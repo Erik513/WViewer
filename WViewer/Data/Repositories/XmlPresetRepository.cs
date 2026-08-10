@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Xml.Serialization;
 using WViewer.Data.Interfaces;
+using WViewer.Diagnostics;
 using WViewer.Logic.Models;
 
 namespace WViewer.Data.Repositories
@@ -41,7 +42,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Could not load presets: {ex.Message}");
+                UiLog.WriteLine($"Could not load presets: {ex.Message}");
                 return new List<StreamPreset>();
             }
         }
@@ -70,7 +71,7 @@ namespace WViewer.Data.Repositories
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Could not save presets: {ex.Message}");
+                UiLog.WriteLine($"Could not save presets: {ex.Message}");
             }
         }
 

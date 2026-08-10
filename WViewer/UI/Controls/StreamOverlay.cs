@@ -155,7 +155,7 @@ namespace WViewer.UI.Controls
             {
                 if (CurrentState == BarState.Collapsed)
                 {
-                    WViewer.UI.Diagnostics.UiLog.WriteLine("FloatingBar clicked in collapsed state!");
+                    WViewer.Diagnostics.UiLog.WriteLine("FloatingBar clicked in collapsed state!");
                     EditRequested?.Invoke(this, EventArgs.Empty);
                     SetState(BarState.Settings, false);
                 }
@@ -184,7 +184,7 @@ namespace WViewer.UI.Controls
                     // Prüfe, wie lange die Maus schon weg ist
                     if ((DateTime.Now - mouseLeaveTime).TotalMilliseconds >= TimeUntilCollapseMs) // 5 Sekunden
                     {
-                        WViewer.UI.Diagnostics.UiLog.WriteLine("Auto-collapsing after 5 seconds of inactivity");
+                        WViewer.Diagnostics.UiLog.WriteLine("Auto-collapsing after 5 seconds of inactivity");
                         SetState(BarState.Collapsed, true);
                         collapseTimer.Stop();
                     }
@@ -207,7 +207,7 @@ namespace WViewer.UI.Controls
                         // Maus ist neu eingetreten
                         isMouseOver = true;
                         collapseTimer.Stop();
-                        WViewer.UI.Diagnostics.UiLog.WriteLine("Mouse entered (timer check)");
+                        WViewer.Diagnostics.UiLog.WriteLine("Mouse entered (timer check)");
                     }
                     else if (!mouseInside && isMouseOver)
                     {
@@ -215,7 +215,7 @@ namespace WViewer.UI.Controls
                         isMouseOver = false;
                         mouseLeaveTime = DateTime.Now;
                         collapseTimer.Start();
-                        WViewer.UI.Diagnostics.UiLog.WriteLine("Mouse left (timer check), starting collapse timer");
+                        WViewer.Diagnostics.UiLog.WriteLine("Mouse left (timer check), starting collapse timer");
                     }
                 }
             };
@@ -264,7 +264,7 @@ namespace WViewer.UI.Controls
                 isMouseOver = false;
             }
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"State change: {oldState} -> {newState}, animate: {animate}");
+            WViewer.Diagnostics.UiLog.WriteLine($"State change: {oldState} -> {newState}, animate: {animate}");
 
             switch (newState)
             {
@@ -294,7 +294,7 @@ namespace WViewer.UI.Controls
         private void ShowExpanded(bool animate) => ShowState(ExpandedWidth, ExpandedHeight, animate);
         private void ShowState(int width, int height, bool animate)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"ShowState called: {width}x{height}, animate: {animate}");
+            WViewer.Diagnostics.UiLog.WriteLine($"ShowState called: {width}x{height}, animate: {animate}");
 
             Size targetSize;
 
@@ -314,7 +314,7 @@ namespace WViewer.UI.Controls
                 // Zielbreite basierend auf Anzahl der sichtbaren Buttons
                 int targetWidth = (visibleButtons * buttonWidth) + paddingTotal + 4;
 
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Expanded: {visibleButtons} buttons visible -> target width: {targetWidth}px");
+                WViewer.Diagnostics.UiLog.WriteLine($"Expanded: {visibleButtons} buttons visible -> target width: {targetWidth}px");
 
                 targetSize = new Size(targetWidth, height);
             }
@@ -325,7 +325,7 @@ namespace WViewer.UI.Controls
 
             Point targetLocation = CalculatePositionForSize(targetSize);
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Target: Size={targetSize}, Location={targetLocation}");
+            WViewer.Diagnostics.UiLog.WriteLine($"Target: Size={targetSize}, Location={targetLocation}");
 
             if (animate && this.Size != targetSize)
             {
@@ -359,7 +359,7 @@ namespace WViewer.UI.Controls
         }
         private void AnimateToState(Size targetSize, Point targetLocation, Action onComplete)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"AnimateToState: from {this.Size} to {targetSize}, from {this.Location} to {targetLocation}");
+            WViewer.Diagnostics.UiLog.WriteLine($"AnimateToState: from {this.Size} to {targetSize}, from {this.Location} to {targetLocation}");
 
             // Rahmen während Animation ausblenden
             this.Paint -= FloatingBar_Paint;
@@ -460,7 +460,7 @@ namespace WViewer.UI.Controls
         }
         public void UpdatePosition()
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"UpdatePosition - State: {CurrentState}, Parent: {this.Parent?.GetType().Name ?? "null"}");
+            WViewer.Diagnostics.UiLog.WriteLine($"UpdatePosition - State: {CurrentState}, Parent: {this.Parent?.GetType().Name ?? "null"}");
 
             if (this.Parent == null) return;
 
@@ -487,7 +487,7 @@ namespace WViewer.UI.Controls
                 if (settingsPanel.Size.Width != newWidth || settingsPanel.Size.Height != newHeight)
                 {
                     settingsPanel.Size = new Size(newWidth, newHeight);
-                    WViewer.UI.Diagnostics.UiLog.WriteLine($"Settings panel resized to: {newWidth}x{newHeight}");
+                    WViewer.Diagnostics.UiLog.WriteLine($"Settings panel resized to: {newWidth}x{newHeight}");
                 }
 
                 // Position berechnen
@@ -498,7 +498,7 @@ namespace WViewer.UI.Controls
                 if (settingsPanel.Location.X != x || settingsPanel.Location.Y != y)
                 {
                     settingsPanel.Location = new Point(x, y);
-                    WViewer.UI.Diagnostics.UiLog.WriteLine($"Settings panel positioned to: ({x},{y})");
+                    WViewer.Diagnostics.UiLog.WriteLine($"Settings panel positioned to: ({x},{y})");
                 }
 
                 settingsPanel.BringToFront();
@@ -511,7 +511,7 @@ namespace WViewer.UI.Controls
         protected override void OnParentChanged(EventArgs e)
         {
             base.OnParentChanged(e);
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"OnParentChanged: {this.Parent?.GetType().Name ?? "null"}");
+            WViewer.Diagnostics.UiLog.WriteLine($"OnParentChanged: {this.Parent?.GetType().Name ?? "null"}");
             if (this.Parent != null)
             {
                 UpdatePosition();
@@ -558,7 +558,7 @@ namespace WViewer.UI.Controls
         // ========== 5. EXPANDED STATE UI ==========
         private void CreateControlsForState(BarState state)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"CreateControlsForState: {state}");
+            WViewer.Diagnostics.UiLog.WriteLine($"CreateControlsForState: {state}");
 
             // ALLE bestehenden Controls entfernen
             this.Controls.Clear();
@@ -573,12 +573,12 @@ namespace WViewer.UI.Controls
             {
                 // DIREKT auf this (dem Haupt-Panel) die Controls hinzufügen
                 CreateExpandedControls();
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Expanded controls created, panel size: {this.Size}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Expanded controls created, panel size: {this.Size}");
             }
         }
         private void CreateExpandedControls()
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine("CreateExpandedControls");
+            WViewer.Diagnostics.UiLog.WriteLine("CreateExpandedControls");
 
             // Zuerst die Buttons erstellen (für Größenberechnung)
             int buttonSize = 25;
@@ -687,7 +687,7 @@ namespace WViewer.UI.Controls
             bool hasStream = !string.IsNullOrEmpty(GetCurrentStreamUrl());
             bool hasPlayerMode = HasPlayerMode();
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Updating button visibility - HasStream: {hasStream}");
+            WViewer.Diagnostics.UiLog.WriteLine($"Updating button visibility - HasStream: {hasStream}");
 
             bool oldRefreshVisible = btnRefresh?.Visible ?? false;
             bool oldPlayerModeVisible = btnPlayerMode?.Visible ?? false;
@@ -718,7 +718,7 @@ namespace WViewer.UI.Controls
                 if (btnPlayerMode.Visible) visibleButtons++;
                 if (btnFullscreen.Visible) visibleButtons++;
 
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Visible buttons changed to: {visibleButtons}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Visible buttons changed to: {visibleButtons}");
 
                 // Layout und Größe anpassen
                 if (tlpExpanded != null)
@@ -734,7 +734,7 @@ namespace WViewer.UI.Controls
                         this.Size = new Size(newExpandedWidth, CollapsedHeight);
                         UpdatePosition();
 
-                        WViewer.UI.Diagnostics.UiLog.WriteLine($"Resized Expanded bar to: {newExpandedWidth}px");
+                        WViewer.Diagnostics.UiLog.WriteLine($"Resized Expanded bar to: {newExpandedWidth}px");
                     }
                 }
             }
@@ -807,7 +807,7 @@ namespace WViewer.UI.Controls
         // ========== 6. SETTINGS STATE UI ==========
         private void ShowSettings()
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine("ShowSettings called");
+            WViewer.Diagnostics.UiLog.WriteLine("ShowSettings called");
 
             // Original-URL speichern bevor Settings geöffnet werden
             originalUrl = GetCurrentStreamUrl();
@@ -828,18 +828,18 @@ namespace WViewer.UI.Controls
         }
         private void CreateSettingsOverlay()
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine("CreateSettingsOverlay called");
+            WViewer.Diagnostics.UiLog.WriteLine("CreateSettingsOverlay called");
 
             if (this.Parent == null)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("ERROR: Parent is null!");
+                WViewer.Diagnostics.UiLog.WriteLine("ERROR: Parent is null!");
                 return;
             }
 
             // WICHTIG: Prüfe ob bereits ein Settings-Panel existiert
             if (settingsPanel != null && !settingsPanel.IsDisposed)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Settings panel already exists, updating position");
+                WViewer.Diagnostics.UiLog.WriteLine("Settings panel already exists, updating position");
                 SyncSettingsWithStreamUrl();
                 UpdatePosition();
                 return;
@@ -870,11 +870,11 @@ namespace WViewer.UI.Controls
             // Direkt UpdatePosition aufrufen
             UpdatePosition();
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"Overlay added to parent. Parent controls: {this.Parent.Controls.Count}");
+            WViewer.Diagnostics.UiLog.WriteLine($"Overlay added to parent. Parent controls: {this.Parent.Controls.Count}");
         }
         private void CreateSettingsContent(Panel container)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"CreateSettingsContent - Container: {container.Size}");
+            WViewer.Diagnostics.UiLog.WriteLine($"CreateSettingsContent - Container: {container.Size}");
 
             var layout = new TableLayoutPanel
             {
@@ -1121,7 +1121,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Could not load stream sites: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Could not load stream sites: {ex.Message}");
                 return FallbackSites;
             }
         }
@@ -1517,7 +1517,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Could not load favicon for {site.Url}: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Could not load favicon for {site.Url}: {ex.Message}");
             }
 
             if (comboBox.IsDisposed)
@@ -1885,7 +1885,7 @@ namespace WViewer.UI.Controls
                 btnAddSite = null;
                 btnEditSite = null;
                 btnDeleteSite = null;
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Settings overlay removed");
+                WViewer.Diagnostics.UiLog.WriteLine("Settings overlay removed");
             }
         }
 
@@ -1913,38 +1913,38 @@ namespace WViewer.UI.Controls
         }
         private void ValidateUrlForSaveButton(string url)
         {
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"ValidateUrlForSaveButton called with: '{url}'");
+            WViewer.Diagnostics.UiLog.WriteLine($"ValidateUrlForSaveButton called with: '{url}'");
             // Prüfen ob es der Platzhaltertext ist
             if (isTextBoxPlaceholderVisible || url == textBoxPlaceholder)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Placeholder text detected - treating as empty");
+                WViewer.Diagnostics.UiLog.WriteLine("Placeholder text detected - treating as empty");
                 isUrlValid = true;
             }
             // Leere URL ist IMMER erlaubt
             if (string.IsNullOrWhiteSpace(url))
             {
                 isUrlValid = true;
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Empty URL -> isUrlValid = true");
+                WViewer.Diagnostics.UiLog.WriteLine("Empty URL -> isUrlValid = true");
             }
             else if (url == "Enter stream URL here..." ||
                      url == "Enter stream URL here... (leave empty to disable)" ||
                      url == textBoxPlaceholder)
             {
                 isUrlValid = true;
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Placeholder text -> isUrlValid = true");
+                WViewer.Diagnostics.UiLog.WriteLine("Placeholder text -> isUrlValid = true");
             }
             else
             {
                 var (isValid, _, _) = urlValidator.ValidateAndRepairUrl(url, true);
                 isUrlValid = isValid;
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Non-empty URL '{url}' -> isValid = {isValid}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Non-empty URL '{url}' -> isValid = {isValid}");
             }
 
             // Save-Button aktivieren/deaktivieren
             if (btnSave != null && !btnSave.IsDisposed)
             {
                 btnSave.Enabled = isUrlValid;
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Save button enabled: {btnSave.Enabled}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Save button enabled: {btnSave.Enabled}");
             }
         }
         
@@ -1959,15 +1959,15 @@ namespace WViewer.UI.Controls
             {
                 newUrl = ""; // Als leeren String behandeln
             }
-            WViewer.UI.Diagnostics.UiLog.WriteLine("========== STREAMOVERLAY SAVE START ==========");
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"newUrl: '{newUrl}'");
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"isUrlValid: {isUrlValid}");
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"CurrentState before save: {CurrentState}");
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"btnSave.Enabled: {btnSave?.Enabled}");
+            WViewer.Diagnostics.UiLog.WriteLine("========== STREAMOVERLAY SAVE START ==========");
+            WViewer.Diagnostics.UiLog.WriteLine($"newUrl: '{newUrl}'");
+            WViewer.Diagnostics.UiLog.WriteLine($"isUrlValid: {isUrlValid}");
+            WViewer.Diagnostics.UiLog.WriteLine($"CurrentState before save: {CurrentState}");
+            WViewer.Diagnostics.UiLog.WriteLine($"btnSave.Enabled: {btnSave?.Enabled}");
 
             if (!isUrlValid)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine("ERROR: isUrlValid is false, cannot save");
+                WViewer.Diagnostics.UiLog.WriteLine("ERROR: isUrlValid is false, cannot save");
                 ErrorNotification.ShowError(
                     "Cannot save invalid URL. Please enter a valid URL first.",
                     "Invalid URL",
@@ -1981,22 +1981,22 @@ namespace WViewer.UI.Controls
 
                 await Task.Delay(100);
 
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Invoking SettingsSaved with: '{newUrl}'");
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"SettingsSaved event has handlers: {SettingsSaved?.GetInvocationList()?.Length ?? 0}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Invoking SettingsSaved with: '{newUrl}'");
+                WViewer.Diagnostics.UiLog.WriteLine($"SettingsSaved event has handlers: {SettingsSaved?.GetInvocationList()?.Length ?? 0}");
 
                 // Event auslösen
                 SettingsSaved?.Invoke(this, newUrl);
-                WViewer.UI.Diagnostics.UiLog.WriteLine("SettingsSaved event invoked successfully");
+                WViewer.Diagnostics.UiLog.WriteLine("SettingsSaved event invoked successfully");
 
                 // Settings-Panel schließen
-                WViewer.UI.Diagnostics.UiLog.WriteLine("Calling SetState to Collapsed...");
+                WViewer.Diagnostics.UiLog.WriteLine("Calling SetState to Collapsed...");
                 SetState(BarState.Collapsed, false);
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"SetState completed. CurrentState now: {CurrentState}");
+                WViewer.Diagnostics.UiLog.WriteLine($"SetState completed. CurrentState now: {CurrentState}");
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"ERROR in SaveSettingsAsync: {ex.Message}");
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Stack trace: {ex.StackTrace}");
+                WViewer.Diagnostics.UiLog.WriteLine($"ERROR in SaveSettingsAsync: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Stack trace: {ex.StackTrace}");
 
                 ErrorNotification.ShowError(
                     $"Error saving settings: {ex.Message}",
@@ -2006,7 +2006,7 @@ namespace WViewer.UI.Controls
                 btnSave.Enabled = true;
             }
 
-            WViewer.UI.Diagnostics.UiLog.WriteLine("========== STREAMOVERLAY SAVE END ==========");
+            WViewer.Diagnostics.UiLog.WriteLine("========== STREAMOVERLAY SAVE END ==========");
         }
         
         
@@ -2091,7 +2091,7 @@ namespace WViewer.UI.Controls
                         textBox.SelectAll();
 
                         // Optional: Erfolgsmeldung
-                        WViewer.UI.Diagnostics.UiLog.WriteLine($"Pasted and repaired URL: {repairedUrl}");
+                        WViewer.Diagnostics.UiLog.WriteLine($"Pasted and repaired URL: {repairedUrl}");
                     }
                     else
                     {
@@ -2115,7 +2115,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Error pasting from clipboard: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Error pasting from clipboard: {ex.Message}");
                 ErrorNotification.ShowError(
                     $"Could not paste from clipboard: {ex.Message}",
                     "Clipboard Error",
@@ -2130,7 +2130,7 @@ namespace WViewer.UI.Controls
                 if (!string.IsNullOrEmpty(enteredUrl))
                 {
                     Clipboard.SetText(enteredUrl);
-                    WViewer.UI.Diagnostics.UiLog.WriteLine($"Copied ALL text to clipboard: {enteredUrl}");
+                    WViewer.Diagnostics.UiLog.WriteLine($"Copied ALL text to clipboard: {enteredUrl}");
 
                     // Optional: Kurzes Feedback
                     ShowCopyNotification("All text copied to clipboard");
@@ -2145,7 +2145,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Error copying to clipboard: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Error copying to clipboard: {ex.Message}");
                 ErrorNotification.ShowError(
                     $"Could not copy to clipboard: {ex.Message}",
                     "Copy Error",
@@ -2159,7 +2159,7 @@ namespace WViewer.UI.Controls
                 if (!isTextBoxPlaceholderVisible && !string.IsNullOrEmpty(textBox.SelectedText))
                 {
                     Clipboard.SetText(textBox.SelectedText);
-                    WViewer.UI.Diagnostics.UiLog.WriteLine($"Copied selection to clipboard: {textBox.SelectedText}");
+                    WViewer.Diagnostics.UiLog.WriteLine($"Copied selection to clipboard: {textBox.SelectedText}");
 
                     // Optional: Kurzes Feedback
                     ShowCopyNotification("Selection copied to clipboard");
@@ -2167,7 +2167,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Error copying selection: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Error copying selection: {ex.Message}");
                 ErrorNotification.ShowError(
                     $"Could not copy selection: {ex.Message}",
                     "Copy Error",
@@ -2202,11 +2202,11 @@ namespace WViewer.UI.Controls
                     UseShellExecute = true
                 });
 
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Opened in browser: {urlToOpen}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Opened in browser: {urlToOpen}");
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Error opening in browser: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Error opening in browser: {ex.Message}");
                 ErrorNotification.ShowError(
                     $"Could not open URL in browser: {ex.Message}",
                     "Browser Error",
@@ -2224,7 +2224,7 @@ namespace WViewer.UI.Controls
                 if (textBox.CanUndo)
                 {
                     textBox.Undo();
-                    WViewer.UI.Diagnostics.UiLog.WriteLine("Undo performed");
+                    WViewer.Diagnostics.UiLog.WriteLine("Undo performed");
 
                     // 3. Cursor-Position behalten
                     textBox.Select(textBox.SelectionStart, 0);
@@ -2237,18 +2237,18 @@ namespace WViewer.UI.Controls
                 }
                 else
                 {
-                    WViewer.UI.Diagnostics.UiLog.WriteLine("Nothing to undo");
+                    WViewer.Diagnostics.UiLog.WriteLine("Nothing to undo");
                 }
             }
             catch (Exception ex)
             {
-                WViewer.UI.Diagnostics.UiLog.WriteLine($"Undo error: {ex.Message}");
+                WViewer.Diagnostics.UiLog.WriteLine($"Undo error: {ex.Message}");
             }
         }
         private void ShowCopyNotification(string message)
         {
             // Einfache Implementierung (kann verbessert werden)
-            WViewer.UI.Diagnostics.UiLog.WriteLine($"NOTIFICATION: {message}");
+            WViewer.Diagnostics.UiLog.WriteLine($"NOTIFICATION: {message}");
 
             // Optional: Visuelles Feedback direkt in der Textbox
             Color originalColor = textBox.BackColor;
@@ -2314,7 +2314,7 @@ namespace WViewer.UI.Controls
 
                 if (btnSave != null && btnSave.Enabled)
                 {
-                    WViewer.UI.Diagnostics.UiLog.WriteLine("Enter pressed - saving settings");
+                    WViewer.Diagnostics.UiLog.WriteLine("Enter pressed - saving settings");
                     btnSave.PerformClick();
                 }
             }
@@ -2344,12 +2344,12 @@ namespace WViewer.UI.Controls
                 // Speichern auslösen wenn Save-Button enabled ist
                 if (btnSave != null && btnSave.Enabled)
                 {
-                    WViewer.UI.Diagnostics.UiLog.WriteLine("Enter pressed - saving settings");
+                    WViewer.Diagnostics.UiLog.WriteLine("Enter pressed - saving settings");
                     btnSave.PerformClick();
                 }
                 else if (btnSave != null && !btnSave.Enabled)
                 {
-                    WViewer.UI.Diagnostics.UiLog.WriteLine("Enter pressed but save button is disabled");
+                    WViewer.Diagnostics.UiLog.WriteLine("Enter pressed but save button is disabled");
 
                     // Optional: Visuelles Feedback geben
                     var originalColor = btnSave.BackColor;
@@ -2395,7 +2395,7 @@ namespace WViewer.UI.Controls
             //    !btnSave.IsDisposed)
             //{
             //    btnSave.Enabled = false;
-            //    WViewer.UI.Diagnostics.UiLog.WriteLine("Save button disabled - URL unchanged");
+            //    WViewer.Diagnostics.UiLog.WriteLine("Save button disabled - URL unchanged");
             //}
 
             // Visuelles Feedback
@@ -2516,12 +2516,12 @@ namespace WViewer.UI.Controls
                 {
                     // Direkt speichern OHNE zusätzliche Validierung
                     _ = SaveSettingsAsync(repairedUrl);
-                    WViewer.UI.Diagnostics.UiLog.WriteLine($"Dropped and saved URL: {repairedUrl}");
+                    WViewer.Diagnostics.UiLog.WriteLine($"Dropped and saved URL: {repairedUrl}");
                 }
                 else
                 {
                     // Nur setzen, nicht speichern
-                    WViewer.UI.Diagnostics.UiLog.WriteLine($"Dropped URL: {repairedUrl} (not auto-saved)");
+                    WViewer.Diagnostics.UiLog.WriteLine($"Dropped URL: {repairedUrl} (not auto-saved)");
                 }
             }
             else
