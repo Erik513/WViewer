@@ -1276,7 +1276,7 @@ namespace WViewer.UI.Controls
             string initialName = existingSite?.Name ?? string.Empty;
             string initialUrl = isEdit ? existingSite.Url : string.Empty;
 
-            using (var dialog = new CustomWFUI.Forms.StyledForm(CreateSiteDialogOptions(title)))
+            using (var dialog = new CustomWFUI.Forms.StyledForm(WViewer.UI.StyledDialogOptions.CreateStandard(title)))
             using (var nameBox = UIStyles.TextBoxes.CreateStandard(initialName, "Site name"))
             using (var urlBox = UIStyles.TextBoxes.CreateStandard(initialUrl, "https://example.com/"))
             using (var btnAccept = UIStyles.Buttons.CreatePrimary(acceptText, acceptText, new Size(88, 30)))
@@ -1454,24 +1454,6 @@ namespace WViewer.UI.Controls
         private Form GetDialogOwnerForm()
         {
             return FindForm();
-        }
-
-        private static CustomWFUI.Forms.StyledFormOptions CreateSiteDialogOptions(string title)
-        {
-            return new CustomWFUI.Forms.StyledFormOptions
-            {
-                Type = CustomWFUI.Forms.StyledFormType.Dialog,
-                Borderless = true,
-                BorderSize = 2,
-                Resizable = false,
-                Title = title,
-                TitleTextAlign = ContentAlignment.MiddleCenter,
-                ShowMinimizeButton = false,
-                ShowMaximizeButton = false,
-                ShowCloseButton = true,
-                AllowWindowSnapAndMaximize = false,
-                TitleBarBackColor = UIStyles.Colors.BackgroundDark
-            };
         }
 
         private void UpdateSiteActionButtonState()

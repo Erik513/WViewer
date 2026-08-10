@@ -779,7 +779,7 @@ namespace WViewer.UI.Forms
 
         private string PromptForPresetName(string title, string labelText, string initialName, string acceptText)
         {
-            using (var dialog = new CustomWFUI.Forms.StyledForm(CreateDialogOptions(title)))
+            using (var dialog = new CustomWFUI.Forms.StyledForm(WViewer.UI.StyledDialogOptions.CreateStandard(title)))
             using (var textBox = UIStyles.TextBoxes.CreateStandard(initialName ?? string.Empty, "Preset name"))
             using (var btnCreate = UIStyles.Buttons.CreatePrimary(acceptText, acceptText, new Size(88, 30)))
             using (var btnCancel = UIStyles.Buttons.CreateStandard("Cancel", "Cancel", new Size(88, 30)))
@@ -867,24 +867,6 @@ namespace WViewer.UI.Forms
                 CustomWFUI.Forms.CustomMessageBoxIcon.Info,
                 GetDialogOwnerForm(),
                 CustomWFUI.Forms.CustomMessageBoxSize.Small);
-        }
-
-        private static CustomWFUI.Forms.StyledFormOptions CreateDialogOptions(string title)
-        {
-            return new CustomWFUI.Forms.StyledFormOptions
-            {
-                Type = CustomWFUI.Forms.StyledFormType.Dialog,
-                Borderless = true,
-                BorderSize = 2,
-                Resizable = false,
-                Title = title,
-                TitleTextAlign = ContentAlignment.MiddleCenter,
-                ShowMinimizeButton = false,
-                ShowMaximizeButton = false,
-                ShowCloseButton = true,
-                AllowWindowSnapAndMaximize = false,
-                TitleBarBackColor = UIStyles.Colors.BackgroundDark
-            };
         }
 
         private void CreateStreamLayoutArea()

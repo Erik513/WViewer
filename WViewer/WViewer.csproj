@@ -123,6 +123,7 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\Controls\SiteIconProvider.cs" />
+    <Compile Include="UI\StyledDialogOptions.cs" />
     <Compile Include="Diagnostics\UiLog.cs" />
     <Compile Include="UI\Notifications\ErrorNotification.cs" />
     <Compile Include="UI\Notifications\ToastNotification.cs" />
