@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36301.6 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WViewer", "WViewer\WViewer.csproj", "{D59BE684-4AEF-4C5E-93DE-3DD1D1543146}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WViewer.Tests", "WViewer.Tests\WViewer.Tests.csproj", "{3FDF6E0F-D231-4D76-8690-A9252399211C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{D59BE684-4AEF-4C5E-93DE-3DD1D1543146}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D59BE684-4AEF-4C5E-93DE-3DD1D1543146}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D59BE684-4AEF-4C5E-93DE-3DD1D1543146}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3FDF6E0F-D231-4D76-8690-A9252399211C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3FDF6E0F-D231-4D76-8690-A9252399211C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3FDF6E0F-D231-4D76-8690-A9252399211C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3FDF6E0F-D231-4D76-8690-A9252399211C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
