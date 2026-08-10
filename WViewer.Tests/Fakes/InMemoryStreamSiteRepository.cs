@@ -17,12 +17,18 @@ namespace WViewer.Tests.Fakes
 
         public bool Exists { get; private set; }
 
+        public bool SucceedsSave { get; set; } = true;
+
         public IReadOnlyList<StreamSite> LoadSites() => sites.ToList();
 
-        public void SaveSites(IEnumerable<StreamSite> sites)
+        public bool SaveSites(IEnumerable<StreamSite> sites)
         {
+            if (!SucceedsSave)
+                return false;
+
             this.sites = (sites ?? Enumerable.Empty<StreamSite>()).ToList();
             Exists = true;
+            return true;
         }
     }
 }

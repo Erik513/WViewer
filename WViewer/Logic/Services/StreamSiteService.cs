@@ -62,7 +62,12 @@ namespace WViewer.Logic.Services
             else
                 sites.Add(normalizedSite);
 
-            streamSiteRepository.SaveSites(NormalizeSites(sites));
+            if (!streamSiteRepository.SaveSites(NormalizeSites(sites)))
+            {
+                errorMessage = "The site could not be saved.";
+                return false;
+            }
+
             return true;
         }
 
@@ -79,8 +84,7 @@ namespace WViewer.Logic.Services
             if (removedCount <= 0)
                 return false;
 
-            streamSiteRepository.SaveSites(NormalizeSites(sites));
-            return true;
+            return streamSiteRepository.SaveSites(NormalizeSites(sites));
         }
 
         private IEnumerable<StreamSite> NormalizeSites(IEnumerable<StreamSite> sites)

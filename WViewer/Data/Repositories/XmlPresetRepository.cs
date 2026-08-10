@@ -47,7 +47,7 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        public void SavePresets(IEnumerable<StreamPreset> presets)
+        public bool SavePresets(IEnumerable<StreamPreset> presets)
         {
             try
             {
@@ -68,10 +68,13 @@ namespace WViewer.Data.Repositories
                     var serializer = new XmlSerializer(typeof(PresetStoreFile));
                     serializer.Serialize(stream, file);
                 }
+
+                return true;
             }
             catch (Exception ex)
             {
                 UiLog.LogError("Could not save presets", ex);
+                return false;
             }
         }
 

@@ -49,7 +49,7 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        public void SaveSites(IEnumerable<StreamSite> sites)
+        public bool SaveSites(IEnumerable<StreamSite> sites)
         {
             try
             {
@@ -70,10 +70,13 @@ namespace WViewer.Data.Repositories
                     var serializer = new XmlSerializer(typeof(StreamSiteStoreFile));
                     serializer.Serialize(stream, file);
                 }
+
+                return true;
             }
             catch (Exception ex)
             {
                 UiLog.LogError("Could not save stream sites", ex);
+                return false;
             }
         }
 

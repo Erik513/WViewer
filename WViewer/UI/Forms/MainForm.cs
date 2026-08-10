@@ -238,10 +238,15 @@ namespace WViewer.UI.Forms
                     .ToList()
             };
 
-            presetService.SavePreset(preset);
-
-            if (showToast && !isFormClosing)
-                ToastNotification.Show($"Preset saved: {activePresetName}", this);
+            if (presetService.SavePreset(preset, out string errorMessage))
+            {
+                if (showToast && !isFormClosing)
+                    ToastNotification.Show($"Preset saved: {activePresetName}", this);
+            }
+            else if (showToast && !isFormClosing)
+            {
+                ShowInfoMessage(errorMessage ?? "The preset could not be saved.", "Save preset");
+            }
         }
 
         // ========== 1. UI CREATION METHODS ==========
@@ -698,7 +703,14 @@ namespace WViewer.UI.Forms
             }
 
             streamLayoutService.EnsureCapacity(preset.StreamUrls, layout.Rows * layout.Columns);
-            presetService.SavePreset(preset);
+
+            if (!presetService.SavePreset(preset, out string errorMessage))
+            {
+                ShowInfoMessage(errorMessage ?? "The preset could not be created.", "Create preset");
+                RefreshSettingsFormState();
+                return;
+            }
+
             ToastNotification.Show($"Preset created: {presetName}", this);
 
             RefreshSettingsFormState();

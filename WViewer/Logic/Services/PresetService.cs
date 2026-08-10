@@ -32,8 +32,9 @@ namespace WViewer.Logic.Services
             return presets;
         }
 
-        public void SavePreset(StreamPreset preset)
+        public bool SavePreset(StreamPreset preset, out string errorMessage)
         {
+            errorMessage = null;
             var normalizedPreset = NormalizePreset(preset);
             var presets = presetRepository
                 .LoadPresets()
@@ -45,7 +46,14 @@ namespace WViewer.Logic.Services
                 .ToList();
 
             presets.Insert(0, normalizedPreset);
-            presetRepository.SavePresets(presets);
+
+            if (!presetRepository.SavePresets(presets))
+            {
+                errorMessage = "The preset could not be saved.";
+                return false;
+            }
+
+            return true;
         }
 
         public bool RenamePreset(string currentName, string newName, out string errorMessage)
@@ -91,7 +99,13 @@ namespace WViewer.Logic.Services
             }
 
             preset.Name = newName;
-            presetRepository.SavePresets(presets);
+
+            if (!presetRepository.SavePresets(presets))
+            {
+                errorMessage = "The preset could not be renamed.";
+                return false;
+            }
+
             return true;
         }
 
@@ -111,8 +125,7 @@ namespace WViewer.Logic.Services
             if (removedCount <= 0)
                 return false;
 
-            presetRepository.SavePresets(presets);
-            return true;
+            return presetRepository.SavePresets(presets);
         }
 
         private StreamPreset NormalizePreset(StreamPreset preset)

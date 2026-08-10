@@ -7,6 +7,8 @@ namespace WViewer.Data.Interfaces
     {
         bool Exists { get; }
         IReadOnlyList<StreamSite> LoadSites();
-        void SaveSites(IEnumerable<StreamSite> sites);
+
+        /// <returns>true if the sites were persisted; false if the save failed (see the log for details).</returns>
+        bool SaveSites(IEnumerable<StreamSite> sites);
     }
 }

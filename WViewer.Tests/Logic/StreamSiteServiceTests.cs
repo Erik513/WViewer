@@ -88,5 +88,33 @@ namespace WViewer.Tests.Logic
 
             Assert.False(service.DeleteSite("https://not-there.example/"));
         }
+
+        [Fact]
+        public void SaveSite_WhenRepositorySaveFails_ReturnsFalseWithError()
+        {
+            var repository = new InMemoryStreamSiteRepository(new[] { new StreamSite("Twitch", "https://www.twitch.tv/") })
+            {
+                SucceedsSave = false
+            };
+            var service = new StreamSiteService(repository, urlValidator);
+
+            bool result = service.SaveSite(new StreamSite("Kick", "https://kick.com/streamer"), originalUrl: null, out string error);
+
+            Assert.False(result);
+            Assert.False(string.IsNullOrEmpty(error));
+            Assert.DoesNotContain(service.LoadSites(), s => s.Name == "Kick");
+        }
+
+        [Fact]
+        public void DeleteSite_WhenRepositorySaveFails_ReturnsFalse()
+        {
+            var repository = new InMemoryStreamSiteRepository(new[] { new StreamSite("Kick", "https://kick.com/streamer") })
+            {
+                SucceedsSave = false
+            };
+            var service = new StreamSiteService(repository, urlValidator);
+
+            Assert.False(service.DeleteSite("https://kick.com/streamer"));
+        }
     }
 }

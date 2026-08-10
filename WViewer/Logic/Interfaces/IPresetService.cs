@@ -6,7 +6,7 @@ namespace WViewer.Logic.Interfaces
     public interface IPresetService
     {
         IReadOnlyList<StreamPreset> LoadPresets();
-        void SavePreset(StreamPreset preset);
+        bool SavePreset(StreamPreset preset, out string errorMessage);
         bool RenamePreset(string currentName, string newName, out string errorMessage);
         bool DeletePreset(string presetName);
     }
