@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using WViewer.Diagnostics;
@@ -16,20 +17,31 @@ namespace WViewer
         [STAThread]
         static void Main()
         {
-            AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
-            {
-                UiLog.LogError("Unhandled AppDomain exception", e.ExceptionObject as Exception);
-                CompositionRoot.PowerManagementService.AllowSleep();
-            };
-            Application.ThreadException += (sender, e) =>
-            {
-                UiLog.LogError("Unhandled UI thread exception", e.Exception);
-                CompositionRoot.PowerManagementService.AllowSleep();
-            };
+            if (!SingleInstanceGuard.TryAcquire(out Mutex instanceMutex))
+                return;
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(CompositionRoot.CreateApplicationContext());
+            try
+            {
+                AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+                {
+                    UiLog.LogError("Unhandled AppDomain exception", e.ExceptionObject as Exception);
+                    CompositionRoot.PowerManagementService.AllowSleep();
+                };
+                Application.ThreadException += (sender, e) =>
+                {
+                    UiLog.LogError("Unhandled UI thread exception", e.Exception);
+                    CompositionRoot.PowerManagementService.AllowSleep();
+                };
+
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(CompositionRoot.CreateApplicationContext());
+            }
+            finally
+            {
+                instanceMutex.ReleaseMutex();
+                instanceMutex.Dispose();
+            }
         }
     }
 }

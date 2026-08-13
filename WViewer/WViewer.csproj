@@ -98,6 +98,7 @@
   <ItemGroup>
     <Compile Include="CompositionRoot.cs" />
     <Compile Include="PresetApplicationContext.cs" />
+    <Compile Include="SingleInstanceGuard.cs" />
     <Compile Include="Data\Interfaces\IPresetRepository.cs" />
     <Compile Include="Data\Interfaces\IStreamSiteRepository.cs" />
     <Compile Include="Logic\Interfaces\IStreamLayoutService.cs" />
