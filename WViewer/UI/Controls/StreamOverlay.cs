@@ -1331,68 +1331,19 @@ namespace WViewer.UI.Controls
             string initialName = existingSite?.Name ?? string.Empty;
             string initialUrl = isEdit ? existingSite.Url : string.Empty;
 
-            using (var dialog = new CustomWFUI.Forms.StyledForm(WViewer.UI.StyledDialogOptions.CreateStandard(title)))
+            using (var dialog = new CustomWFUI.Forms.StyledOptionsForm(title))
             using (var nameBox = UIStyles.TextBoxes.CreateStandard(initialName, "Site name"))
             using (var urlBox = UIStyles.TextBoxes.CreateStandard(initialUrl, "https://example.com/"))
-            using (var btnAccept = UIStyles.Buttons.CreatePrimary(acceptText, acceptText, new Size(88, 30)))
-            using (var btnCancel = UIStyles.Buttons.CreateStandard("Cancel", "Cancel", new Size(88, 30)))
             {
                 dialog.StartPosition = FormStartPosition.CenterParent;
-                dialog.ClientSize = new Size(430, 220);
-                dialog.ContentPanel.BackColor = UIStyles.Colors.BackgroundDark;
-                dialog.ContentPanel.Padding = new Padding(12);
+                dialog.SaveButtonText = acceptText;
 
-                var layout = new TableLayoutPanel
-                {
-                    Dock = DockStyle.Fill,
-                    ColumnCount = 1,
-                    RowCount = 5,
-                    BackColor = UIStyles.Colors.BackgroundDark
-                };
-
-                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24f));
-                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38f));
-                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24f));
-                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38f));
-                layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-
-                var nameLabel = CreateDialogLabel("Name");
-                var urlLabel = CreateDialogLabel("URL");
-
-                nameBox.Dock = DockStyle.Fill;
-                nameBox.Margin = new Padding(0, 0, 0, 8);
-                nameBox.Text = initialName;
-
-                urlBox.Dock = DockStyle.Fill;
-                urlBox.Margin = new Padding(0, 0, 0, 8);
-                urlBox.Text = initialUrl;
                 ConfigureSiteUrlDragDrop(urlBox, nameBox);
 
-                var buttons = new FlowLayoutPanel
-                {
-                    Dock = DockStyle.Fill,
-                    FlowDirection = FlowDirection.RightToLeft,
-                    WrapContents = false,
-                    BackColor = UIStyles.Colors.BackgroundDark,
-                    Margin = new Padding(0, 8, 0, 0)
-                };
+                dialog.PropertyTable.AddRow("Name", nameBox);
+                dialog.PropertyTable.AddRow("URL", urlBox);
+                dialog.FitToContent();
 
-                btnAccept.DialogResult = DialogResult.OK;
-                btnCancel.DialogResult = DialogResult.Cancel;
-                btnAccept.Margin = new Padding(6, 0, 0, 0);
-                btnCancel.Margin = new Padding(6, 0, 0, 0);
-                buttons.Controls.Add(btnCancel);
-                buttons.Controls.Add(btnAccept);
-
-                layout.Controls.Add(nameLabel, 0, 0);
-                layout.Controls.Add(nameBox, 0, 1);
-                layout.Controls.Add(urlLabel, 0, 2);
-                layout.Controls.Add(urlBox, 0, 3);
-                layout.Controls.Add(buttons, 0, 4);
-
-                dialog.ContentPanel.Controls.Add(layout);
-                dialog.AcceptButton = btnAccept;
-                dialog.CancelButton = btnCancel;
                 dialog.Shown += (s, e) =>
                 {
                     nameBox.Focus();
@@ -1491,19 +1442,6 @@ namespace WViewer.UI.Controls
                 normalized = normalized.TrimEnd('/') + "/";
 
             return normalized;
-        }
-
-        private static Label CreateDialogLabel(string text)
-        {
-            return new Label
-            {
-                Text = text,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                ForeColor = Color.White,
-                BackColor = UIStyles.Colors.BackgroundDark,
-                Margin = new Padding(0)
-            };
         }
 
         private Form GetDialogOwnerForm()

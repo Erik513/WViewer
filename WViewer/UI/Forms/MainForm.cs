@@ -719,60 +719,14 @@ namespace WViewer.UI.Forms
 
         private string PromptForPresetName(string title, string labelText, string initialName, string acceptText)
         {
-            using (var dialog = new CustomWFUI.Forms.StyledForm(WViewer.UI.StyledDialogOptions.CreateStandard(title)))
+            using (var dialog = new CustomWFUI.Forms.StyledOptionsForm(title))
             using (var textBox = UIStyles.TextBoxes.CreateStandard(initialName ?? string.Empty, "Preset name"))
-            using (var btnCreate = UIStyles.Buttons.CreatePrimary(acceptText, acceptText, new Size(88, 30)))
-            using (var btnCancel = UIStyles.Buttons.CreateStandard("Cancel", "Cancel", new Size(88, 30)))
             {
                 dialog.StartPosition = FormStartPosition.CenterParent;
-                dialog.ClientSize = new Size(400, 170);
-                dialog.ContentPanel.BackColor = UIStyles.Colors.BackgroundDark;
-                dialog.ContentPanel.Padding = new Padding(12);
+                dialog.SaveButtonText = acceptText;
+                dialog.PropertyTable.AddRow(labelText, textBox);
+                dialog.FitToContent();
 
-                var layout = new TableLayoutPanel
-                {
-                    Dock = DockStyle.Fill,
-                    ColumnCount = 1,
-                    RowCount = 3,
-                    BackColor = UIStyles.Colors.BackgroundDark
-                };
-                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28f));
-                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36f));
-                layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-
-                var label = new Label
-                {
-                    Text = labelText,
-                    Dock = DockStyle.Fill,
-                    TextAlign = ContentAlignment.MiddleLeft,
-                    ForeColor = Color.White,
-                    BackColor = UIStyles.Colors.BackgroundDark
-                };
-
-                textBox.Dock = DockStyle.Fill;
-                textBox.Text = initialName ?? string.Empty;
-                textBox.Margin = new Padding(0, 0, 0, 8);
-
-                var buttons = new FlowLayoutPanel
-                {
-                    Dock = DockStyle.Fill,
-                    FlowDirection = FlowDirection.RightToLeft,
-                    WrapContents = false,
-                    BackColor = UIStyles.Colors.BackgroundDark
-                };
-
-                btnCreate.DialogResult = DialogResult.OK;
-                btnCancel.DialogResult = DialogResult.Cancel;
-                buttons.Controls.Add(btnCancel);
-                buttons.Controls.Add(btnCreate);
-
-                layout.Controls.Add(label, 0, 0);
-                layout.Controls.Add(textBox, 0, 1);
-                layout.Controls.Add(buttons, 0, 2);
-
-                dialog.ContentPanel.Controls.Add(layout);
-                dialog.AcceptButton = btnCreate;
-                dialog.CancelButton = btnCancel;
                 dialog.Shown += (s, e) =>
                 {
                     textBox.Focus();
