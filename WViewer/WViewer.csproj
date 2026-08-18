@@ -67,8 +67,54 @@
   </PropertyGroup>
   <PropertyGroup />
   <ItemGroup>
+    <!-- CustomWFUI is SDK-style and multi-targets net48;net8.0-windows now, so its
+         build output moved from bin\Debug\CustomWFUI.dll to bin\Debug\net48\CustomWFUI.dll.
+         Its net48 leg also has a hard runtime dependency on GitHubSelfUpdater (used by
+         CustomWFUI's AppUpdater/UpdateAvailableForm), so that DLL and its own dependency
+         chain need to be referenced here too - CustomWFUI's own .csproj lists the exact
+         same set for its net48 leg. -->
     <Reference Include="CustomWFUI">
-      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\CustomWFUI.dll</HintPath>
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\CustomWFUI.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="GitHubSelfUpdater">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\GitHubSelfUpdater.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Buffers">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Buffers.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Memory">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Memory.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Numerics.Vectors">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Numerics.Vectors.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Text.Encodings.Web">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Text.Encodings.Web.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Text.Json">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Text.Json.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Extensions">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.Threading.Tasks.Extensions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.ValueTuple">
+      <HintPath>..\..\CustomWFUI\CustomWFUI\bin\Debug\net48\System.ValueTuple.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="HtmlAgilityPack, Version=1.12.2.0, Culture=neutral, PublicKeyToken=bd319b19eaf3b43a, processorArchitecture=MSIL">
