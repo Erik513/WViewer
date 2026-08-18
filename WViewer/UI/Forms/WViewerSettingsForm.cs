@@ -413,7 +413,10 @@ namespace WViewer.UI.Forms
 
         private void CmbLayout_DrawItem(object sender, DrawItemEventArgs e)
         {
-            e.DrawBackground();
+            // Kein e.DrawBackground() hier: UIStyles.ComboBoxes.CreateStandard() hat schon
+            // einen eigenen DrawItem-Handler registriert, der den Hintergrund akzentfarben
+            // füllt (läuft vor diesem hier). e.DrawBackground() würde das mit Systemfarben
+            // (SystemColors.Window/Highlight) übermalen.
 
             if (e.Index < 0 || e.Index >= cmbLayout.Items.Count)
                 return;
@@ -421,9 +424,12 @@ namespace WViewer.UI.Forms
             if (!(cmbLayout.Items[e.Index] is StreamLayoutOption layout))
                 return;
 
+            bool isDisplayArea = (e.State & DrawItemState.ComboBoxEdit) != 0;
+            bool isSelected = !isDisplayArea && (e.State & DrawItemState.Selected) != 0;
+
             Rectangle bounds = e.Bounds;
             Rectangle gridBounds = new Rectangle(bounds.Left + 12, bounds.Top + 5, bounds.Width - 24, bounds.Height - 10);
-            DrawLayoutIcon(e.Graphics, gridBounds, layout.Rows, layout.Columns, (e.State & DrawItemState.Selected) == DrawItemState.Selected);
+            DrawLayoutIcon(e.Graphics, gridBounds, layout.Rows, layout.Columns, isSelected);
             e.DrawFocusRectangle();
         }
 
@@ -441,7 +447,7 @@ namespace WViewer.UI.Forms
             int startX = bounds.Left + Math.Max(0, (bounds.Width - gridWidth) / 2);
             int startY = bounds.Top + Math.Max(0, (bounds.Height - gridHeight) / 2);
 
-            Color fillColor = selected ? Color.White : Color.FromArgb(170, 210, 210, 210);
+            Color fillColor = selected ? UIStyles.Colors.AccentForeColor : Color.FromArgb(170, 210, 210, 210);
             Color borderColor = selected ? Color.FromArgb(70, 70, 70) : Color.FromArgb(95, 95, 95);
 
             using (var fill = new SolidBrush(fillColor))

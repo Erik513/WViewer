@@ -1124,7 +1124,10 @@ namespace WViewer.UI.Controls
 
         private void QuickLinks_DrawItem(object sender, DrawItemEventArgs e)
         {
-            e.DrawBackground();
+            // Kein e.DrawBackground() hier: UIStyles.ComboBoxes.CreateStandard() hat schon
+            // einen eigenen DrawItem-Handler registriert, der den Hintergrund akzentfarben
+            // füllt (ComboBox_DrawItem, läuft vor diesem hier). e.DrawBackground() würde das
+            // mit Systemfarben (SystemColors.Window/Highlight) übermalen.
 
             var comboBox = sender as ComboBox;
             if (comboBox == null || e.Index < 0 || e.Index >= comboBox.Items.Count)
@@ -1148,9 +1151,9 @@ namespace WViewer.UI.Controls
 
             siteIconProvider.Draw(e.Graphics, logoBounds, site);
 
-            Color textColor = (e.State & DrawItemState.Selected) == DrawItemState.Selected
-                ? SystemColors.HighlightText
-                : Color.White;
+            bool isDisplayArea = (e.State & DrawItemState.ComboBoxEdit) != 0;
+            bool isSelected = !isDisplayArea && (e.State & DrawItemState.Selected) != 0;
+            Color textColor = isSelected ? UIStyles.Colors.AccentForeColor : UIStyles.Colors.TextPrimary;
 
             TextRenderer.DrawText(
                 e.Graphics,
