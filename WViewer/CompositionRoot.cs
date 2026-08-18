@@ -1,4 +1,9 @@
+using System;
+using System.Net.Http;
+using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using CustomWFUI.Forms;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
@@ -21,7 +26,30 @@ namespace WViewer
         private static readonly IStreamSiteService streamSiteService = new StreamSiteService(streamSiteRepository, urlValidator);
         private static readonly IPowerManagementService powerManagementService = new SleepPreventer();
 
+        // Reused across the app's whole lifetime, not created per check - a fresh
+        // HttpClient per call is the well-known way to exhaust sockets under load.
+        // Requires WViewer's GitHub repo/releases to be publicly readable: the check
+        // request carries no auth token, so against a private repo it just fails
+        // silently (AppUpdater swallows all errors) and no prompt is ever shown.
+        private static readonly HttpClient updateHttpClient = new HttpClient();
+        private static readonly AppUpdater appUpdater = new AppUpdater(
+            "Erik513",
+            "WViewer",
+            updateHttpClient,
+            updateHttpClient);
+
         public static IPowerManagementService PowerManagementService => powerManagementService;
+
+        /// <summary>
+        /// Best-effort update check against WViewer's GitHub releases - looks for a
+        /// release tagged newer than the running build with a .exe asset attached.
+        /// Never throws and shows nothing if it fails or finds nothing newer.
+        /// </summary>
+        public static Task CheckForUpdatesAsync(Form owner)
+        {
+            Version currentVersion = Assembly.GetExecutingAssembly().GetName().Version;
+            return appUpdater.CheckForUpdateAsync(currentVersion, TimeSpan.FromSeconds(5), owner);
+        }
 
         public static ApplicationContext CreateApplicationContext()
         {
