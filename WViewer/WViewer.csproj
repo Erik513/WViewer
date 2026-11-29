@@ -138,6 +138,8 @@
     <Compile Include="Data\SystemServices\WebsiteSizeStore.cs" />
     <Compile Include="UI\Forms\WebsiteForm.cs" />
     <Compile Include="UI\Forms\SettingsSidebar.cs" />
+    <Compile Include="UI\Forms\BrowserAddOnsDialog.cs" />
+    <Compile Include="UI\Controls\BrowserEnvironment.cs" />
     <Compile Include="UI\Controls\StreamOverlay.cs">
       <SubType>Component</SubType>
     </Compile>

@@ -180,8 +180,9 @@ namespace WViewer.UI.Controls
 
             if (!webViewInitialized)
             {
-                await webView.EnsureCoreWebView2Async(null);
-                if (IsDisposed || webView == null || webView.IsDisposed)
+                var initializingView = webView;
+                await BrowserEnvironment.InitializeAsync(initializingView);
+                if (IsDisposed || !ReferenceEquals(initializingView, webView) || initializingView.IsDisposed)
                     return;
 
                 webViewInitialized = true;

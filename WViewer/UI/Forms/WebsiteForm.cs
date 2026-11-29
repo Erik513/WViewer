@@ -7,6 +7,7 @@ using ErikwnkWFUI.Forms;
 using Microsoft.Web.WebView2.WinForms;
 using WViewer.Data.SystemServices;
 using WViewer.Diagnostics;
+using WViewer.UI.Controls;
 using WViewer.UI.Notifications;
 
 namespace WViewer.UI.Forms
@@ -124,7 +125,7 @@ namespace WViewer.UI.Forms
 
             try
             {
-                await browser.EnsureCoreWebView2Async();
+                await BrowserEnvironment.InitializeAsync(browser);
                 if (!IsDisposed && !Disposing)
                     browser.CoreWebView2.Navigate(uri.AbsoluteUri);
             }
@@ -223,6 +224,32 @@ namespace WViewer.UI.Forms
             settingsSidebar.AddRow(apply);
             settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 6);
             settingsSidebar.AddRow(delete);
+            settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 8);
+            var addOns = UIStyles.Buttons.CreateStandard("Browser add-ons", "Manage browser add-ons", new Size(100, 32));
+            addOns.Click += async (sender, args) =>
+            {
+                addOns.Enabled = false;
+                try
+                {
+                    await BrowserEnvironment.InitializeAsync(browser);
+                    if (!IsDisposed && !Disposing && !addOns.IsDisposed)
+                        await BrowserAddOnsDialog.ShowAsync(this, browser.CoreWebView2.Profile);
+                }
+                catch (Exception ex)
+                {
+                    if (!IsDisposed && !Disposing)
+                    {
+                        UiLog.LogError("Could not open browser add-ons", ex);
+                        ErrorNotification.ShowError("The browser add-ons could not be opened.", "Browser add-ons", this);
+                    }
+                }
+                finally
+                {
+                    if (!addOns.IsDisposed)
+                        addOns.Enabled = true;
+                }
+            };
+            settingsSidebar.AddRow(addOns);
             websiteContent.Controls.Add(settingsSidebar);
             formats.Focus();
         }
@@ -235,7 +262,7 @@ namespace WViewer.UI.Forms
             settingsButton.Enabled = false;
             try
             {
-                await browser.EnsureCoreWebView2Async();
+                await BrowserEnvironment.InitializeAsync(browser);
                 if (IsDisposed || Disposing)
                     return;
 
