@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WViewer\WViewer.csproj" />
+    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
 </Project>
