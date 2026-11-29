@@ -18,11 +18,12 @@ namespace WViewer.UI.Forms
         private readonly Panel websiteContent;
         private readonly Button settingsButton;
         private SettingsSidebar settingsSidebar;
+        private bool mobileMode;
         private static readonly WebsiteSize[] BuiltInFormats =
         {
             new WebsiteSize { Name = "Desktop", Width = 1200, Height = 760 },
-            new WebsiteSize { Name = "Tablet", Width = 768, Height = 900 },
-            new WebsiteSize { Name = "Phone", Width = 390, Height = 760 }
+            new WebsiteSize { Name = "Tablet", Width = 768, Height = 900, Mobile = true },
+            new WebsiteSize { Name = "Phone", Width = 390, Height = 760, Mobile = true }
         };
 
         internal WebsiteForm(Uri initialAddress) : base(FormOptions.CreateStandard(
@@ -144,28 +145,55 @@ namespace WViewer.UI.Forms
 
             var formats = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
             formats.AccessibleName = "Window format";
-            foreach (var format in BuiltInFormats.Concat(WebsiteSizeStore.Load()))
+            var sizeStore = WebsiteSizeStore.Default;
+            foreach (var format in BuiltInFormats.Concat(sizeStore.Load()))
                 formats.Items.Add(format);
 
             var width = UIStyles.NumericUpDowns.CreateStandard(320, 7680, value: Math.Max(320, Math.Min(7680, Width)));
             var height = UIStyles.NumericUpDowns.CreateStandard(240, 4320, value: Math.Max(240, Math.Min(4320, Height)));
             width.AccessibleName = "Width in pixels";
             height.AccessibleName = "Height in pixels";
+            var mobile = UIStyles.CheckBoxes.CreateStandard("Mobile viewport", mobileMode);
+            var delete = UIStyles.Buttons.CreateRed("Delete saved format", "Delete the selected custom format", new Size(100, 32));
+            delete.Enabled = false;
+            formats.SelectedIndexChanged += (sender, args) =>
+            {
+                delete.Enabled = formats.SelectedItem is WebsiteSize selected && !BuiltInFormats.Contains(selected);
+            };
             formats.SelectionChangeCommitted += (sender, args) =>
             {
                 if (formats.SelectedItem is WebsiteSize format)
                 {
                     width.Value = format.Width;
                     height.Value = format.Height;
+                    mobile.Checked = format.Mobile;
                 }
+            };
+            delete.Click += (sender, args) =>
+            {
+                if (!(formats.SelectedItem is WebsiteSize selected) || BuiltInFormats.Contains(selected)
+                    || !ErrorNotification.ShowConfirmation($"Delete format \"{selected.Name}\"?", "Delete format", this))
+                    return;
+
+                if (!sizeStore.Delete(selected.Name))
+                {
+                    ErrorNotification.ShowError("The format could not be deleted.", "Window settings", this);
+                    return;
+                }
+
+                formats.Items.Remove(selected);
+                delete.Enabled = false;
             };
 
             var name = UIStyles.TextBoxes.CreateStandard("", "Format name");
             name.AccessibleName = "Custom format name";
             var apply = UIStyles.Buttons.CreatePrimary("Apply", "Apply window size", new Size(100, 32));
-            apply.Click += (sender, args) =>
+            apply.Click += async (sender, args) =>
             {
-                var requestedSize = new WebsiteSize { Name = name.Text.Trim(), Width = (int)width.Value, Height = (int)height.Value };
+                var requestedSize = new WebsiteSize
+                {
+                    Name = name.Text.Trim(), Width = (int)width.Value, Height = (int)height.Value, Mobile = mobile.Checked
+                };
                 if (requestedSize.Name.Length != 0)
                 {
                     if (BuiltInFormats.Any(item => string.Equals(item.Name, requestedSize.Name, StringComparison.OrdinalIgnoreCase)))
@@ -174,7 +202,7 @@ namespace WViewer.UI.Forms
                         return;
                     }
 
-                    if (!WebsiteSizeStore.Save(requestedSize))
+                    if (!sizeStore.Save(requestedSize))
                     {
                         ErrorNotification.ShowError("The window size could not be saved.", "Window settings", this);
                         return;
@@ -183,16 +211,58 @@ namespace WViewer.UI.Forms
 
                 CloseSizeSettings();
                 ApplySize(requestedSize);
+                await ApplyMobileModeAsync(requestedSize.Mobile);
             };
 
             settingsSidebar.AddField("Format", formats);
             settingsSidebar.AddField("Width (px)", width);
             settingsSidebar.AddField("Height (px)", height);
+            settingsSidebar.AddRow(mobile);
             settingsSidebar.AddField("Save as (optional)", name);
             settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 8);
             settingsSidebar.AddRow(apply);
+            settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 6);
+            settingsSidebar.AddRow(delete);
             websiteContent.Controls.Add(settingsSidebar);
             formats.Focus();
+        }
+
+        private async System.Threading.Tasks.Task ApplyMobileModeAsync(bool enabled)
+        {
+            if (mobileMode == enabled)
+                return;
+
+            settingsButton.Enabled = false;
+            try
+            {
+                await browser.EnsureCoreWebView2Async();
+                if (IsDisposed || Disposing)
+                    return;
+
+                var core = browser.CoreWebView2;
+                if (enabled)
+                    await core.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride",
+                        "{\"width\":0,\"height\":0,\"deviceScaleFactor\":0,\"mobile\":true}");
+                else
+                    await core.CallDevToolsProtocolMethodAsync("Emulation.clearDeviceMetricsOverride", "{}");
+
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setTouchEmulationEnabled",
+                    enabled ? "{\"enabled\":true}" : "{\"enabled\":false}");
+                mobileMode = enabled;
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && !Disposing)
+                {
+                    UiLog.LogError("Could not change mobile viewport", ex);
+                    ErrorNotification.ShowWarning("The browser could not change its mobile viewport.", "Window settings", this);
+                }
+            }
+            finally
+            {
+                if (!IsDisposed && !Disposing)
+                    settingsButton.Enabled = true;
+            }
         }
 
         private void CloseSizeSettings()

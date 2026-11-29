@@ -11,17 +11,24 @@ namespace WViewer.Data.SystemServices
         public string Name { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
+        public bool Mobile { get; set; }
 
         public override string ToString() => Name;
     }
 
-    internal static class WebsiteSizeStore
+    internal sealed class WebsiteSizeStore
     {
-        private static readonly string FilePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WViewer", "website-sizes.xml");
+        internal static WebsiteSizeStore Default { get; } = new WebsiteSizeStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WViewer", "website-sizes.xml"));
         private static readonly XmlSerializer Serializer = new XmlSerializer(typeof(List<WebsiteSize>));
+        private readonly string filePath;
 
-        internal static IReadOnlyList<WebsiteSize> Load()
+        internal WebsiteSizeStore(string filePath)
+        {
+            this.filePath = filePath;
+        }
+
+        internal IReadOnlyList<WebsiteSize> Load()
         {
             try
             {
@@ -34,42 +41,67 @@ namespace WViewer.Data.SystemServices
             }
         }
 
-        internal static bool Save(WebsiteSize format)
+        internal bool Save(WebsiteSize format)
         {
-            string temporaryPath = FilePath + ".tmp";
+            if (!IsValid(format))
+                return false;
+
+            return Update(sizes =>
+            {
+                sizes.RemoveAll(item => SameName(item, format.Name));
+                sizes.Add(format);
+                return true;
+            });
+        }
+
+        internal bool Delete(string name)
+        {
+            return Update(sizes => sizes.RemoveAll(item => SameName(item, name)) != 0);
+        }
+
+        private bool Update(Func<List<WebsiteSize>, bool> change)
+        {
+            string temporaryPath = filePath + ".tmp";
             try
             {
                 var sizes = ReadSizes();
-                sizes.RemoveAll(item => string.Equals(item.Name, format.Name, StringComparison.OrdinalIgnoreCase));
-                sizes.Add(format);
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                if (!change(sizes))
+                    return false;
+
+                Directory.CreateDirectory(Path.GetDirectoryName(filePath));
                 using (var output = File.Create(temporaryPath))
                     Serializer.Serialize(output, sizes);
 
-                if (File.Exists(FilePath))
-                    File.Replace(temporaryPath, FilePath, null);
+                if (File.Exists(filePath))
+                    File.Replace(temporaryPath, filePath, null);
                 else
-                    File.Move(temporaryPath, FilePath);
+                    File.Move(temporaryPath, filePath);
 
                 return true;
             }
             catch (Exception ex)
             {
-                UiLog.LogError("Could not save website size", ex);
+                UiLog.LogError("Could not update website sizes", ex);
                 return false;
             }
         }
 
-        private static List<WebsiteSize> ReadSizes()
+        private static bool SameName(WebsiteSize format, string name) =>
+            string.Equals(format.Name, name, StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsValid(WebsiteSize format) =>
+            format != null && !string.IsNullOrWhiteSpace(format.Name)
+            && format.Width >= 320 && format.Width <= 7680 && format.Height >= 240 && format.Height <= 4320;
+
+        private List<WebsiteSize> ReadSizes()
         {
-            if (!File.Exists(FilePath))
+            if (!File.Exists(filePath))
                 return new List<WebsiteSize>();
 
-            using (var input = File.OpenRead(FilePath))
+            using (var input = File.OpenRead(filePath))
             {
                 var sizes = (List<WebsiteSize>)Serializer.Deserialize(input);
-                sizes.RemoveAll(item => item == null || string.IsNullOrWhiteSpace(item.Name)
-                    || item.Width < 320 || item.Width > 7680 || item.Height < 240 || item.Height > 4320);
+                sizes.RemoveAll(item => !IsValid(item));
                 return sizes;
             }
         }
