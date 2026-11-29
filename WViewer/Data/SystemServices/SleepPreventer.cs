@@ -10,7 +10,7 @@ namespace WViewer.Data.SystemServices
         {
             try
             {
-                CustomWFUI.Helpers.SleepPreventer.PreventSleep();
+                ErikwnkCore.SleepPreventer.PreventSleep();
             }
             catch (Exception ex)
             {
@@ -22,7 +22,7 @@ namespace WViewer.Data.SystemServices
         {
             try
             {
-                CustomWFUI.Helpers.SleepPreventer.AllowSleep();
+                ErikwnkCore.SleepPreventer.AllowSleep();
             }
             catch (Exception ex)
             {

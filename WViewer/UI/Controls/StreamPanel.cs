@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using CustomWFUI;
+using ErikwnkWFUI;
 using WViewer.Logic.Interfaces;
 using WViewer.UI.Notifications;
 

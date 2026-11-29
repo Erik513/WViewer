@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using WViewer.Diagnostics;
@@ -17,7 +16,7 @@ namespace WViewer
         [STAThread]
         static void Main()
         {
-            if (!SingleInstanceGuard.TryAcquire(out Mutex instanceMutex))
+            if (!SingleInstanceGuard.TryAcquire(out ErikwnkCore.SingleInstanceGuard guard))
                 return;
 
             try
@@ -39,8 +38,7 @@ namespace WViewer
             }
             finally
             {
-                instanceMutex.ReleaseMutex();
-                instanceMutex.Dispose();
+                guard.Dispose();
             }
         }
     }

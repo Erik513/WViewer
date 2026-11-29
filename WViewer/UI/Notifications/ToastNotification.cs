@@ -1,6 +1,6 @@
 using System;
 using System.Windows.Forms;
-using CustomWFUI.Forms;
+using ErikwnkWFUI.Forms;
 
 namespace WViewer.UI.Notifications
 {

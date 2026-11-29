@@ -5,7 +5,10 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Drawing;
-using CustomWFUI.Forms;
+using ErikwnkWFUI.Forms;
+using MessageBox = ErikwnkWFUI.Forms.MessageBox;
+using MessageBoxButtons = ErikwnkWFUI.Forms.MessageBoxButtons;
+using MessageBoxIcon = ErikwnkWFUI.Forms.MessageBoxIcon;
 
 namespace WViewer.UI.Notifications
 {
@@ -20,7 +23,7 @@ namespace WViewer.UI.Notifications
         // Fehler anzeigen
         public static void ShowError(string message, string title = "Error", Control parent = null)
         {
-            ShowCustomMessage(message, title, CustomMessageBoxIcon.Error, parent);
+            ShowCustomMessage(message, title, MessageBoxIcon.Error, parent);
 
             WViewer.Diagnostics.UiLog.WriteLine($"ERROR: {title} - {message}");
         }
@@ -28,7 +31,7 @@ namespace WViewer.UI.Notifications
         // Warnung anzeigen
         public static void ShowWarning(string message, string title = "Warning", Control parent = null)
         {
-            ShowCustomMessage(message, title, CustomMessageBoxIcon.Warning, parent);
+            ShowCustomMessage(message, title, MessageBoxIcon.Warning, parent);
 
             WViewer.Diagnostics.UiLog.WriteLine($"WARNING: {title} - {message}");
         }
@@ -36,7 +39,7 @@ namespace WViewer.UI.Notifications
         // Info anzeigen
         public static void ShowInfo(string message, string title = "Information", Control parent = null)
         {
-            ShowCustomMessage(message, title, CustomMessageBoxIcon.Info, parent);
+            ShowCustomMessage(message, title, MessageBoxIcon.Info, parent);
 
             WViewer.Diagnostics.UiLog.WriteLine($"INFO: {title} - {message}");
         }
@@ -44,13 +47,13 @@ namespace WViewer.UI.Notifications
         // Bestätigungsdialog
         public static bool ShowConfirmation(string message, string title = "Confirm", Control parent = null)
         {
-            DialogResult result = CustomMessageBox.Show(
+            DialogResult result = MessageBox.Show(
                 message,
                 title,
-                CustomMessageBoxButtons.YesNo,
-                CustomMessageBoxIcon.Question,
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
                 parent?.FindForm(),
-                CustomMessageBoxSize.Medium);
+                MessageBoxSize.Medium);
 
             WViewer.Diagnostics.UiLog.WriteLine($"CONFIRM: {title} - {message} - Result: {result}");
             return result == DialogResult.Yes;
@@ -59,16 +62,16 @@ namespace WViewer.UI.Notifications
         private static void ShowCustomMessage(
             string message,
             string title,
-            CustomMessageBoxIcon icon,
+            MessageBoxIcon icon,
             Control parent)
         {
-            CustomMessageBox.Show(
+            MessageBox.Show(
                 message,
                 title,
-                CustomMessageBoxButtons.OK,
+                MessageBoxButtons.OK,
                 icon,
                 parent?.FindForm(),
-                CustomMessageBoxSize.Medium);
+                MessageBoxSize.Medium);
         }
     }
 }

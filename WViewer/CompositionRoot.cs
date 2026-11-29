@@ -3,7 +3,8 @@ using System.Net.Http;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using CustomWFUI.Forms;
+using ErikwnkCore.Updater;
+using ErikwnkWFUI.Forms;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
@@ -38,17 +39,56 @@ namespace WViewer
             updateHttpClient,
             updateHttpClient);
 
+        // The most recent update check's result, or null - remembered so
+        // CreateUpdateAvailableButtonIfAvailable can add a settings button
+        // without checking again.
+        private static UpdateCheckResult pendingUpdateResult;
+
         public static IPowerManagementService PowerManagementService => powerManagementService;
 
         /// <summary>
         /// Best-effort update check against WViewer's GitHub releases - looks for a
         /// release tagged newer than the running build with a .exe asset attached.
-        /// Never throws and shows nothing if it fails or finds nothing newer.
+        /// Never throws and shows nothing if it fails or finds nothing newer. Shows
+        /// the unprompted "update available" popup only once per version (see
+        /// <see cref="UpdateNotificationStore"/>) - after that, the settings
+        /// screen's update button (<see cref="CreateUpdateAvailableButtonIfAvailable"/>)
+        /// is the only way to bring the prompt back up.
         /// </summary>
-        public static Task CheckForUpdatesAsync(Form owner)
+        public static async Task CheckForUpdatesAsync(Form owner)
         {
             Version currentVersion = Assembly.GetExecutingAssembly().GetName().Version;
-            return appUpdater.CheckForUpdateAsync(currentVersion, TimeSpan.FromSeconds(5), owner);
+            pendingUpdateResult = await appUpdater.CheckForUpdateAsync(currentVersion, TimeSpan.FromSeconds(5));
+
+            if (pendingUpdateResult == null)
+            {
+                return;
+            }
+
+            string latestVersionText = pendingUpdateResult.LatestVersion.ToString();
+            if (string.Equals(UpdateNotificationStore.LoadLastNotifiedVersion(), latestVersionText, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            UpdateNotificationStore.SaveLastNotifiedVersion(latestVersionText);
+            await appUpdater.ShowUpdatePromptAsync(pendingUpdateResult, currentVersion, owner);
+        }
+
+        /// <summary>
+        /// A ready-to-add update button for the settings screen, or null if the
+        /// last check (see <see cref="CheckForUpdatesAsync"/>) hasn't run yet or
+        /// found nothing newer.
+        /// </summary>
+        public static Button CreateUpdateAvailableButtonIfAvailable(Form owner)
+        {
+            if (pendingUpdateResult == null)
+            {
+                return null;
+            }
+
+            Version currentVersion = Assembly.GetExecutingAssembly().GetName().Version;
+            return appUpdater.CreateUpdateAvailableButton(pendingUpdateResult, currentVersion, owner);
         }
 
         public static ApplicationContext CreateApplicationContext()

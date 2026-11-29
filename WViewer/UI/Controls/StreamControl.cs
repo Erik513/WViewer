@@ -1,5 +1,6 @@
 ﻿using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
+using ErikwnkWFUI;
 using System;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -322,27 +323,16 @@ namespace WViewer.UI.Controls
         {
             DisposeWebView();
             this.Controls.Clear();
-            var lbl = new Label
-            {
-                Text = "",
-                ForeColor = Color.White,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter
-            };
-            this.Controls.Add(lbl);
         }
 
         private void ShowErrorMessage(string message)
         {
             DisposeWebView();
             this.Controls.Clear();
-            var lbl = new Label
-            {
-                Text = message,
-                ForeColor = Color.Red,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter
-            };
+            var lbl = UIStyles.Labels.CreateStandard(message);
+            lbl.ForeColor = UIStyles.Colors.RedLight;
+            lbl.Dock = DockStyle.Fill;
+            lbl.TextAlign = ContentAlignment.MiddleCenter;
             this.Controls.Add(lbl);
         }
 

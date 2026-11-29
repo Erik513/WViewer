@@ -1,15 +1,14 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using CustomWFUI.Controls;
-using CustomWFUI.Helpers;
+using TitleBarControl = ErikwnkWFUI.Controls.TitleBarControl;
+using ErikwnkWFUI.Helpers;
 
 namespace WViewer.UI.Forms
 {
     public class WViewerStyledForm : Form
     {
         private readonly Panel titleBarHost;
-        private readonly Panel titleBarControlsPanel;
         private readonly TitleBarControl titleBar;
         private readonly Panel contentPanel;
         private readonly BorderlessResizeHandler resizeHandler;
@@ -28,7 +27,6 @@ namespace WViewer.UI.Forms
         private const int DefaultRevealZoneHeight = 20;
 
         public Panel ContentPanel => contentPanel;
-        public Panel TitleBarControlsPanel => titleBarControlsPanel;
         public TitleBarControl TitleBar => titleBar;
 
         public int TopBarExpandedHeight { get; set; } = DefaultTopBarHeight;
@@ -57,7 +55,7 @@ namespace WViewer.UI.Forms
             options = options ?? WViewerStyledFormOptions.CreateStandard();
 
             Text = options.Title;
-            BackColor = CustomWFUI.UIStyles.Colors.Black;
+            BackColor = ErikwnkWFUI.UIStyles.Colors.Black;
             DoubleBuffered = true;
 
             if (options.Borderless)
@@ -65,14 +63,11 @@ namespace WViewer.UI.Forms
 
             Padding = new Padding(options.Borderless && options.Resizable ? options.BorderSize : 0);
 
-            titleBarHost = new Panel
-            {
-                Height = TopBarExpandedHeight,
-                BackColor = options.TitleBarBackColor,
-                Margin = new Padding(0),
-                Padding = new Padding(0),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
-            };
+            titleBarHost = ErikwnkWFUI.UIStyles.Panels.CreateDark();
+            titleBarHost.Dock = DockStyle.None;
+            titleBarHost.Height = TopBarExpandedHeight;
+            titleBarHost.BackColor = options.TitleBarBackColor;
+            titleBarHost.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             titleBar = new TitleBarControl(
                 options.Icon,
@@ -88,27 +83,11 @@ namespace WViewer.UI.Forms
                 Height = TopBarExpandedHeight
             };
 
-            titleBarControlsPanel = new Panel
-            {
-                BackColor = Color.Transparent,
-                Location = Point.Empty,
-                Size = new Size(0, TopBarExpandedHeight),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
-            };
-
-            contentPanel = new Panel
-            {
-                BackColor = CustomWFUI.UIStyles.Colors.BackgroundMedium,
-                Margin = new Padding(0),
-                Padding = new Padding(0),
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
-            };
+            contentPanel = ErikwnkWFUI.UIStyles.Panels.CreateMedium();
+            contentPanel.Dock = DockStyle.None;
+            contentPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             titleBarHost.Controls.Add(titleBar);
-            titleBarHost.Controls.Add(titleBarControlsPanel);
-            titleBarControlsPanel.BringToFront();
 
             Controls.Add(contentPanel);
             Controls.Add(titleBarHost);
@@ -124,24 +103,7 @@ namespace WViewer.UI.Forms
             {
                 titleBar.UpdateMaximizeButton(WindowState == FormWindowState.Maximized);
                 LayoutSurface();
-                LayoutTitleBarControlsPanel();
             };
-        }
-
-        public void LayoutTitleBarControlsPanel()
-        {
-            if (titleBarControlsPanel == null)
-                return;
-
-            titleBarControlsPanel.Location = Point.Empty;
-            titleBarControlsPanel.Height = Math.Max(0, titleBarHost.Height);
-            titleBarControlsPanel.BringToFront();
-        }
-
-        public void SetTitleBarControlsWidth(int width)
-        {
-            titleBarControlsPanel.Width = Math.Max(0, width);
-            LayoutTitleBarControlsPanel();
         }
 
         private void LayoutTopBarHost()
@@ -389,7 +351,6 @@ namespace WViewer.UI.Forms
             titleBarHost.Height = height;
             titleBarHost.Visible = height > 0;
             LayoutTopBarHost();
-            LayoutTitleBarControlsPanel();
         }
 
         private void ScheduleTopBarReservedHeight(int height)
@@ -429,7 +390,7 @@ namespace WViewer.UI.Forms
         public bool ShowMaximizeButton { get; set; } = true;
         public bool ShowCloseButton { get; set; } = true;
         public bool AllowWindowSnapAndMaximize { get; set; } = true;
-        public Color TitleBarBackColor { get; set; } = CustomWFUI.UIStyles.Colors.BackgroundDark;
+        public Color TitleBarBackColor { get; set; } = ErikwnkWFUI.UIStyles.Colors.BackgroundDark;
 
         public static WViewerStyledFormOptions CreateStandard(string title = "")
         {

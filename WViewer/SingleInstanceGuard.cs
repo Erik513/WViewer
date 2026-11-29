@@ -2,14 +2,16 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Threading;
 using WViewer.Diagnostics;
+using CoreSingleInstanceGuard = ErikwnkCore.SingleInstanceGuard;
 
 namespace WViewer
 {
     /// <summary>
     /// Ensures only one WViewer instance runs per user session. A second launch focuses the
-    /// already-running instance's window instead of starting a new one.
+    /// already-running instance's window instead of starting a new one. Thin wrapper around
+    /// <see cref="ErikwnkCore.SingleInstanceGuard"/> - the focus-existing-window behavior is
+    /// WViewer-specific, so it doesn't belong in the shared library.
     /// </summary>
     internal static class SingleInstanceGuard
     {
@@ -26,17 +28,25 @@ namespace WViewer
         /// Tries to become the sole running instance. Returns false (and focuses the existing
         /// instance's window, best-effort) if one is already running.
         /// </summary>
-        public static bool TryAcquire(out Mutex instanceMutex)
+        public static bool TryAcquire(out CoreSingleInstanceGuard guard)
         {
-            instanceMutex = new Mutex(true, MutexName, out bool createdNew);
+            guard = new CoreSingleInstanceGuard(MutexName);
 
-            if (createdNew)
+            if (guard.IsFirstInstance)
                 return true;
 
-            instanceMutex.Dispose();
-            instanceMutex = null;
+            guard.Dispose();
+            guard = null;
 
             BringExistingInstanceToFront();
+
+            ErikwnkWFUI.Forms.MessageBox.Show(
+                "WViewer is already running.",
+                "WViewer",
+                ErikwnkWFUI.Forms.MessageBoxButtons.OK,
+                ErikwnkWFUI.Forms.MessageBoxIcon.Info,
+                size: ErikwnkWFUI.Forms.MessageBoxSize.Small);
+
             return false;
         }
 

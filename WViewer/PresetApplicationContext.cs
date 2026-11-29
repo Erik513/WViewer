@@ -22,21 +22,27 @@ namespace WViewer
 
             foreach (var form in formList)
             {
-                openFormCount++;
-                form.FormClosed += OnFormClosed;
-                form.Show();
+                form.WebsiteWindowRequested += ShowWindow;
             }
 
-            // Once, after the first (currently only) window is up - not per form, and
-            // not before anything is visible to own the update-available dialog.
             if (formList.Count > 0)
             {
                 var mainForm = formList[0];
                 mainForm.Shown += async (s, e) => await CompositionRoot.CheckForUpdatesAsync(mainForm);
             }
 
+            foreach (var form in formList)
+                ShowWindow(form);
+
             if (openFormCount == 0)
                 ExitThread();
+        }
+
+        private void ShowWindow(Form form)
+        {
+            openFormCount++;
+            form.FormClosed += OnFormClosed;
+            form.Show();
         }
 
         private void OnFormClosed(object sender, FormClosedEventArgs e)

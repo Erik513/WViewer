@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using CustomWFUI;
+using ErikwnkWFUI;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.UI.Forms;
@@ -58,8 +58,7 @@ namespace WViewer.UI.Controls
         private bool isUrlValid = false;
         private bool suppressQuickLinkSelectionChanged = false;
 
-        private int buttonWidth = 28; // Breite eines Buttons
-        private int paddingTotal = 10; // Gesamt-Padding (links+rechts)
+        private const int ActionSize = SettingsSidebar.ControlHeight;
         private readonly IUrlValidator urlValidator;
         private readonly IStreamSiteService streamSiteService;
         private readonly SiteIconProvider siteIconProvider = new SiteIconProvider();
@@ -287,60 +286,27 @@ namespace WViewer.UI.Controls
             StateChanged?.Invoke(this, newState);
         }
 
-        private void ShowCollapsed(bool animate) => ShowState(CollapsedWidth, CollapsedHeight, animate);
-        private void ShowExpanded(bool animate) => ShowState(ExpandedWidth, ExpandedHeight, animate);
-        private void ShowState(int width, int height, bool animate)
+        private void ShowCollapsed(bool animate) => ShowState(new Size(CollapsedWidth, CollapsedHeight), animate);
+        private void ShowExpanded(bool animate) => ShowState(GetExpandedSize(), animate);
+
+        private void ShowState(Size size, bool animate)
         {
-            WViewer.Diagnostics.UiLog.WriteLine($"ShowState called: {width}x{height}, animate: {animate}");
-
-            Size targetSize;
-
-            if (CurrentState == BarState.Expanded)
+            Point position = CalculatePositionForSize(size);
+            Action complete = () =>
             {
-                height = CollapsedHeight; // Immer 30px Höhe
-
-                // Beim Expanded: Berechne die tatsächliche Zielgröße basierend auf sichtbaren Buttons
-                bool hasStream = !string.IsNullOrEmpty(GetCurrentStreamUrl());
-                bool hasPlayerMode = HasPlayerMode();
-
-                int visibleButtons = 1; // Edit ist immer sichtbar
-                if (hasStream) visibleButtons++; // Refresh ist sichtbar wenn Stream vorhanden
-                if (hasPlayerMode) visibleButtons++; // Player/Original Toggle
-                if (hasStream) visibleButtons++; // Fullscreen zusätzlich
-
-                // Zielbreite basierend auf Anzahl der sichtbaren Buttons
-                int targetWidth = (visibleButtons * buttonWidth) + paddingTotal + 4;
-
-                WViewer.Diagnostics.UiLog.WriteLine($"Expanded: {visibleButtons} buttons visible -> target width: {targetWidth}px");
-
-                targetSize = new Size(targetWidth, height);
-            }
-            else // Collapsed
-            {
-                targetSize = new Size(CollapsedWidth, CollapsedHeight);
-            }
-
-            Point targetLocation = CalculatePositionForSize(targetSize);
-
-            WViewer.Diagnostics.UiLog.WriteLine($"Target: Size={targetSize}, Location={targetLocation}");
-
-            if (animate && this.Size != targetSize)
-            {
-                AnimateToState(targetSize, targetLocation, () =>
-                {
-                    // Nach der Animation: Buttons erstellen
-                    CreateControlsForState(CurrentState);
-                    UpdateVisualState();
-                });
-            }
-            else
-            {
-                this.Size = targetSize;
-                this.Location = targetLocation;
                 CreateControlsForState(CurrentState);
                 UpdateVisualState();
+            };
+            if (animate && Size != size)
+                AnimateToState(size, position, complete);
+            else
+            {
+                Size = size;
+                Location = position;
+                complete();
             }
         }
+
         private void UpdateVisualState()
         {
             switch (CurrentState)
@@ -582,8 +548,7 @@ namespace WViewer.UI.Controls
         {
             WViewer.Diagnostics.UiLog.WriteLine($"CreateControlsForState: {state}");
 
-            // ALLE bestehenden Controls entfernen
-            this.Controls.Clear();
+            RemoveCurrentContent();
 
             if (state == BarState.Collapsed)
             {
@@ -600,174 +565,90 @@ namespace WViewer.UI.Controls
         }
         private void CreateExpandedControls()
         {
-            WViewer.Diagnostics.UiLog.WriteLine("CreateExpandedControls");
+            var size = new Size(ActionSize, ActionSize);
+            btnEdit = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, "Stream settings", size);
+            btnRefresh = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Refresh, "Refresh stream", size);
+            btnPlayerMode = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Globe, "Toggle player mode", size);
+            btnFullscreen = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Fullscreen, "Fullscreen", size);
 
-            // Zuerst die Buttons erstellen (für Größenberechnung)
-            int buttonSize = 25;
-
-            // BUTTON 1: Edit (immer sichtbar)
-            btnEdit = UIStyles.Buttons.CreateStandard("✏️", "Edit Stream", new Size(buttonSize, buttonSize));
-            btnEdit.Dock = DockStyle.Fill;
-            btnEdit.Margin = new Padding(1);
-            btnEdit.Click += (s, e) =>
+            btnEdit.Click += (sender, args) =>
             {
                 EditRequested?.Invoke(this, EventArgs.Empty);
                 SetState(BarState.Settings, false);
             };
-
-            // BUTTON 2: Refresh (nur sichtbar wenn Stream vorhanden)
-            btnRefresh = UIStyles.Buttons.CreateStandard("🔄", "Refresh Stream", new Size(buttonSize, buttonSize));
-            btnRefresh.Dock = DockStyle.Fill;
-            btnRefresh.Margin = new Padding(1);
-            btnRefresh.Click += (s, e) =>
+            btnRefresh.Click += (sender, args) =>
             {
                 RefreshRequested?.Invoke(this, EventArgs.Empty);
                 SetState(BarState.Collapsed, true);
             };
-
-            // BUTTON 3: Player mode
-            btnPlayerMode = UIStyles.Buttons.CreateStandard("P", "Toggle Player Mode", new Size(buttonSize, buttonSize));
-            btnPlayerMode.Dock = DockStyle.Fill;
-            btnPlayerMode.Margin = new Padding(1);
-            btnPlayerMode.Click += (s, e) =>
+            btnPlayerMode.Click += (sender, args) =>
             {
                 PlayerModeToggleRequested?.Invoke(this, EventArgs.Empty);
                 SetState(BarState.Collapsed, true);
             };
-
-            // BUTTON 4: Fullscreen
-            btnFullscreen = UIStyles.Buttons.CreateStandard("⛶", "Fullscreen", new Size(buttonSize, buttonSize));
-            btnFullscreen.Dock = DockStyle.Fill;
-            btnFullscreen.Margin = new Padding(1);
-            btnFullscreen.Click += (s, e) =>
+            btnFullscreen.Click += (sender, args) =>
             {
                 FullscreenRequested?.Invoke(this, EventArgs.Empty);
                 SetState(BarState.Collapsed, true);
             };
 
-            // Sichtbarkeit basierend auf aktuellem Zustand setzen
-            bool hasStream = !string.IsNullOrEmpty(GetCurrentStreamUrl());
-            bool hasPlayerMode = HasPlayerMode();
+            tlpExpanded = UIStyles.TableLayoutPanels.CreateTransparent(4, 1);
+            tlpExpanded.Dock = DockStyle.Fill;
+            tlpExpanded.Padding = new Padding(2);
+            tlpExpanded.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            btnRefresh.Visible = hasStream;
-            btnPlayerMode.Visible = hasPlayerMode;
-            btnFullscreen.Visible = hasStream;
-            UpdatePlayerModeButtonText();
-
-            // Anzahl der sichtbaren Buttons ermitteln
-            int visibleButtons = 1; // Edit ist immer sichtbar
-            if (btnRefresh.Visible) visibleButtons++;
-            if (btnPlayerMode.Visible) visibleButtons++;
-            if (btnFullscreen.Visible) visibleButtons++;
-
-            // ExpandedWidth dynamisch berechnen
-            int newExpandedWidth = (visibleButtons * buttonWidth) + paddingTotal;
-
-            // HORIZONTALES LAYOUT: 1x4 TableLayoutPanel (unsichtbare Spalten werden ausgeblendet)
-            tlpExpanded = new TableLayoutPanel
+            var buttons = new[] { btnEdit, btnRefresh, btnPlayerMode, btnFullscreen };
+            for (int i = 0; i < buttons.Length; i++)
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 4,
-                RowCount = 1,
-                Padding = new Padding(2),
-                Margin = new Padding(0),
-                BackColor = Color.Transparent
-            };
-
-            // Spalten für sichtbare Buttons konfigurieren
-            ConfigureColumnStyles();
-
-            // Buttons zum Layout hinzufügen (unsichtbare werden später ausgeblendet)
-            tlpExpanded.Controls.Add(btnEdit, 0, 0);
-            tlpExpanded.Controls.Add(btnRefresh, 1, 0);
-            tlpExpanded.Controls.Add(btnPlayerMode, 2, 0);
-            tlpExpanded.Controls.Add(btnFullscreen, 3, 0);
-
-            // DIREKT zum Haupt-Panel hinzufügen
-            this.Controls.Add(tlpExpanded);
-
-            // FloatingBar-Größe setzen (etwas größer als tlpExpanded)
-            this.Size = new Size(newExpandedWidth + 4, CollapsedHeight + 2); // +4 für etwas Spielraum
-
-            // Position aktualisieren
-            UpdatePosition();
-        }
-        private void ConfigureColumnStyles()
-        {
-            tlpExpanded.ColumnStyles.Clear();
-
-            // Buttons sitzen an festen Spalten (Edit=0, Refresh=1, PlayerMode=2, Fullscreen=3).
-            // PlayerMode ist unabhängig von Refresh/Fullscreen sichtbar - wenn also z.B. nur
-            // PlayerMode ausgeblendet ist, muss trotzdem genau Spalte 2 auf 0 schrumpfen, nicht
-            // "die letzte Spalte" (das war der Bug: Fullscreen landete dann in einer 0px-Spalte,
-            // obwohl sein Visible=true war).
-            bool[] columnVisible = { true, btnRefresh.Visible, btnPlayerMode.Visible, btnFullscreen.Visible };
-            int visibleCount = Math.Max(1, columnVisible.Count(v => v));
-
-            foreach (bool isVisible in columnVisible)
-            {
-                tlpExpanded.ColumnStyles.Add(isVisible
-                    ? new ColumnStyle(SizeType.Percent, 100f / visibleCount)
-                    : new ColumnStyle(SizeType.Absolute, 0));
+                buttons[i].Dock = DockStyle.Fill;
+                buttons[i].Margin = new Padding(1);
+                tlpExpanded.Controls.Add(buttons[i], i, 0);
             }
+            Controls.Add(tlpExpanded);
+            UpdateButtonVisibility();
         }
+
+        internal static bool[] GetToolbarColumns(bool hasStream, bool hasPlayerMode)
+        {
+            return new[] { true, hasStream, hasStream && hasPlayerMode, hasStream };
+        }
+
+        private bool[] GetToolbarColumns()
+        {
+            return GetToolbarColumns(!string.IsNullOrWhiteSpace(GetCurrentStreamUrl()), HasPlayerMode());
+        }
+
+        private Size GetExpandedSize()
+        {
+            return new Size(GetToolbarColumns().Count(visible => visible) * (ActionSize + 2) + 4, ActionSize + 6);
+        }
+
         public void UpdateButtonVisibility()
         {
-            bool hasStream = !string.IsNullOrEmpty(GetCurrentStreamUrl());
-            bool hasPlayerMode = HasPlayerMode();
+            if (tlpExpanded == null || CurrentState != BarState.Expanded)
+                return;
 
-            WViewer.Diagnostics.UiLog.WriteLine($"Updating button visibility - HasStream: {hasStream}");
-
-            bool oldRefreshVisible = btnRefresh?.Visible ?? false;
-            bool oldPlayerModeVisible = btnPlayerMode?.Visible ?? false;
-            bool oldFullscreenVisible = btnFullscreen?.Visible ?? false;
-
-            // Neue Sichtbarkeit setzen
-            if (btnRefresh != null)
-                btnRefresh.Visible = hasStream;
-
-            if (btnPlayerMode != null)
-                btnPlayerMode.Visible = hasPlayerMode;
-
-            if (btnFullscreen != null)
-                btnFullscreen.Visible = hasStream;
-
-            UpdatePlayerModeButtonText();
-
-            // Prüfen ob sich etwas geändert hat
-            bool refreshChanged = (btnRefresh?.Visible ?? false) != oldRefreshVisible;
-            bool playerModeChanged = (btnPlayerMode?.Visible ?? false) != oldPlayerModeVisible;
-            bool fullscreenChanged = (btnFullscreen?.Visible ?? false) != oldFullscreenVisible;
-
-            if (refreshChanged || playerModeChanged || fullscreenChanged)
+            var buttons = new[] { btnEdit, btnRefresh, btnPlayerMode, btnFullscreen };
+            var columns = GetToolbarColumns();
+            tlpExpanded.SuspendLayout();
+            try
             {
-                // Anzahl der sichtbaren Buttons neu berechnen
-                int visibleButtons = 1; // Edit
-                if (btnRefresh.Visible) visibleButtons++;
-                if (btnPlayerMode.Visible) visibleButtons++;
-                if (btnFullscreen.Visible) visibleButtons++;
-
-                WViewer.Diagnostics.UiLog.WriteLine($"Visible buttons changed to: {visibleButtons}");
-
-                // Layout und Größe anpassen
-                if (tlpExpanded != null)
+                tlpExpanded.ColumnStyles.Clear();
+                for (int i = 0; i < buttons.Length; i++)
                 {
-                    ConfigureColumnStyles();
-
-                    // NUR wenn wir im Expanded-Zustand sind, Größe direkt anpassen
-                    if (CurrentState == BarState.Expanded)
-                    {
-                        int newExpandedWidth = (visibleButtons * buttonWidth) + paddingTotal + 4;
-
-                        // Sanfte Größenänderung ohne Animation
-                        this.Size = new Size(newExpandedWidth, CollapsedHeight);
-                        UpdatePosition();
-
-                        WViewer.Diagnostics.UiLog.WriteLine($"Resized Expanded bar to: {newExpandedWidth}px");
-                    }
+                    buttons[i].Visible = columns[i];
+                    tlpExpanded.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, columns[i] ? ActionSize + 2 : 0));
                 }
+                Size = GetExpandedSize();
+                UpdatePlayerModeButtonText();
             }
-        }      
+            finally
+            {
+                tlpExpanded.ResumeLayout();
+            }
+            UpdatePosition();
+        }
+
 
         private bool HasPlayerMode()
             => (this.Parent as StreamPanel)?.HasPlayerMode ?? false;
@@ -782,12 +663,10 @@ namespace WViewer.UI.Controls
 
             if (IsPlayerModeActive())
             {
-                btnPlayerMode.Text = "O";
                 btnPlayerMode.AccessibleName = "Show original page";
             }
             else
             {
-                btnPlayerMode.Text = "P";
                 btnPlayerMode.AccessibleName = "Show player";
             }
         }
@@ -803,34 +682,13 @@ namespace WViewer.UI.Controls
             SetTextBoxValueOrPlaceholder(currentUrl);
             SyncQuickLinkSelection(currentUrl);
         }
-        public void RefreshButtonVisibility()
-        {
-            UpdateButtonVisibility();
-            // Wenn wir im Expanded-Zustand sind, direkt die Größe anpassen
-            if (CurrentState == BarState.Expanded && tlpExpanded != null)
-            {
-                int visibleButtons = 1;
-                if (btnRefresh.Visible) visibleButtons++;
-                if (btnPlayerMode?.Visible == true) visibleButtons++;
-                if (btnFullscreen.Visible) visibleButtons++;
-
-                int newExpandedWidth = (visibleButtons * buttonWidth) + paddingTotal + 4;
-
-                if (this.Width != newExpandedWidth)
-                {
-                    this.Size = new Size(newExpandedWidth, CollapsedHeight);
-                    UpdatePosition();
-                }
-            }
-        }
+        public void RefreshButtonVisibility() => UpdateButtonVisibility();
         private void RemoveCurrentContent()
         {
-            // Einfach alle Controls entfernen - Dispose passiert automatisch
-            this.Controls.Clear();
-
-            // Variablen zurücksetzen
+            var previousLayout = tlpExpanded;
             tlpExpanded = null;
             btnFullscreen = btnEdit = btnRefresh = btnPlayerMode = null;
+            previousLayout?.Dispose();
         }
 
         // ========== 6. SETTINGS STATE UI ==========
@@ -926,31 +784,18 @@ namespace WViewer.UI.Controls
         {
             WViewer.Diagnostics.UiLog.WriteLine($"CreateSettingsContent - Container: {container.Size}");
 
-            var layout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 4,
-                Padding = new Padding(10),
-                Margin = new Padding(0),
-                BackColor = UIStyles.Colors.BackgroundDark
-            };
+            var layout = UIStyles.TableLayoutPanels.CreateDark(1, 4);
+            layout.Dock = DockStyle.Fill;
+            layout.Padding = new Padding(10);
 
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24f));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34f));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36f));
 
-            var header = new Label
-            {
-                Text = "Stream settings",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                ForeColor = Color.White,
-                BackColor = UIStyles.Colors.BackgroundDark,
-                Font = new Font(Font.FontFamily, 9f, FontStyle.Bold),
-                Margin = new Padding(0)
-            };
+            var header = UIStyles.Labels.CreateStandard("Stream settings");
+            header.Dock = DockStyle.Fill;
+            header.Margin = new Padding(0);
 
             textBoxPlaceholder = "Paste or enter the stream link here.\r\nLeave empty to disable this view.";
             textBox = UIStyles.TextBoxes.CreateStandard(string.Empty, textBoxPlaceholder);
@@ -981,13 +826,13 @@ namespace WViewer.UI.Controls
             toolTip.SetToolTip(btnDeleteSite, "Delete selected site");
             toolTip.SetToolTip(textBox, "Right-click for more options");
 
-            btnSave = UIStyles.Buttons.CreatePrimary("\uD83D\uDCBE", "Save settings", new Size(38, 30));
+            btnSave = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Save, "Save stream", new Size(ActionSize, ActionSize));
             btnSave.Click += async (s, e) =>
             {
                 await SaveSettingsAsync(GetEnteredUrl());
             };
 
-            btnClose = UIStyles.Buttons.CreateStandard("X", "Cancel", new Size(38, 30));
+            btnClose = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Close, "Close stream settings", new Size(ActionSize, ActionSize));
             btnClose.Click += (s, e) =>
             {
                 if (!string.IsNullOrEmpty(originalUrl) && GetEnteredUrl() != originalUrl)
@@ -998,15 +843,10 @@ namespace WViewer.UI.Controls
 
             ValidateUrlForSaveButton(currentUrl);
 
-            var buttonPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false,
-                Margin = new Padding(0),
-                Padding = new Padding(0),
-                BackColor = UIStyles.Colors.BackgroundDark
-            };
+            var buttonPanel = UIStyles.FlowLayoutPanels.CreateTransparent();
+            buttonPanel.Dock = DockStyle.Fill;
+            buttonPanel.AutoSize = false;
+            buttonPanel.FlowDirection = FlowDirection.RightToLeft;
 
             btnClose.Margin = new Padding(6, 3, 0, 3);
             btnSave.Margin = new Padding(0, 3, 0, 3);
@@ -1026,15 +866,8 @@ namespace WViewer.UI.Controls
 
         private TableLayoutPanel CreateQuickLinkSelectionPanel(ComboBox comboBox)
         {
-            var panel = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 4,
-                RowCount = 1,
-                BackColor = UIStyles.Colors.BackgroundDark,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
-            };
+            var panel = UIStyles.TableLayoutPanels.CreateDark(4, 1);
+            panel.Dock = DockStyle.Fill;
 
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 34f));
@@ -1046,7 +879,7 @@ namespace WViewer.UI.Controls
 
             btnAddSite = UIStyles.Buttons.CreatePrimary(AddIcon, "Add site", new Size(30, 28));
             btnEditSite = UIStyles.Buttons.CreateStandard(EditIcon, "Edit selected site", new Size(30, 28));
-            btnDeleteSite = UIStyles.Buttons.CreateDanger(DeleteIcon, "Delete selected site", new Size(30, 28));
+            btnDeleteSite = UIStyles.Buttons.CreateRed(DeleteIcon, "Delete selected site", new Size(30, 28));
             StyleActionIconButton(btnAddSite);
             StyleActionIconButton(btnEditSite);
             StyleActionIconButton(btnDeleteSite);
@@ -1331,7 +1164,7 @@ namespace WViewer.UI.Controls
             string initialName = existingSite?.Name ?? string.Empty;
             string initialUrl = isEdit ? existingSite.Url : string.Empty;
 
-            using (var dialog = new CustomWFUI.Forms.StyledOptionsForm(title))
+            using (var dialog = UIStyles.Forms.CreateOptionsStandard(title))
             using (var nameBox = UIStyles.TextBoxes.CreateStandard(initialName, "Site name"))
             using (var urlBox = UIStyles.TextBoxes.CreateStandard(initialUrl, "https://example.com/"))
             {
@@ -1700,7 +1533,7 @@ namespace WViewer.UI.Controls
         // ========== 9. SETTINGS - TEXTBOX CONTEXT MENU ==========
         private ContextMenuStrip CreateTextBoxContextMenu()
         {
-            var contextMenu = new ContextMenuStrip();
+            var contextMenu = UIStyles.ContextMenuStrips.CreateStandard();
             contextMenu.ShowImageMargin = false; // WICHTIG: Image-Spalte ausblenden
             contextMenu.ShowCheckMargin = false; // Auch Check-Spalte ausblenden
 

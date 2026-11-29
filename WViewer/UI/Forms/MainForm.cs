@@ -4,8 +4,8 @@ using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using CustomWFUI;
-using CustomWFUI.Controls;
+using ErikwnkWFUI;
+using TitleBarControl = ErikwnkWFUI.Controls.TitleBarControl;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.UI.Controls;
@@ -19,9 +19,11 @@ namespace WViewer.UI.Forms
         // UI Elements
         private TitleBarControl lblTitle;
         private Button btnSettings;
-        private WViewerSettingsForm settingsForm;
-        private ToolTip toolTip;
-        private bool isSettingsDialogOpen;
+        internal event Action<Form> WebsiteWindowRequested;
+        private WorkspaceSettingsSidebar settingsSidebar;
+        private Button updateButton;
+        private Panel workspace;
+        private Panel workspaceContent;
         private TableLayoutPanel streamLayoutPanel;
         private Panel startupGuidePanel;
         private readonly IStreamLayoutService streamLayoutService;
@@ -55,11 +57,8 @@ namespace WViewer.UI.Forms
         private const int OUTER_MARGIN = 2;
         private const int CELL_HORIZONTAL_MARGIN = 1;
         private const int CELL_VERTICAL_MARGIN = 2;
-        private const int TOOLBAR_INNER_PADDING = 8;
         private const int DRAG_TRACKING_INTERVAL_MS = 25;
         private const int WM_SETREDRAW = 0x000B;
-        private const string SettingsIcon = "\uE713";
-        private const string IconFontName = "Segoe MDL2 Assets";
 
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
@@ -96,10 +95,6 @@ namespace WViewer.UI.Forms
             isPresetLoaded = !string.IsNullOrWhiteSpace(activePresetName);
             CreateIntegratedUI();
 
-            this.Resize += MainForm_Resize;
-            this.Move += MainForm_Move;
-            this.ContentPanel.Resize += MainForm_Resize;
-
         }
         private static WViewerStyledFormOptions CreateFormOptions()
         {
@@ -109,6 +104,7 @@ namespace WViewer.UI.Forms
                 BorderSize = 3,
                 Resizable = true,
                 Title = "WViewer",
+                Icon = SettingsSidebar.AppLogo,
                 TitleTextAlign = ContentAlignment.MiddleCenter,
                 ShowMinimizeButton = true,
                 ShowMaximizeButton = true,
@@ -211,7 +207,7 @@ namespace WViewer.UI.Forms
 
         private void SavePresetState(bool showToast = true)
         {
-            if (isRestoringPreset || !isPresetLoaded || presetService == null)
+            if (isRestoringPreset || !isPresetLoaded || string.IsNullOrWhiteSpace(activePresetName) || presetService == null)
                 return;
 
             if (fullscreenController.IsActive && fullscreenController.Panel != null)
@@ -227,13 +223,11 @@ namespace WViewer.UI.Forms
                 UpdateStreamUrlsList();
             }
 
-            int cellCount = rows * columns;
             var preset = new StreamPreset
             {
                 Name = activePresetName,
                 LayoutName = currentLayoutName,
                 StreamUrls = streamUrls
-                    .Take(cellCount)
                     .Select(url => url ?? string.Empty)
                     .ToList()
             };
@@ -252,13 +246,13 @@ namespace WViewer.UI.Forms
         // ========== 1. UI CREATION METHODS ==========
         private void CreateIntegratedUI()
         {
-            ClearContentPanelControls();
-            ClearControlCollection(this.TitleBarControlsPanel);
-            streamLayoutPanel = null;
-            startupGuidePanel = null;
+            workspace = UIStyles.Panels.CreateDark();
+            workspaceContent = UIStyles.Panels.CreateDark();
+            workspace.Controls.Add(workspaceContent);
+            ContentPanel.Controls.Add(workspace);
+            ContentPanel.Controls.Add(CreateWorkspaceToolbar());
+            workspaceContent.Resize += (sender, args) => UpdateStreamLayoutPosition();
             CreateLblTitle();
-            CreateTitleBarControls();
-            CreateToolTips();
 
             lblTitle.Height = TOP_BAR_EXPANDED_HEIGHT;
 
@@ -272,18 +266,17 @@ namespace WViewer.UI.Forms
                 CreateStartupGuidePage();
             }
 
-            UpdateTitleBarControlsLayout();
             UpdateStreamLayoutPosition();
             UpdateTopBarAutoHideState();
         }
 
         private void ClearContentPanelControls()
         {
-            if (ContentPanel == null)
+            if (workspaceContent == null)
                 return;
 
             DetachContentPanelDragHandlers();
-            ClearControlCollection(ContentPanel);
+            ClearControlCollection(workspaceContent);
             streamLayoutPanel = null;
             startupGuidePanel = null;
         }
@@ -323,171 +316,164 @@ namespace WViewer.UI.Forms
 
         private void CreateStartupGuidePage()
         {
-            startupGuidePanel = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = UIStyles.Colors.BackgroundBlack,
-                Padding = new Padding(36)
-            };
-
-            var layout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 5,
-                BackColor = UIStyles.Colors.BackgroundBlack,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
-            };
+            startupGuidePanel = UIStyles.Panels.CreateDark();
+            startupGuidePanel.Padding = new Padding(36);
+            var layout = UIStyles.TableLayoutPanels.CreateTransparent(1, 4);
+            layout.Dock = DockStyle.Fill;
 
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 40f));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32f));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42f));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 74f));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44f));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 60f));
 
-            var title = new Label
+            var address = UIStyles.TextBoxes.CreateStandard("", "https://example.com");
+            address.AccessibleName = "Website address";
+            address.Dock = DockStyle.Fill;
+            address.Margin = new Padding(0, 0, 8, 0);
+            var open = UIStyles.Buttons.CreatePrimary("Open website", "Open a website in its own window", new Size(128, 32));
+            open.Dock = DockStyle.Fill;
+            open.Margin = Padding.Empty;
+            open.Click += (s, e) => OpenWebsite(address.Text);
+            address.KeyDown += (s, e) =>
             {
-                Text = "Welcome to WViewer",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.BottomCenter,
-                ForeColor = Color.White,
-                BackColor = UIStyles.Colors.BackgroundBlack,
-                Font = new Font(Font.FontFamily, 18f, FontStyle.Bold)
+                if (e.KeyCode != Keys.Enter)
+                    return;
+                e.SuppressKeyPress = true;
+                OpenWebsite(address.Text);
             };
 
-            var copy = new Label
-            {
-                Text = "Create a preset or load an existing one to start arranging stream views.",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter,
-                ForeColor = Color.Gainsboro,
-                BackColor = UIStyles.Colors.BackgroundBlack,
-                Font = new Font(Font.FontFamily, 10f, FontStyle.Regular)
-            };
+            var websiteRow = UIStyles.TableLayoutPanels.CreateTransparent(2, 1);
+            websiteRow.Dock = DockStyle.Fill;
+            websiteRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            websiteRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 128));
+            websiteRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            websiteRow.Controls.Add(address, 0, 0);
+            websiteRow.Controls.Add(open, 1, 0);
 
-            var actions = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                AutoSize = false,
-                BackColor = UIStyles.Colors.BackgroundBlack,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
-            };
-
-            var btnCreatePreset = UIStyles.Buttons.CreatePrimary("New preset", "Create a new preset", new Size(120, 32));
-            btnCreatePreset.Click += (s, e) => CreateNewPresetFromUserInput();
+            var actions = UIStyles.FlowLayoutPanels.CreateTransparent();
+            actions.MinimumSize = Size.Empty;
+            actions.Dock = DockStyle.Fill;
+            actions.AutoSize = false;
+            actions.Padding = new Padding(0, 8, 0, 0);
+            var multiview = UIStyles.Buttons.CreateStandard("Multiview", "Open the multiview workspace", new Size(120, 32));
+            multiview.Margin = new Padding(0, 0, 8, 0);
+            multiview.Click += (s, e) => LoadPresetIntoWindow(StreamPreset.CreateEmptyStartupPreset(), false);
 
             var btnOpenPresetList = UIStyles.Buttons.CreateStandard("Presets", "Open preset list", new Size(110, 32));
-            btnOpenPresetList.Click += (s, e) => ShowSettingsForm(true);
+            btnOpenPresetList.Margin = Padding.Empty;
+            btnOpenPresetList.Click += (s, e) => ShowSettingsSidebar(true);
 
-            actions.Controls.Add(btnCreatePreset);
+            actions.Controls.Add(multiview);
             actions.Controls.Add(btnOpenPresetList);
-            actions.Resize += (s, e) =>
-            {
-                int totalWidth = actions.Controls.Cast<Control>().Sum(control => control.Width + control.Margin.Horizontal);
-                actions.Padding = new Padding(Math.Max(0, (actions.ClientSize.Width - totalWidth) / 2), 6, 0, 0);
-            };
-
-            layout.Controls.Add(title, 0, 1);
-            layout.Controls.Add(copy, 0, 2);
-            layout.Controls.Add(actions, 0, 3);
+            layout.Controls.Add(websiteRow, 0, 1);
+            layout.Controls.Add(actions, 0, 2);
 
             startupGuidePanel.Controls.Add(layout);
-            ContentPanel.Controls.Add(startupGuidePanel);
+            workspaceContent.Controls.Add(startupGuidePanel);
         }
 
-        private void CreateTitleBarControls()
+        private void OpenWebsite(string address)
         {
-            btnSettings = UIStyles.Buttons.CreateStandard(SettingsIcon, "Open settings", new Size(30, 26));
-            btnSettings.Font = new Font(IconFontName, 10f, FontStyle.Regular);
-            btnSettings.TextAlign = ContentAlignment.MiddleCenter;
-            btnSettings.Padding = new Padding(0);
+            if (!WebsiteForm.TryGetAddress(address, out Uri uri))
+            {
+                ErrorNotification.ShowWarning("Enter a valid HTTP or HTTPS address.", "Website", this);
+                return;
+            }
+
+            WebsiteWindowRequested?.Invoke(new WebsiteForm(uri));
+        }
+
+        private Control CreateWorkspaceToolbar()
+        {
+            var toolbar = UIStyles.FlowLayoutPanels.CreateTransparent();
+            toolbar.MinimumSize = Size.Empty;
+            toolbar.AutoSize = false;
+            toolbar.Dock = DockStyle.Top;
+            toolbar.Height = 44;
+            toolbar.Padding = new Padding(8, 6, 8, 6);
+
+            btnSettings = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, "Settings", new Size(32, 32));
             btnSettings.AccessibleName = "Settings";
-            btnSettings.Click += (s, e) => ToggleSettingsForm();
-            this.TitleBarControlsPanel.Controls.Add(btnSettings);
-            UpdateTitleBarControlsLayout();
-        }
-
-        private void ToggleSettingsForm()
-        {
-            ShowSettingsForm();
-        }
-
-        private void ShowSettingsForm(bool openPresetDropDown = false)
-        {
-            if (isSettingsDialogOpen)
+            btnSettings.Margin = new Padding(0, 0, 8, 0);
+            btnSettings.Click += (sender, args) =>
             {
-                settingsForm?.Activate();
-                return;
+                if (settingsSidebar?.Visible == true)
+                    HideSettingsSidebar();
+                else
+                    ShowSettingsSidebar();
+            };
+
+            var newWebsite = UIStyles.Buttons.CreateStandard("New website", "Open a website window", new Size(116, 32));
+            newWebsite.Margin = Padding.Empty;
+            newWebsite.Click += (sender, args) =>
+            {
+                using (var dialog = UIStyles.Forms.CreateInputStandard("Website address", "New website", placeholder: "https://example.com"))
+                {
+                    dialog.StartPosition = FormStartPosition.CenterParent;
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                        OpenWebsite(dialog.InputTextBox.Text);
+                }
+            };
+
+            toolbar.Controls.Add(btnSettings);
+            toolbar.Controls.Add(newWebsite);
+            return toolbar;
+        }
+
+        private void ShowSettingsSidebar(bool focusPresets = false)
+        {
+            if (settingsSidebar == null)
+            {
+                settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts);
+                settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
+                settingsSidebar.NonePresetSelected += (sender, args) => ReturnToStartupPage();
+                settingsSidebar.CreatePresetRequested += (sender, args) => CreateNewPresetFromUserInput();
+                settingsSidebar.PresetSelected += SettingsForm_PresetSelected;
+                settingsSidebar.RenamePresetRequested += SettingsForm_RenamePresetRequested;
+                settingsSidebar.DeletePresetRequested += SettingsForm_DeletePresetRequested;
+                settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
+                settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
+                workspace.Controls.Add(settingsSidebar);
             }
 
-            EnsureSettingsForm();
             RefreshSettingsFormState();
-            PositionSettingsForm();
-
-            settingsForm.TopMost = TopMost;
-
-            if (openPresetDropDown)
-                settingsForm.OpenPresetDropDown();
-
-            isSettingsDialogOpen = true;
-
-            try
+            if (updateButton == null)
             {
-                settingsForm.ShowDialog(this);
+                updateButton = CompositionRoot.CreateUpdateAvailableButtonIfAvailable(this);
+                if (updateButton != null)
+                    settingsSidebar.AddRow(updateButton);
             }
-            finally
-            {
-                isSettingsDialogOpen = false;
-                RefreshSettingsFormState();
-            }
+
+            settingsSidebar.Show();
+            if (focusPresets)
+                settingsSidebar.FocusPresets();
         }
 
-        private void EnsureSettingsForm()
+        private void HideSettingsSidebar()
         {
-            if (settingsForm != null && !settingsForm.IsDisposed)
-                return;
+            settingsSidebar.Hide();
+            btnSettings.Focus();
+        }
 
-            settingsForm = new WViewerSettingsForm(streamLayoutService.SupportedLayouts);
-            settingsForm.NonePresetSelected += (s, e) => ReturnToStartupPage();
-            settingsForm.CreatePresetRequested += (s, e) => CreateNewPresetFromUserInput();
-            settingsForm.PresetSelected += SettingsForm_PresetSelected;
-            settingsForm.RenamePresetRequested += SettingsForm_RenamePresetRequested;
-            settingsForm.DeletePresetRequested += SettingsForm_DeletePresetRequested;
-            settingsForm.LayoutSelected += SettingsForm_LayoutSelected;
-            settingsForm.TopMostChanged += SettingsForm_TopMostChanged;
-            settingsForm.FormClosed += (s, e) => settingsForm = null;
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && settingsSidebar?.ContainsFocus == true)
+            {
+                HideSettingsSidebar();
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         private void RefreshSettingsFormState()
         {
-            if (settingsForm == null || settingsForm.IsDisposed)
+            if (settingsSidebar == null)
                 return;
 
-            settingsForm.SetPresets(presetService.LoadPresets(), activePresetName, isPresetLoaded);
-            settingsForm.SetSelectedLayout(currentLayoutName);
-            settingsForm.SetTopMost(TopMost);
-        }
-
-        private void PositionSettingsForm()
-        {
-            if (settingsForm == null || settingsForm.IsDisposed)
-                return;
-
-            Rectangle workingArea = Screen.FromControl(this).WorkingArea;
-            Rectangle ownerBounds = WindowState == FormWindowState.Minimized
-                ? RestoreBounds
-                : Bounds;
-
-            int x = ownerBounds.Left + ((ownerBounds.Width - settingsForm.Width) / 2);
-            int y = ownerBounds.Top + ((ownerBounds.Height - settingsForm.Height) / 2);
-
-            settingsForm.Location = new Point(
-                Math.Max(workingArea.Left, Math.Min(x, workingArea.Right - settingsForm.Width)),
-                Math.Max(workingArea.Top, Math.Min(y, workingArea.Bottom - settingsForm.Height)));
+            settingsSidebar.SetPresets(presetService.LoadPresets(), activePresetName, isPresetLoaded);
+            settingsSidebar.SetSelectedLayout(currentLayoutName);
+            settingsSidebar.SetTopMost(TopMost);
         }
 
         private void SettingsForm_PresetSelected(string selectedPresetName)
@@ -555,13 +541,13 @@ namespace WViewer.UI.Forms
             if (string.IsNullOrWhiteSpace(presetName))
                 return;
 
-            var result = CustomWFUI.Forms.CustomMessageBox.Show(
+            var result = ErikwnkWFUI.Forms.MessageBox.Show(
                 $"Delete preset \"{presetName}\"?",
                 "Delete preset",
-                CustomWFUI.Forms.CustomMessageBoxButtons.YesNo,
-                CustomWFUI.Forms.CustomMessageBoxIcon.Warning,
-                GetDialogOwnerForm(),
-                CustomWFUI.Forms.CustomMessageBoxSize.Small);
+                ErikwnkWFUI.Forms.MessageBoxButtons.YesNo,
+                ErikwnkWFUI.Forms.MessageBoxIcon.Warning,
+                this,
+                ErikwnkWFUI.Forms.MessageBoxSize.Small);
 
             if (result != DialogResult.Yes)
             {
@@ -584,14 +570,6 @@ namespace WViewer.UI.Forms
                 ReturnToStartupPage(false, false);
             else
                 RefreshSettingsFormState();
-        }
-
-        private void SettingsForm_TopMostChanged(bool topMost)
-        {
-            TopMost = topMost;
-
-            if (settingsForm != null && !settingsForm.IsDisposed)
-                settingsForm.TopMost = topMost;
         }
 
         private void LoadPresetIntoWindow(StreamPreset preset, bool showToast = true)
@@ -693,7 +671,9 @@ namespace WViewer.UI.Forms
             {
                 Name = presetName,
                 LayoutName = currentLayoutName,
-                StreamUrls = new List<string>()
+                StreamUrls = isPresetLoaded && string.IsNullOrWhiteSpace(activePresetName)
+                    ? new List<string>(streamUrls)
+                    : new List<string>()
             };
 
             if (!streamLayoutService.TryGetLayout(preset.LayoutName, out var layout))
@@ -719,7 +699,7 @@ namespace WViewer.UI.Forms
 
         private string PromptForPresetName(string title, string labelText, string initialName, string acceptText)
         {
-            using (var dialog = new CustomWFUI.Forms.StyledOptionsForm(title))
+            using (var dialog = UIStyles.Forms.CreateOptionsStandard(title))
             using (var textBox = UIStyles.TextBoxes.CreateStandard(initialName ?? string.Empty, "Preset name"))
             {
                 dialog.StartPosition = FormStartPosition.CenterParent;
@@ -733,73 +713,61 @@ namespace WViewer.UI.Forms
                     textBox.SelectAll();
                 };
 
-                return dialog.ShowDialog(GetDialogOwnerForm()) == DialogResult.OK
+                return dialog.ShowDialog(this) == DialogResult.OK
                     ? textBox.Text
                     : string.Empty;
             }
         }
 
-        private Form GetDialogOwnerForm()
-        {
-            return settingsForm != null && !settingsForm.IsDisposed && settingsForm.Visible
-                ? (Form)settingsForm
-                : this;
-        }
-
         private static bool IsReservedPresetName(string presetName)
         {
-            return string.Equals(presetName, WViewerSettingsForm.NonePresetText, StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(presetName, WViewerSettingsForm.CreatePresetText, StringComparison.OrdinalIgnoreCase);
+            return string.Equals(presetName, WorkspaceSettingsSidebar.NonePresetText, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(presetName, WorkspaceSettingsSidebar.CreatePresetText, StringComparison.OrdinalIgnoreCase);
         }
 
         private void ShowInfoMessage(string message, string title)
         {
-            CustomWFUI.Forms.CustomMessageBox.Show(
+            ErikwnkWFUI.Forms.MessageBox.Show(
                 message,
                 title,
-                CustomWFUI.Forms.CustomMessageBoxButtons.OK,
-                CustomWFUI.Forms.CustomMessageBoxIcon.Info,
-                GetDialogOwnerForm(),
-                CustomWFUI.Forms.CustomMessageBoxSize.Small);
+                ErikwnkWFUI.Forms.MessageBoxButtons.OK,
+                ErikwnkWFUI.Forms.MessageBoxIcon.Info,
+                this,
+                ErikwnkWFUI.Forms.MessageBoxSize.Small);
         }
 
         private void CreateStreamLayoutArea()
         {
-            this.ContentPanel.AllowDrop = true;
+            workspaceContent.AllowDrop = true;
             AttachContentPanelDragHandlers();
 
-            streamLayoutPanel = new TableLayoutPanel
-            {
-                BackColor = UIStyles.Colors.Black,
-                CellBorderStyle = TableLayoutPanelCellBorderStyle.None,
-                Margin = new Padding(0),
-                Padding = new Padding(0),
-                AllowDrop = true
-            };
+            streamLayoutPanel = UIStyles.TableLayoutPanels.CreateDark(columns, rows);
+            streamLayoutPanel.BackColor = UIStyles.Colors.Black;
+            streamLayoutPanel.AllowDrop = true;
             streamLayoutPanel.DragOver += StreamLayoutPanel_DragOver;
             streamLayoutPanel.DragLeave += StreamLayoutPanel_DragLeave;
             streamLayoutPanel.DragEnter += StreamLayoutPanel_DragEnter;
             streamLayoutPanel.DragDrop += StreamLayoutPanel_DragDrop;
 
-            this.ContentPanel.Controls.Add(streamLayoutPanel);
+            workspaceContent.Controls.Add(streamLayoutPanel);
             UpdateStreamLayoutPosition();
         }
 
         private void AttachContentPanelDragHandlers()
         {
             DetachContentPanelDragHandlers();
-            this.ContentPanel.DragOver += StreamLayoutPanel_DragOver;
-            this.ContentPanel.DragLeave += StreamLayoutPanel_DragLeave;
-            this.ContentPanel.DragEnter += StreamLayoutPanel_DragEnter;
-            this.ContentPanel.DragDrop += StreamLayoutPanel_DragDrop;
+            workspaceContent.DragOver += StreamLayoutPanel_DragOver;
+            workspaceContent.DragLeave += StreamLayoutPanel_DragLeave;
+            workspaceContent.DragEnter += StreamLayoutPanel_DragEnter;
+            workspaceContent.DragDrop += StreamLayoutPanel_DragDrop;
         }
 
         private void DetachContentPanelDragHandlers()
         {
-            this.ContentPanel.DragOver -= StreamLayoutPanel_DragOver;
-            this.ContentPanel.DragLeave -= StreamLayoutPanel_DragLeave;
-            this.ContentPanel.DragEnter -= StreamLayoutPanel_DragEnter;
-            this.ContentPanel.DragDrop -= StreamLayoutPanel_DragDrop;
+            workspaceContent.DragOver -= StreamLayoutPanel_DragOver;
+            workspaceContent.DragLeave -= StreamLayoutPanel_DragLeave;
+            workspaceContent.DragEnter -= StreamLayoutPanel_DragEnter;
+            workspaceContent.DragDrop -= StreamLayoutPanel_DragDrop;
         }
         private void StreamLayoutPanel_DragOver(object sender, DragEventArgs e)
         {
@@ -920,13 +888,6 @@ namespace WViewer.UI.Forms
 
 
 
-        private void CreateToolTips()
-        {
-            toolTip?.Dispose();
-            toolTip = UIStyles.ToolTips.CreateToolTip();
-            toolTip.SetToolTip(btnSettings, "Open settings");
-        }
-
         private static void SetRedraw(Control control, bool enabled)
         {
             if (control == null || !control.IsHandleCreated)
@@ -982,7 +943,7 @@ namespace WViewer.UI.Forms
         {
             if (streamLayoutPanel == null) return;
 
-            var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel>().ToList();
+            var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel>().OrderBy(panel => (int)panel.Tag).ToList();
             var reusedPanels = new HashSet<StreamPanel>();
             var panelsToDispose = new List<StreamPanel>();
             int totalCells = rows * columns;
@@ -1042,10 +1003,7 @@ namespace WViewer.UI.Forms
                     .Where(panel => !reusedPanels.Contains(panel))
                     .ToList();
 
-                streamUrls = layoutUrls
-                    .Take(totalCells)
-                    .Select(url => url ?? string.Empty)
-                    .ToList();
+                streamUrls = layoutUrls;
             }
             finally
             {
@@ -1060,17 +1018,17 @@ namespace WViewer.UI.Forms
         }
         private void UpdateStreamUrlsList()
         {
-            streamUrls.Clear();
-
             if (streamLayoutPanel == null)
                 return;
 
+            int cellCount = streamLayoutPanel.RowCount * streamLayoutPanel.ColumnCount;
+            streamLayoutService.EnsureCapacity(streamUrls, cellCount);
             for (int r = 0; r < streamLayoutPanel.RowCount; r++)
             {
                 for (int c = 0; c < streamLayoutPanel.ColumnCount; c++)
                 {
                     var panel = streamLayoutPanel.GetControlFromPosition(c, r) as StreamPanel;
-                    streamUrls.Add(panel?.StreamUrl ?? string.Empty);
+                    streamUrls[(r * streamLayoutPanel.ColumnCount) + c] = panel?.StreamUrl ?? string.Empty;
                 }
             }
 
@@ -1090,8 +1048,8 @@ namespace WViewer.UI.Forms
 
             int x = OUTER_MARGIN;
             int y = OUTER_MARGIN;
-            int width = this.ContentPanel.ClientSize.Width - (2 * OUTER_MARGIN);
-            int height = this.ContentPanel.ClientSize.Height - y - OUTER_MARGIN;
+            int width = workspaceContent.ClientSize.Width - (2 * OUTER_MARGIN);
+            int height = workspaceContent.ClientSize.Height - y - OUTER_MARGIN;
 
             streamLayoutPanel.Location = new Point(x, y);
             streamLayoutPanel.Size = new Size(Math.Max(0, width), Math.Max(0, height));
@@ -1144,8 +1102,12 @@ namespace WViewer.UI.Forms
             rows = dimensions.Rows;
             columns = dimensions.Columns;
 
-            if (isPresetLoaded)
-                UpdateStreamLayout();
+            if (!isPresetLoaded)
+            {
+                isPresetLoaded = true;
+                EnsureStreamLayoutAreaVisible();
+            }
+            UpdateStreamLayout();
 
             NotifyAllFloatingBars();
             RefreshSettingsFormState();
@@ -1173,49 +1135,13 @@ namespace WViewer.UI.Forms
         }
         public bool IsLayoutOneByOne() => rows == 1 && columns == 1;
 
-        // ========== 8. EVENT HANDLERS ==========
-        private void MainForm_Resize(object sender, EventArgs e)
-        {
-            UpdateTitleBarControlsLayout();
-            UpdateStreamLayoutPosition();
-
-            if (settingsForm?.Visible == true)
-                PositionSettingsForm();
-        }
-        private void MainForm_Move(object sender, EventArgs e)
-        {
-            if (settingsForm?.Visible == true)
-                PositionSettingsForm();
-        }
-        private void UpdateTitleBarControlsLayout()
-        {
-            if (btnSettings == null)
-                return;
-
-            int top = Math.Max(0, (TOP_BAR_EXPANDED_HEIGHT - btnSettings.Height) / 2);
-            btnSettings.Location = new Point(TOOLBAR_INNER_PADDING, top);
-
-            SetTitleBarControlsWidth(btnSettings.Right + TOOLBAR_INNER_PADDING);
-        }
-
         // ========== 9. DISPOSE ==========
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             isFormClosing = true;
             SavePresetState(false);
-            toolTip?.Dispose();
-            toolTip = null;
-            DisposeSettingsForm();
             base.OnFormClosing(e);
         }
 
-        private void DisposeSettingsForm()
-        {
-            var formToDispose = settingsForm;
-            settingsForm = null;
-
-            if (formToDispose != null && !formToDispose.IsDisposed)
-                formToDispose.Dispose();
-        }
     }
 }
