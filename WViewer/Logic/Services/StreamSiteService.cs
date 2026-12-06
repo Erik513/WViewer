@@ -1,3 +1,4 @@
+using WViewer.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,7 +51,7 @@ namespace WViewer.Logic.Services
 
             if (duplicateExists)
             {
-                errorMessage = "A site with this URL already exists.";
+                errorMessage = Loc.S("A site with this URL already exists.");
                 return false;
             }
 
@@ -64,7 +65,7 @@ namespace WViewer.Logic.Services
 
             if (!streamSiteRepository.SaveSites(NormalizeSites(sites)))
             {
-                errorMessage = "The site could not be saved.";
+                errorMessage = Loc.S("The site could not be saved.");
                 return false;
             }
 
@@ -115,7 +116,7 @@ namespace WViewer.Logic.Services
 
             if (site == null)
             {
-                errorMessage = "Site data is missing.";
+                errorMessage = Loc.S("Site data is missing.");
                 return false;
             }
 
@@ -129,7 +130,7 @@ namespace WViewer.Logic.Services
             string url = NormalizeUrl(validation.RepairedUrl);
             if (string.IsNullOrWhiteSpace(url))
             {
-                errorMessage = "Site URL cannot be empty.";
+                errorMessage = Loc.S("Site URL cannot be empty.");
                 return false;
             }
 

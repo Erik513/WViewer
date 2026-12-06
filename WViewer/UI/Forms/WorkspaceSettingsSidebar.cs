@@ -4,7 +4,10 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using ErikwnkWFUI;
+using PropertyRow = ErikwnkWFUI.Controls.PropertyRow;
+using ErikwnkWFUI.Styles;
 using ToggleSwitch = ErikwnkWFUI.Controls.ToggleSwitch;
+using WViewer.Localization;
 using WViewer.Logic.Models;
 using WViewer.UI.Controls;
 
@@ -23,7 +26,8 @@ namespace WViewer.UI.Forms
         private readonly Button btnRenamePreset;
         private readonly Button btnDeletePreset;
         private readonly ToolTip toolTip;
-        private readonly TableLayoutPanel streamAddresses;
+        private const int MaxAddressRows = 16;
+        private readonly List<PropertyRow> addressRows = new List<PropertyRow>();
         private readonly List<TextBox> addressFields = new List<TextBox>();
 
         private bool isUpdating;
@@ -42,11 +46,11 @@ namespace WViewer.UI.Forms
             this.supportedLayouts = (supportedLayouts ?? Enumerable.Empty<StreamLayoutOption>()).ToList();
 
             cmbPreset = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            cmbPreset.AccessibleName = "Preset";
+            UIStyles.Localize(cmbPreset, c => c.AccessibleName = Loc.S("Preset"));
             cmbPreset.SelectedIndexChanged += CmbPreset_SelectedIndexChanged;
 
             cmbLayout = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            cmbLayout.AccessibleName = "Multiview layout";
+            UIStyles.Localize(cmbLayout, c => c.AccessibleName = Loc.S("Multiview layout"));
             cmbLayout.DisplayMember = nameof(StreamLayoutOption.DisplayName);
             cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
 
@@ -55,101 +59,93 @@ namespace WViewer.UI.Forms
 
             cbTopMost = UIStyles.ToggleSwitches.CreateStandard(
                 false,
-                "Window stays above other windows",
-                "Window can be covered by other windows");
+                Loc.S("Window stays above other windows"),
+                Loc.S("Window can be covered by other windows"));
+            UIStyles.Localize(cbTopMost, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("Window stays above other windows");
+                t.ToolTipTextUnchecked = Loc.S("Window can be covered by other windows");
+            });
             cbTopMost.Size = new Size(44, 24);
             cbTopMost.CheckedChanged += CbTopMost_CheckedChanged;
 
-            btnCreatePreset = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Add, "Save new preset", new Size(ControlHeight, ControlHeight));
+            btnCreatePreset = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Add, Loc.S("Save new preset"), new Size(ControlHeight, ControlHeight));
+            Loc.BindButtonToolTip(btnCreatePreset, "Save new preset");
             btnCreatePreset.Click += (s, e) => CreatePresetRequested?.Invoke(this, EventArgs.Empty);
 
-            btnRenamePreset = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Edit, "Rename preset", new Size(ControlHeight, ControlHeight));
+            btnRenamePreset = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Edit, Loc.S("Rename preset"), new Size(ControlHeight, ControlHeight));
+            Loc.BindButtonToolTip(btnRenamePreset, "Rename preset");
             btnRenamePreset.Click += (s, e) => RenameSelectedPreset();
 
-            btnDeletePreset = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Delete, "Delete preset", new Size(ControlHeight, ControlHeight));
+            btnDeletePreset = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Delete, Loc.S("Delete preset"), new Size(ControlHeight, ControlHeight));
+            Loc.BindButtonToolTip(btnDeletePreset, "Delete preset");
             btnDeletePreset.Click += (s, e) => DeleteSelectedPreset();
 
             toolTip = UIStyles.ToolTips.CreateToolTip();
-            toolTip.SetToolTip(cmbPreset, "Choose None to return to the start page");
-            toolTip.SetToolTip(cmbLayout, "Select the stream grid layout");
-            toolTip.SetToolTip(cbTopMost, "Keep this window above other windows");
-            toolTip.SetToolTip(btnCreatePreset, "Create a new preset");
-            toolTip.SetToolTip(btnRenamePreset, "Rename the selected preset");
-            toolTip.SetToolTip(btnDeletePreset, "Delete the selected preset");
+            Loc.BindToolTip(toolTip, cmbPreset, "Choose None to return to the start page");
+            Loc.BindToolTip(toolTip, cmbLayout, "Select the stream grid layout");
+            Loc.BindToolTip(toolTip, cbTopMost, "Keep this window above other windows");
+            Loc.BindToolTip(toolTip, btnCreatePreset, "Create a new preset");
+            Loc.BindToolTip(toolTip, btnRenamePreset, "Rename the selected preset");
+            Loc.BindToolTip(toolTip, btnDeletePreset, "Delete the selected preset");
 
             AddField("Multiview layout", cmbLayout);
-            streamAddresses = UIStyles.TableLayoutPanels.CreateTransparent(1, 0);
-            streamAddresses.AutoSize = true;
-            streamAddresses.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            streamAddresses.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            streamAddresses.Visible = false;
-            AddRow(streamAddresses, 0);
-            AddRow(UIStyles.Panels.CreateTransparent(), 8);
+            CreateAddressRows();
             AddField("Preset", cmbPreset);
-            AddRow(CreatePresetActionsPanel(), 40);
+            AddField("Manage preset", CreatePresetActionsPanel());
 
-            var windowRow = UIStyles.TableLayoutPanels.CreateTransparent(2, 1);
-            windowRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            windowRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
-            var topMostLabel = UIStyles.Labels.CreateStandard("Always on top");
-            topMostLabel.Dock = DockStyle.Fill;
-            cbTopMost.AccessibleName = "Always on top";
-            cbTopMost.Anchor = AnchorStyles.Right;
-            windowRow.Controls.Add(topMostLabel, 0, 0);
-            windowRow.Controls.Add(cbTopMost, 1, 0);
-            AddRow(windowRow);
+            cbTopMost.Anchor = AnchorStyles.Left;
+            UIStyles.Localize(cbTopMost, t => t.AccessibleName = Loc.S("Always on top"));
+            AddField("Always on top", cbTopMost);
+            UIStyles.LanguageChanged += OnLanguageChanged;
             UpdatePresetActionState();
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            cmbPreset.Refresh();
+        }
+
+        private void CreateAddressRows()
+        {
+            for (int index = 0; index < MaxAddressRows; index++)
+            {
+                int slot = index;
+                var field = UIStyles.TextBoxes.CreateStandard("", Loc.S("Website {0}", slot + 1));
+                UIStyles.Localize(field, f => ((ErikwnkWFUI.Controls.TextField)f).Placeholder = Loc.S("Website {0}", slot + 1));
+                UIStyles.Localize(field, f => f.AccessibleName = Loc.S("Website {0}", slot + 1));
+                DroppedTextReader.EnableLinkDrop(field, text =>
+                {
+                    field.Text = text;
+                    StreamAddressSubmitted?.Invoke(slot, text);
+                });
+                field.KeyDown += (sender, args) =>
+                {
+                    if (args.KeyCode == Keys.Enter)
+                    {
+                        args.SuppressKeyPress = true;
+                        StreamAddressSubmitted?.Invoke(slot, field.Text);
+                    }
+                };
+
+                var row = Table.AddRow(() => Loc.S("Website {0}", slot + 1), field);
+                row.Visible = false;
+                addressFields.Add(field);
+                addressRows.Add(row);
+            }
         }
 
         internal void SetStreamAddresses(IReadOnlyList<string> addresses, int slots)
         {
-            int fieldCount = slots > 1 ? slots : 0;
-            if (fieldCount != addressFields.Count)
+            int fieldCount = slots > 1 ? Math.Min(slots, MaxAddressRows) : 0;
+            for (int index = 0; index < MaxAddressRows; index++)
             {
-                streamAddresses.SuspendLayout();
-                try
-                {
-                    while (streamAddresses.Controls.Count > 0)
-                        streamAddresses.Controls[0].Dispose();
-                    streamAddresses.RowStyles.Clear();
-                    streamAddresses.RowCount = fieldCount;
-                    addressFields.Clear();
-
-                    for (int index = 0; index < fieldCount; index++)
-                    {
-                        int slot = index;
-                        var field = UIStyles.TextBoxes.CreateStandard("", $"Website {slot + 1}");
-                        field.AccessibleName = $"Website {slot + 1}";
-                        field.AutoSize = false;
-                        field.Dock = DockStyle.Fill;
-                        field.Margin = new Padding(0, 4, 0, 0);
-                        DroppedTextReader.EnableLinkDrop(field, text =>
-                        {
-                            field.Text = text;
-                            StreamAddressSubmitted?.Invoke(slot, text);
-                        });
-                        field.KeyDown += (sender, args) =>
-                        {
-                            if (args.KeyCode == Keys.Enter)
-                            {
-                                args.SuppressKeyPress = true;
-                                StreamAddressSubmitted?.Invoke(slot, field.Text);
-                            }
-                        };
-                        streamAddresses.RowStyles.Add(new RowStyle(SizeType.Absolute, ControlHeight + 4));
-                        streamAddresses.Controls.Add(field, 0, slot);
-                        addressFields.Add(field);
-                    }
-                    streamAddresses.Visible = fieldCount > 0;
-                }
-                finally
-                {
-                    streamAddresses.ResumeLayout();
-                }
+                addressRows[index].Visible = index < fieldCount;
+                SetStreamAddress(index, index < fieldCount && index < addresses.Count ? addresses[index] : "");
             }
-            for (int index = 0; index < fieldCount; index++)
-                SetStreamAddress(index, index < addresses.Count ? addresses[index] : "");
         }
+
+        internal int VisibleStreamAddressCount => addressRows.Count(row => row.Visible);
 
         internal void SetStreamAddress(int slot, string address)
         {
@@ -232,7 +228,10 @@ namespace WViewer.UI.Forms
         protected override void Dispose(bool disposing)
         {
             if (disposing)
+            {
+                UIStyles.LanguageChanged -= OnLanguageChanged;
                 toolTip?.Dispose();
+            }
 
             base.Dispose(disposing);
         }
@@ -372,7 +371,7 @@ namespace WViewer.UI.Forms
             public string PresetName { get; }
             public bool IsNone { get; }
 
-            public override string ToString() => Text;
+            public override string ToString() => IsNone ? Loc.S(NonePresetText) : Text;
         }
     }
 }

@@ -1,3 +1,4 @@
+using WViewer.Localization;
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -41,11 +42,11 @@ namespace WViewer
             BringExistingInstanceToFront();
 
             ErikwnkWFUI.Forms.MessageBox.Show(
-                "WViewer is already running.",
+                Loc.S("WViewer is already running."),
                 "WViewer",
                 ErikwnkWFUI.Forms.MessageBoxButtons.OK,
                 ErikwnkWFUI.Forms.MessageBoxIcon.Info,
-                size: ErikwnkWFUI.Forms.MessageBoxSize.Small);
+                size: ErikwnkWFUI.Forms.FormSize.Small);
 
             return false;
         }

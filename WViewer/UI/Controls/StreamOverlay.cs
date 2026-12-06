@@ -1,4 +1,5 @@
 ﻿using System;
+using WViewer.Localization;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -566,10 +567,10 @@ namespace WViewer.UI.Controls
         private void CreateExpandedControls()
         {
             var size = new Size(ActionSize, ActionSize);
-            btnEdit = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, "Stream settings", size);
-            btnRefresh = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Refresh, "Refresh stream", size);
-            btnPlayerMode = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Globe, "Toggle player mode", size);
-            btnFullscreen = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Fullscreen, "Fullscreen", size);
+            btnEdit = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, Loc.S("Stream settings"), size);
+            btnRefresh = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Refresh), Loc.S("Refresh stream"), size);
+            btnPlayerMode = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Globe, Loc.S("Toggle player mode"), size);
+            btnFullscreen = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Fullscreen, Loc.S("Fullscreen"), size);
 
             btnEdit.Click += (sender, args) =>
             {
@@ -793,11 +794,11 @@ namespace WViewer.UI.Controls
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36f));
 
-            var header = UIStyles.Labels.CreateStandard("Stream settings");
+            var header = UIStyles.Labels.CreateStandard(Loc.S("Stream settings"));
             header.Dock = DockStyle.Fill;
             header.Margin = new Padding(0);
 
-            textBoxPlaceholder = "Paste or enter the stream link here.\r\nLeave empty to disable this view.";
+            textBoxPlaceholder = Loc.S("Paste or enter the stream link here.") + "\r\n" + Loc.S("Leave empty to disable this view.");
             textBox = UIStyles.TextBoxes.CreateStandard(string.Empty, textBoxPlaceholder);
             textBox.MinimumSize = Size.Empty;
             textBox.Multiline = true;
@@ -820,19 +821,19 @@ namespace WViewer.UI.Controls
             SetTextBoxValueOrPlaceholder(currentUrl);
 
             ToolTip toolTip = UIStyles.ToolTips.CreateToolTip();
-            toolTip.SetToolTip(cmbQuickLinks, "Select a predefined site");
-            toolTip.SetToolTip(btnAddSite, "Add site");
-            toolTip.SetToolTip(btnEditSite, "Edit selected site");
-            toolTip.SetToolTip(btnDeleteSite, "Delete selected site");
-            toolTip.SetToolTip(textBox, "Right-click for more options");
+            toolTip.SetToolTip(cmbQuickLinks, Loc.S("Select a predefined site"));
+            toolTip.SetToolTip(btnAddSite, Loc.S("Add site"));
+            toolTip.SetToolTip(btnEditSite, Loc.S("Edit selected site"));
+            toolTip.SetToolTip(btnDeleteSite, Loc.S("Delete selected site"));
+            toolTip.SetToolTip(textBox, Loc.S("Right-click for more options"));
 
-            btnSave = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Save, "Save stream", new Size(ActionSize, ActionSize));
+            btnSave = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Save, Loc.S("Save stream"), new Size(ActionSize, ActionSize));
             btnSave.Click += async (s, e) =>
             {
                 await SaveSettingsAsync(GetEnteredUrl());
             };
 
-            btnClose = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Close, "Close stream settings", new Size(ActionSize, ActionSize));
+            btnClose = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Close, Loc.S("Close stream settings"), new Size(ActionSize, ActionSize));
             btnClose.Click += (s, e) =>
             {
                 if (!string.IsNullOrEmpty(originalUrl) && GetEnteredUrl() != originalUrl)
@@ -877,9 +878,9 @@ namespace WViewer.UI.Controls
 
             comboBox.Margin = new Padding(0, 3, 6, 3);
 
-            btnAddSite = UIStyles.Buttons.CreatePrimary(AddIcon, "Add site", new Size(30, 28));
-            btnEditSite = UIStyles.Buttons.CreateStandard(EditIcon, "Edit selected site", new Size(30, 28));
-            btnDeleteSite = UIStyles.Buttons.CreateRed(DeleteIcon, "Delete selected site", new Size(30, 28));
+            btnAddSite = UIStyles.Buttons.CreatePrimary(AddIcon, Loc.S("Add site"), new Size(30, 28));
+            btnEditSite = UIStyles.Buttons.CreateStandard(EditIcon, Loc.S("Edit selected site"), new Size(30, 28));
+            btnDeleteSite = UIStyles.Buttons.CreateRed(DeleteIcon, Loc.S("Delete selected site"), new Size(30, 28));
             StyleActionIconButton(btnAddSite);
             StyleActionIconButton(btnEditSite);
             StyleActionIconButton(btnDeleteSite);
@@ -1085,7 +1086,7 @@ namespace WViewer.UI.Controls
         {
             if (streamSiteService == null)
             {
-                ErrorNotification.ShowWarning("Site management is not available.", "Sites", this);
+                ErrorNotification.ShowWarning(Loc.S("Site management is not available."), Loc.S("Sites"), this);
                 return;
             }
 
@@ -1095,7 +1096,7 @@ namespace WViewer.UI.Controls
 
             if (!streamSiteService.SaveSite(site, string.Empty, out string errorMessage))
             {
-                ErrorNotification.ShowWarning(errorMessage, "Site not saved", this);
+                ErrorNotification.ShowWarning(errorMessage, Loc.S("Site not saved"), this);
                 return;
             }
 
@@ -1116,7 +1117,7 @@ namespace WViewer.UI.Controls
 
             if (!streamSiteService.SaveSite(editedSite, selectedSite.Url, out string errorMessage))
             {
-                ErrorNotification.ShowWarning(errorMessage, "Site not saved", this);
+                ErrorNotification.ShowWarning(errorMessage, Loc.S("Site not saved"), this);
                 return;
             }
 
@@ -1133,8 +1134,8 @@ namespace WViewer.UI.Controls
                 return;
 
             bool confirmed = ErrorNotification.ShowConfirmation(
-                $"Delete site \"{selectedSite.Name}\"?",
-                "Delete site",
+                Loc.S("Delete site \"{0}\"?", selectedSite.Name),
+                Loc.S("Delete site"),
                 this);
 
             if (!confirmed)
@@ -1142,7 +1143,7 @@ namespace WViewer.UI.Controls
 
             if (!streamSiteService.DeleteSite(selectedSite.Url))
             {
-                ErrorNotification.ShowWarning("The selected site could not be deleted.", "Delete site", this);
+                ErrorNotification.ShowWarning(Loc.S("The selected site could not be deleted."), Loc.S("Delete site"), this);
                 return;
             }
 
@@ -1159,13 +1160,13 @@ namespace WViewer.UI.Controls
         private StreamSite PromptForSite(StreamSite existingSite)
         {
             bool isEdit = existingSite != null;
-            string title = isEdit ? "Edit site" : "Add site";
-            string acceptText = isEdit ? "Save" : "Add";
+            string title = Loc.S(isEdit ? "Edit site" : "Add site");
+            string acceptText = Loc.S(isEdit ? "Save" : "Add");
             string initialName = existingSite?.Name ?? string.Empty;
             string initialUrl = isEdit ? existingSite.Url : string.Empty;
 
             using (var dialog = UIStyles.Forms.CreateOptionsStandard(title))
-            using (var nameBox = UIStyles.TextBoxes.CreateStandard(initialName, "Site name"))
+            using (var nameBox = UIStyles.TextBoxes.CreateStandard(initialName, Loc.S("Site name")))
             using (var urlBox = UIStyles.TextBoxes.CreateStandard(initialUrl, "https://example.com/"))
             {
                 dialog.StartPosition = FormStartPosition.CenterParent;
@@ -1173,8 +1174,8 @@ namespace WViewer.UI.Controls
 
                 ConfigureSiteUrlDragDrop(urlBox, nameBox);
 
-                dialog.PropertyTable.AddRow("Name", nameBox);
-                dialog.PropertyTable.AddRow("URL", urlBox);
+                dialog.PropertyTable.AddRow(Loc.S("Name"), nameBox);
+                dialog.PropertyTable.AddRow(Loc.S("URL"), urlBox);
                 dialog.FitToContent();
 
                 dialog.Shown += (s, e) =>
@@ -1467,8 +1468,8 @@ namespace WViewer.UI.Controls
             {
                 WViewer.Diagnostics.UiLog.WriteLine("ERROR: isUrlValid is false, cannot save");
                 ErrorNotification.ShowError(
-                    "Cannot save invalid URL. Please enter a valid URL first.",
-                    "Invalid URL",
+                    Loc.S("Cannot save invalid URL. Please enter a valid URL first."),
+                    Loc.S("Invalid URL"),
                     this);
                 return;
             }
@@ -1496,8 +1497,8 @@ namespace WViewer.UI.Controls
                 WViewer.Diagnostics.UiLog.LogError("Error in SaveSettingsAsync", ex);
 
                 ErrorNotification.ShowError(
-                    $"Error saving settings: {ex.Message}",
-                    "Save Error",
+                    Loc.S("Error saving settings: {0}", ex.Message),
+                    Loc.S("Save Error"),
                     this);
 
                 btnSave.Enabled = true;
@@ -1516,27 +1517,27 @@ namespace WViewer.UI.Controls
             contextMenu.ShowCheckMargin = false; // Auch Check-Spalte ausblenden
 
             // Paste from Clipboard - OHNE Image
-            var pasteItem = new ToolStripMenuItem("Paste from Clipboard");
+            var pasteItem = new ToolStripMenuItem(Loc.S("Paste from Clipboard"));
             pasteItem.Click += (s, e) => PasteFromClipboard();
 
             // Copy ALL content - OHNE Image
-            var copyItem = new ToolStripMenuItem("Copy All");
+            var copyItem = new ToolStripMenuItem(Loc.S("Copy All"));
             copyItem.Click += (s, e) => CopyAllToClipboard();
 
             // Copy Selection - OHNE Image
-            var copySelectionItem = new ToolStripMenuItem("Copy Selection");
+            var copySelectionItem = new ToolStripMenuItem(Loc.S("Copy Selection"));
             copySelectionItem.Click += (s, e) => CopySelectionToClipboard();
 
             // Open in Browser - OHNE Image
-            var openInBrowserItem = new ToolStripMenuItem("Open in Browser");
+            var openInBrowserItem = new ToolStripMenuItem(Loc.S("Open in Browser"));
             openInBrowserItem.Click += (s, e) => OpenInBrowser();
 
             // Select All - OHNE Image
-            var selectAllItem = new ToolStripMenuItem("Select All");
+            var selectAllItem = new ToolStripMenuItem(Loc.S("Select All"));
             selectAllItem.Click += (s, e) => textBox.SelectAll();
 
             // Clear - OHNE Image
-            var clearItem = new ToolStripMenuItem("Clear");
+            var clearItem = new ToolStripMenuItem(Loc.S("Clear"));
             clearItem.Click += (s, e) =>
             {
                 ClearTextBoxPlaceholder();
@@ -1597,16 +1598,16 @@ namespace WViewer.UI.Controls
                         textBox.SelectAll();
 
                         ErrorNotification.ShowWarning(
-                            $"The clipboard text may not be a valid URL.\n\n{errorMessage}\n\nYou can manually edit it.",
-                            "Invalid URL",
+                            Loc.S("The clipboard text may not be a valid URL.\n\n{0}\n\nYou can manually edit it.", errorMessage),
+                            Loc.S("Invalid URL"),
                             this);
                     }
                 }
                 else
                 {
                     ErrorNotification.ShowWarning(
-                        ErrorNotification.CLIPBOARD_EMPTY,
-                        "Clipboard Empty",
+                        Loc.S("Clipboard is empty or does not contain text."),
+                        Loc.S("Clipboard Empty"),
                         this);
                 }
             }
@@ -1614,8 +1615,8 @@ namespace WViewer.UI.Controls
             {
                 WViewer.Diagnostics.UiLog.WriteLine($"Error pasting from clipboard: {ex.Message}");
                 ErrorNotification.ShowError(
-                    $"Could not paste from clipboard: {ex.Message}",
-                    "Clipboard Error",
+                    Loc.S("Could not paste from clipboard: {0}", ex.Message),
+                    Loc.S("Clipboard Error"),
                     this);
             }
         }
@@ -1630,13 +1631,13 @@ namespace WViewer.UI.Controls
                     WViewer.Diagnostics.UiLog.WriteLine($"Copied ALL text to clipboard: {enteredUrl}");
 
                     // Optional: Kurzes Feedback
-                    ShowCopyNotification("All text copied to clipboard");
+                    ShowCopyNotification(Loc.S("All text copied to clipboard"));
                 }
                 else
                 {
                     ErrorNotification.ShowInfo(
-                        "Textbox is empty. Nothing to copy.",
-                        "Copy",
+                        Loc.S("Textbox is empty. Nothing to copy."),
+                        Loc.S("Copy"),
                         this);
                 }
             }
@@ -1644,8 +1645,8 @@ namespace WViewer.UI.Controls
             {
                 WViewer.Diagnostics.UiLog.WriteLine($"Error copying to clipboard: {ex.Message}");
                 ErrorNotification.ShowError(
-                    $"Could not copy to clipboard: {ex.Message}",
-                    "Copy Error",
+                    Loc.S("Could not copy to clipboard: {0}", ex.Message),
+                    Loc.S("Copy Error"),
                     this);
             }
         }
@@ -1659,15 +1660,15 @@ namespace WViewer.UI.Controls
                     WViewer.Diagnostics.UiLog.WriteLine($"Copied selection to clipboard: {textBox.SelectedText}");
 
                     // Optional: Kurzes Feedback
-                    ShowCopyNotification("Selection copied to clipboard");
+                    ShowCopyNotification(Loc.S("Selection copied to clipboard"));
                 }
             }
             catch (Exception ex)
             {
                 WViewer.Diagnostics.UiLog.WriteLine($"Error copying selection: {ex.Message}");
                 ErrorNotification.ShowError(
-                    $"Could not copy selection: {ex.Message}",
-                    "Copy Error",
+                    Loc.S("Could not copy selection: {0}", ex.Message),
+                    Loc.S("Copy Error"),
                     this);
             }
         }
@@ -1683,8 +1684,8 @@ namespace WViewer.UI.Controls
                 if (!isValid)
                 {
                     ErrorNotification.ShowWarning(
-                        $"Cannot open invalid URL:\n\n{errorMessage}",
-                        "Invalid URL",
+                        Loc.S("Cannot open invalid URL:\n\n{0}", errorMessage),
+                        Loc.S("Invalid URL"),
                         this);
                     return;
                 }
@@ -1705,8 +1706,8 @@ namespace WViewer.UI.Controls
             {
                 WViewer.Diagnostics.UiLog.WriteLine($"Error opening in browser: {ex.Message}");
                 ErrorNotification.ShowError(
-                    $"Could not open URL in browser: {ex.Message}",
-                    "Browser Error",
+                    Loc.S("Could not open URL in browser: {0}", ex.Message),
+                    Loc.S("Browser Error"),
                     this);
             }
         }
@@ -1744,22 +1745,8 @@ namespace WViewer.UI.Controls
         }
         private void ShowCopyNotification(string message)
         {
-            // Einfache Implementierung (kann verbessert werden)
             WViewer.Diagnostics.UiLog.WriteLine($"NOTIFICATION: {message}");
-
-            // Optional: Visuelles Feedback direkt in der Textbox
-            Color originalColor = textBox.BackColor;
-            textBox.BackColor = Color.FromArgb(80, 80, 120); // Blauer Hintergrund
-
-            // Timer zurücksetzen
-            var timer = new Timer { Interval = 500 };
-            timer.Tick += (s, e) =>
-            {
-                timer.Stop();
-                timer.Dispose();
-                textBox.BackColor = originalColor;
-            };
-            timer.Start();
+            ToastNotification.Show(message, FindForm());
         }
 
         // ========== 10. SETTINGS - TEXTBOX EVENTS ==========
@@ -1848,18 +1835,7 @@ namespace WViewer.UI.Controls
                 {
                     WViewer.Diagnostics.UiLog.WriteLine("Enter pressed but save button is disabled");
 
-                    // Optional: Visuelles Feedback geben
-                    var originalColor = btnSave.BackColor;
-                    btnSave.BackColor = Color.Red;
-
-                    var timer = new Timer { Interval = 200 };
-                    timer.Tick += (s, te) =>
-                    {
-                        timer.Stop();
-                        timer.Dispose();
-                        btnSave.BackColor = originalColor;
-                    };
-                    timer.Start();
+                    ToastNotification.Show(Loc.S("Cannot save invalid URL. Please enter a valid URL first."), FindForm());
                 }
             }
         }
@@ -1960,8 +1936,8 @@ namespace WViewer.UI.Controls
                 ValidateUrlForSaveButton(droppedText);
 
                 ErrorNotification.ShowWarning(
-                    $"The dropped content may not be a valid URL.\n\n{errorMessage}\n\nYou can manually edit it.",
-                    "Invalid Dropped Content",
+                    Loc.S("The dropped content may not be a valid URL.\n\n{0}\n\nYou can manually edit it.", errorMessage),
+                    Loc.S("Invalid Dropped Content"),
                     this);
             }
         }

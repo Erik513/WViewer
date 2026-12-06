@@ -1,4 +1,5 @@
 ﻿using System;
+using WViewer.Localization;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -97,6 +98,7 @@ namespace WViewer.UI.Controls
             this.DoubleBuffered = true;
             this.Dock = DockStyle.Fill;
             this.BackColor = UIStyles.Colors.Transparent;
+            UIStyles.Colors.Follow(this, ApplyBackground);
             this.AllowDrop = true;
             AttachDropHandlers(this);
 
@@ -165,7 +167,7 @@ namespace WViewer.UI.Controls
             if (!validationResult.IsValid)
             {
                 WViewer.Diagnostics.UiLog.WriteLine($"Validation failed: {validationResult.ErrorMessage}");
-                ErrorNotification.ShowError(validationResult.ErrorMessage, "Invalid URL", this);
+                ErrorNotification.ShowError(validationResult.ErrorMessage, Loc.S("Invalid URL"), this);
                 return;
             }
 
@@ -240,7 +242,12 @@ namespace WViewer.UI.Controls
 
             streamOverlay.Visible = useCellOverlay;
             UpdateControlLayers();
-            this.BackColor = UIStyles.Colors.BackgroundDark;
+            ApplyBackground();
+        }
+
+        private void ApplyBackground()
+        {
+            BackColor = string.IsNullOrWhiteSpace(streamUrl) ? UIStyles.Colors.BackgroundBlack : UIStyles.Colors.BackgroundDark;
         }
 
         private void ShowPanel()
@@ -251,7 +258,7 @@ namespace WViewer.UI.Controls
             streamOverlay.Visible = useCellOverlay;
             streamOverlay.SyncSettingsWithStreamUrl();
             UpdateControlLayers();
-            this.BackColor = UIStyles.Colors.BackgroundBlack;
+            ApplyBackground();
 
             ScheduleSettingsPanelOpen();
         }
@@ -412,7 +419,7 @@ namespace WViewer.UI.Controls
                 PreviewExternalDrop();
                 ErrorNotification.ShowWarning(
                     validationResult.ErrorMessage,
-                    "Invalid URL",
+                    Loc.S("Invalid URL"),
                     this);
                 return false;
             }

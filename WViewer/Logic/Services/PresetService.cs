@@ -1,3 +1,4 @@
+using WViewer.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using WViewer.Data.Interfaces;
@@ -49,7 +50,7 @@ namespace WViewer.Logic.Services
 
             if (!presetRepository.SavePresets(presets))
             {
-                errorMessage = "The preset could not be saved.";
+                errorMessage = Loc.S("The preset could not be saved.");
                 return false;
             }
 
@@ -64,13 +65,13 @@ namespace WViewer.Logic.Services
 
             if (string.IsNullOrWhiteSpace(currentName))
             {
-                errorMessage = "No preset is selected.";
+                errorMessage = Loc.S("No preset is selected.");
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(newName))
             {
-                errorMessage = "Preset name cannot be empty.";
+                errorMessage = Loc.S("Preset name cannot be empty.");
                 return false;
             }
 
@@ -84,7 +85,7 @@ namespace WViewer.Logic.Services
 
             if (preset == null)
             {
-                errorMessage = "The selected preset no longer exists.";
+                errorMessage = Loc.S("The selected preset no longer exists.");
                 return false;
             }
 
@@ -94,7 +95,7 @@ namespace WViewer.Logic.Services
 
             if (duplicateExists)
             {
-                errorMessage = "A preset with this name already exists.";
+                errorMessage = Loc.S("A preset with this name already exists.");
                 return false;
             }
 
@@ -102,7 +103,7 @@ namespace WViewer.Logic.Services
 
             if (!presetRepository.SavePresets(presets))
             {
-                errorMessage = "The preset could not be renamed.";
+                errorMessage = Loc.S("The preset could not be renamed.");
                 return false;
             }
 

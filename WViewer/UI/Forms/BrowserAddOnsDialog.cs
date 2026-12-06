@@ -1,3 +1,4 @@
+using WViewer.Localization;
 using System;
 using System.Drawing;
 using System.IO;
@@ -14,7 +15,7 @@ namespace WViewer.UI.Forms
     {
         internal static async Task ShowAsync(Form owner, CoreWebView2Profile profile)
         {
-            using (var dialog = UIStyles.Forms.CreateDialogStandard("Browser add-ons", icon: SettingsSidebar.AppLogo))
+            using (var dialog = UIStyles.Forms.CreateDialogStandard(Loc.S("Browser add-ons"), icon: SettingsSidebar.AppLogo))
             {
                 dialog.StartPosition = FormStartPosition.CenterParent;
                 dialog.ClientSize = new Size(460, 160);
@@ -25,19 +26,19 @@ namespace WViewer.UI.Forms
                 layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
                 layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
                 layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-                var label = UIStyles.Labels.CreateStandard("Installed add-ons");
+                var label = UIStyles.Labels.CreateStandard(Loc.S("Installed add-ons"));
                 label.Dock = DockStyle.Fill;
                 var items = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
                 items.Dock = DockStyle.Fill;
-                items.AccessibleName = "Installed add-ons";
+                items.AccessibleName = Loc.S("Installed add-ons");
 
                 var actions = UIStyles.FlowLayoutPanels.CreateTransparent();
                 actions.AutoSize = false;
                 actions.MinimumSize = Size.Empty;
                 actions.Dock = DockStyle.Fill;
-                var add = UIStyles.Buttons.CreateStandard("Add folder", "Install an unpacked add-on", new Size(120, 32));
-                var toggle = UIStyles.Buttons.CreateStandard("Enable", "Enable or disable the add-on", new Size(100, 32));
-                var remove = UIStyles.Buttons.CreateRed("Remove", "Remove the selected add-on", new Size(100, 32));
+                var add = UIStyles.Buttons.CreateStandard(Loc.S("Add folder"), Loc.S("Install an unpacked add-on"), new Size(120, 32));
+                var toggle = UIStyles.Buttons.CreateStandard(Loc.S("Enable"), Loc.S("Enable or disable the add-on"), new Size(100, 32));
+                var remove = UIStyles.Buttons.CreateRed(Loc.S("Remove"), Loc.S("Remove the selected add-on"), new Size(100, 32));
                 actions.Controls.Add(add);
                 actions.Controls.Add(toggle);
                 actions.Controls.Add(remove);
@@ -50,7 +51,7 @@ namespace WViewer.UI.Forms
                 void UpdateActions()
                 {
                     var selected = items.SelectedItem as AddOn;
-                    toggle.Text = selected?.Extension.IsEnabled == true ? "Disable" : "Enable";
+                    toggle.Text = selected?.Extension.IsEnabled == true ? Loc.S("Disable") : Loc.S("Enable");
                     add.Enabled = !busy;
                     items.Enabled = !busy;
                     toggle.Enabled = remove.Enabled = !busy && selected != null;
@@ -85,7 +86,7 @@ namespace WViewer.UI.Forms
                     {
                         UiLog.LogError("Could not manage browser add-ons", ex);
                         if (!dialog.IsDisposed)
-                            ErrorNotification.ShowError("The browser could not complete the add-on operation.", "Browser add-ons", dialog);
+                            ErrorNotification.ShowError(Loc.S("The browser could not complete the add-on operation."), Loc.S("Browser add-ons"), dialog);
                     }
                     finally
                     {
@@ -103,18 +104,18 @@ namespace WViewer.UI.Forms
                 };
                 add.Click += async (sender, args) =>
                 {
-                    using (var picker = new FolderBrowserDialog { Description = "Select an unpacked add-on folder" })
+                    using (var picker = new FolderBrowserDialog { Description = Loc.S("Select an unpacked add-on folder") })
                     {
                         if (picker.ShowDialog(dialog) != DialogResult.OK)
                             return;
                         if (!File.Exists(Path.Combine(picker.SelectedPath, "manifest.json")))
                         {
-                            ErrorNotification.ShowWarning("The selected folder must contain a manifest.json file.", "Browser add-ons", dialog);
+                            ErrorNotification.ShowWarning(Loc.S("The selected folder must contain a manifest.json file."), Loc.S("Browser add-ons"), dialog);
                             return;
                         }
                         if (!ErrorNotification.ShowConfirmation(
-                            "Install this add-on from the selected folder? It can access websites according to its permissions.",
-                            "Install browser add-on", dialog))
+                            Loc.S("Install this add-on from the selected folder? It can access websites according to its permissions."),
+                            Loc.S("Install browser add-on"), dialog))
                             return;
                         await ChangeAsync(async () =>
                         {
@@ -137,7 +138,7 @@ namespace WViewer.UI.Forms
                 remove.Click += async (sender, args) =>
                 {
                     if (items.SelectedItem is AddOn item && ErrorNotification.ShowConfirmation(
-                        $"Remove \"{item.Extension.Name}\"?", "Browser add-ons", dialog))
+                        Loc.S("Remove \"{0}\"?", item.Extension.Name), Loc.S("Browser add-ons"), dialog))
                     {
                         await ChangeAsync(async () =>
                         {
@@ -157,7 +158,7 @@ namespace WViewer.UI.Forms
         {
             internal CoreWebView2BrowserExtension Extension { get; }
             internal AddOn(CoreWebView2BrowserExtension extension) => Extension = extension;
-            public override string ToString() => Extension.IsEnabled ? Extension.Name : Extension.Name + " (disabled)";
+            public override string ToString() => Extension.IsEnabled ? Extension.Name : Extension.Name + " (" + Loc.S("disabled") + ")";
         }
     }
 }

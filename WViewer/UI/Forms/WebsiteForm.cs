@@ -1,3 +1,4 @@
+using WViewer.Localization;
 using System;
 using System.Drawing;
 using System.Linq;
@@ -74,8 +75,9 @@ namespace WViewer.UI.Forms
             toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ToolbarButtonSize));
             toolbar.Visible = false;
 
-            settingsButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, "Window settings", buttonSize);
-            settingsButton.AccessibleName = "Window settings";
+            settingsButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, Loc.S("Window settings"), buttonSize);
+            Loc.BindButtonToolTip(settingsButton, "Window settings");
+            settingsButton.AccessibleName = Loc.S("Window settings");
             settingsButton.Click += (sender, args) =>
             {
                 if (settingsSidebar == null)
@@ -84,26 +86,29 @@ namespace WViewer.UI.Forms
                     CloseSizeSettings();
             };
 
-            backButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Back, "Back", buttonSize);
-            backButton.AccessibleName = "Back";
+            backButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Back, Loc.S("Back"), buttonSize);
+            Loc.BindButtonToolTip(backButton, "Back");
+            backButton.AccessibleName = Loc.S("Back");
             backButton.Click += (sender, args) =>
             {
                 if (browser.CanGoBack)
                     browser.GoBack();
             };
-            forwardButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Forward, "Forward", buttonSize);
-            forwardButton.AccessibleName = "Forward";
+            forwardButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Forward, Loc.S("Forward"), buttonSize);
+            Loc.BindButtonToolTip(forwardButton, "Forward");
+            forwardButton.AccessibleName = Loc.S("Forward");
             forwardButton.Click += (sender, args) =>
             {
                 if (browser.CanGoForward)
                     browser.GoForward();
             };
-            refreshButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Refresh, "Reload", buttonSize);
-            refreshButton.AccessibleName = "Reload";
+            refreshButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Refresh), Loc.S("Reload"), buttonSize);
+            Loc.BindButtonToolTip(refreshButton, "Reload");
+            refreshButton.AccessibleName = Loc.S("Reload");
             refreshButton.Click += (sender, args) => browser.CoreWebView2?.Reload();
 
-            address = UIStyles.TextBoxes.CreateStandard("", "Website address");
-            address.AccessibleName = "Website address";
+            address = UIStyles.TextBoxes.CreateStandard("", Loc.S("Website address"));
+            address.AccessibleName = Loc.S("Website address");
             address.AutoSize = false;
             address.Height = ToolbarButtonSize;
             address.Dock = DockStyle.Fill;
@@ -121,12 +126,12 @@ namespace WViewer.UI.Forms
                 args.SuppressKeyPress = true;
                 OpenEditedAddress();
             };
-            fullscreenButton = UIStyles.Buttons.CreateSymbol(ExpandPreset, "Enter fullscreen (F11)", buttonSize);
+            fullscreenButton = UIStyles.Buttons.CreateSymbol(ExpandPreset, Loc.S("Enter fullscreen (F11)"), buttonSize);
             fullscreenButton.Click += (sender, args) => ToggleFullScreen();
-            fullscreenButton.AccessibleName = "Enter fullscreen";
+            fullscreenButton.AccessibleName = Loc.S("Enter fullscreen");
             FullScreenChanged += (sender, args) =>
             {
-                string label = FullScreen ? "Exit fullscreen" : "Enter fullscreen";
+                string label = Loc.S(FullScreen ? "Exit fullscreen" : "Enter fullscreen");
                 UIStyles.Buttons.SetPreset(fullscreenButton, FullScreen ? UIStyles.Buttons.Presets.Restore : ExpandPreset, label + " (F11)");
                 fullscreenButton.AccessibleName = label;
             };
@@ -152,7 +157,7 @@ namespace WViewer.UI.Forms
                 if (!overlayHintShown)
                 {
                     overlayHintShown = true;
-                    ToastNotification.Show("Move the pointer to the top edge of the page to show the browser controls.", this);
+                    ToastNotification.Show(Loc.S("Move the pointer to the top edge of the page to show the browser controls."), this);
                 }
             };
             browser.CoreWebView2InitializationCompleted += (sender, args) =>
@@ -188,7 +193,7 @@ namespace WViewer.UI.Forms
             {
                 UpdateNavigationButtons();
                 if (!args.IsSuccess && args.WebErrorStatus != Microsoft.Web.WebView2.Core.CoreWebView2WebErrorStatus.OperationCanceled)
-                    ToastNotification.Show("The website could not be loaded.", this);
+                    ToastNotification.Show(Loc.S("The website could not be loaded."), this);
             };
         }
 
@@ -196,7 +201,7 @@ namespace WViewer.UI.Forms
         {
             if (!WebsiteAddress.TryParse(address.Text, out Uri uri))
             {
-                ErrorNotification.ShowWarning("Enter a valid HTTP or HTTPS address.", "Website", this);
+                ErrorNotification.ShowWarning(Loc.S("Enter a valid HTTP or HTTPS address."), Loc.S("Website"), this);
                 return;
             }
 
@@ -218,7 +223,7 @@ namespace WViewer.UI.Forms
                     return;
 
                 UiLog.LogError("Could not open website window", ex);
-                ErrorNotification.ShowError("The browser could not be started. Check that the WebView2 Runtime is installed.", "Website", this);
+                ErrorNotification.ShowError(Loc.S("The browser could not be started. Check that the WebView2 Runtime is installed."), Loc.S("Website"), this);
             }
         }
 
@@ -275,20 +280,19 @@ namespace WViewer.UI.Forms
         private void ShowSizeSettings()
         {
             settingsSidebar = new SettingsSidebar("Window settings");
-            settingsSidebar.CloseRequested += (sender, args) => CloseSizeSettings();
 
             var formats = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            formats.AccessibleName = "Window format";
+            formats.AccessibleName = Loc.S("Window format");
             var sizeStore = WebsiteSizeStore.Default;
             foreach (var format in BuiltInFormats.Concat(sizeStore.Load()))
                 formats.Items.Add(format);
 
             var width = UIStyles.NumericUpDowns.CreateStandard(320, 7680, value: Math.Max(320, Math.Min(7680, Width)));
             var height = UIStyles.NumericUpDowns.CreateStandard(240, 4320, value: Math.Max(240, Math.Min(4320, Height)));
-            width.AccessibleName = "Width in pixels";
-            height.AccessibleName = "Height in pixels";
-            var mobile = UIStyles.CheckBoxes.CreateStandard("Mobile viewport", mobileMode);
-            var delete = UIStyles.Buttons.CreateRed("Delete saved format", "Delete the selected custom format", new Size(100, 32));
+            width.AccessibleName = Loc.S("Width in pixels");
+            height.AccessibleName = Loc.S("Height in pixels");
+            var mobile = UIStyles.CheckBoxes.CreateStandard(Loc.S("Mobile viewport"), mobileMode);
+            var delete = UIStyles.Buttons.CreateRed(Loc.S("Delete saved format"), Loc.S("Delete the selected custom format"), new Size(100, 32));
             delete.Enabled = false;
             formats.SelectedIndexChanged += (sender, args) =>
             {
@@ -306,12 +310,12 @@ namespace WViewer.UI.Forms
             delete.Click += (sender, args) =>
             {
                 if (!(formats.SelectedItem is WebsiteSize selected) || BuiltInFormats.Contains(selected)
-                    || !ErrorNotification.ShowConfirmation($"Delete format \"{selected.Name}\"?", "Delete format", this))
+                    || !ErrorNotification.ShowConfirmation(Loc.S("Delete format \"{0}\"?", selected.Name), Loc.S("Delete format"), this))
                     return;
 
                 if (!sizeStore.Delete(selected.Name))
                 {
-                    ErrorNotification.ShowError("The format could not be deleted.", "Window settings", this);
+                    ErrorNotification.ShowError(Loc.S("The format could not be deleted."), Loc.S("Window settings"), this);
                     return;
                 }
 
@@ -319,9 +323,9 @@ namespace WViewer.UI.Forms
                 delete.Enabled = false;
             };
 
-            var name = UIStyles.TextBoxes.CreateStandard("", "Format name");
-            name.AccessibleName = "Custom format name";
-            var apply = UIStyles.Buttons.CreatePrimary("Apply", "Apply window size", new Size(100, 32));
+            var name = UIStyles.TextBoxes.CreateStandard("", Loc.S("Format name"));
+            name.AccessibleName = Loc.S("Custom format name");
+            var apply = UIStyles.Buttons.CreatePrimary(Loc.S("Apply"), Loc.S("Apply window size"), new Size(100, 32));
             apply.Click += async (sender, args) =>
             {
                 var requestedSize = new WebsiteSize
@@ -332,13 +336,13 @@ namespace WViewer.UI.Forms
                 {
                     if (BuiltInFormats.Any(item => string.Equals(item.Name, requestedSize.Name, StringComparison.OrdinalIgnoreCase)))
                     {
-                        ErrorNotification.ShowWarning("Choose a name other than Desktop, Tablet or Phone.", "Window settings", this);
+                        ErrorNotification.ShowWarning(Loc.S("Choose a name other than Desktop, Tablet or Phone."), Loc.S("Window settings"), this);
                         return;
                     }
 
                     if (!sizeStore.Save(requestedSize))
                     {
-                        ErrorNotification.ShowError("The window size could not be saved.", "Window settings", this);
+                        ErrorNotification.ShowError(Loc.S("The window size could not be saved."), Loc.S("Window settings"), this);
                         return;
                     }
                 }
@@ -353,12 +357,9 @@ namespace WViewer.UI.Forms
             settingsSidebar.AddField("Height (px)", height);
             settingsSidebar.AddRow(mobile);
             settingsSidebar.AddField("Save as (optional)", name);
-            settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 8);
             settingsSidebar.AddRow(apply);
-            settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 6);
             settingsSidebar.AddRow(delete);
-            settingsSidebar.AddRow(UIStyles.Panels.CreateTransparent(), 8);
-            var addOns = UIStyles.Buttons.CreateStandard("Browser add-ons", "Manage browser add-ons", new Size(100, 32));
+            var addOns = UIStyles.Buttons.CreateStandard(Loc.S("Browser add-ons"), Loc.S("Manage browser add-ons"), new Size(100, 32));
             addOns.Click += async (sender, args) =>
             {
                 addOns.Enabled = false;
@@ -373,7 +374,7 @@ namespace WViewer.UI.Forms
                     if (!IsDisposed && !Disposing)
                     {
                         UiLog.LogError("Could not open browser add-ons", ex);
-                        ErrorNotification.ShowError("The browser add-ons could not be opened.", "Browser add-ons", this);
+                        ErrorNotification.ShowError(Loc.S("The browser add-ons could not be opened."), Loc.S("Browser add-ons"), this);
                     }
                 }
                 finally
@@ -415,7 +416,7 @@ namespace WViewer.UI.Forms
                 if (!IsDisposed && !Disposing)
                 {
                     UiLog.LogError("Could not change mobile viewport", ex);
-                    ErrorNotification.ShowWarning("The browser could not change its mobile viewport.", "Window settings", this);
+                    ErrorNotification.ShowWarning(Loc.S("The browser could not change its mobile viewport."), Loc.S("Window settings"), this);
                 }
             }
             finally

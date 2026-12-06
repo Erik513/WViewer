@@ -41,10 +41,8 @@ namespace WViewer.Tests.Logic
                             var panels = Descendants(form).OfType<StreamPanel>().OrderBy(panel => (int)panel.Tag).ToList();
                             Assert.Equal(Enumerable.Range(0, layout.CellCount), panels.Select(panel => (int)panel.Tag));
                             Assert.All(panels, panel => Assert.Empty(panel.StreamUrl));
-                            var fields = Descendants(form).OfType<TextBox>()
-                                .Where(field => field.AccessibleName?.StartsWith("Website ", StringComparison.Ordinal) == true
-                                    && field.AccessibleName != "Website address");
-                            Assert.Equal(layout.CellCount > 1 ? layout.CellCount : 0, fields.Count());
+                            var sidebar = Descendants(form).OfType<WViewer.UI.Forms.WorkspaceSettingsSidebar>().Single();
+                            Assert.Equal(layout.CellCount > 1 ? layout.CellCount : 0, sidebar.VisibleStreamAddressCount);
                         }
                     }
                     completed.SetResult(true);

@@ -8,6 +8,7 @@ using ErikwnkWFUI;
 using ErikwnkWFUI.Forms;
 using TitleBarControl = ErikwnkWFUI.Controls.TitleBarControl;
 using WViewer.Logic.Interfaces;
+using WViewer.Localization;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
 using WViewer.UI.Controls;
@@ -23,7 +24,6 @@ namespace WViewer.UI.Forms
         private Button btnSettings;
         internal event Action<Form> WebsiteWindowRequested;
         private WorkspaceSettingsSidebar settingsSidebar;
-        private Button updateButton;
         private Panel workspace;
         private Panel workspaceContent;
         private TableLayoutPanel streamLayoutPanel;
@@ -91,7 +91,8 @@ namespace WViewer.UI.Forms
 
             this.AllowDrop = true;
 
-            this.BackColor = UIStyles.Colors.Black;
+            UIStyles.Colors.Follow(this, () => BackColor = UIStyles.Colors.BackgroundBlack);
+            RememberBoundsKey = "Main";
             this.MinimumSize = new Size(640, 360);
             this.Size = new Size(1024, 768);
             this.CenterToScreen();
@@ -232,11 +233,11 @@ namespace WViewer.UI.Forms
             if (presetService.SavePreset(preset, out string errorMessage))
             {
                 if (showToast && !isFormClosing)
-                    ToastNotification.Show($"Preset saved: {activePresetName}", this);
+                    ToastNotification.Show(Loc.S("Preset saved: {0}", activePresetName), this);
             }
             else if (showToast && !isFormClosing)
             {
-                ShowInfoMessage(errorMessage ?? "The preset could not be saved.", "Save preset");
+                ShowInfoMessage(errorMessage ?? Loc.S("The preset could not be saved."), Loc.S("Save preset"));
             }
         }
 
@@ -265,7 +266,6 @@ namespace WViewer.UI.Forms
             lblTitle = this.TitleBar;
             UpdateWindowTitle();
             lblTitle.TitleTextAlign = ContentAlignment.MiddleCenter;
-            lblTitle.BackColor = UIStyles.Colors.BackgroundDark;
             lblTitle.Height = TOP_BAR_EXPANDED_HEIGHT;
         }
 
@@ -299,11 +299,11 @@ namespace WViewer.UI.Forms
 
             backButton = CreateToolbarButton(UIStyles.Buttons.Presets.Back, "Back", () => GetActivePanel()?.StreamControl?.GoBack());
             forwardButton = CreateToolbarButton(UIStyles.Buttons.Presets.Forward, "Forward", () => GetActivePanel()?.StreamControl?.GoForward());
-            refreshButton = CreateToolbarButton(UIStyles.Buttons.Presets.Refresh, "Reload (F5)", () => GetActivePanel()?.StreamControl?.RefreshStream());
+            refreshButton = CreateToolbarButton(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Refresh), "Reload (F5)", () => GetActivePanel()?.StreamControl?.RefreshStream());
             fullscreenButton = CreateToolbarButton(UIStyles.Buttons.Presets.Fullscreen, "Fullscreen (F11)", () => ToggleStreamFullscreen(GetActivePanel()));
 
             workspaceAddress = UIStyles.TextBoxes.CreateStandard("", "https://example.com");
-            workspaceAddress.AccessibleName = "Website address";
+            workspaceAddress.AccessibleName = Loc.S("Website address");
             workspaceAddress.AutoSize = false;
             workspaceAddress.Dock = DockStyle.Fill;
             workspaceAddress.Margin = new Padding(0, 0, 4, 0);
@@ -335,8 +335,9 @@ namespace WViewer.UI.Forms
 
         private static Button CreateToolbarButton(ErikwnkWFUI.Styles.UIButtonPreset preset, string label, Action action)
         {
-            var button = UIStyles.Buttons.CreateSymbol(preset, label, new Size(32, 32));
-            button.AccessibleName = label;
+            var button = UIStyles.Buttons.CreateSymbol(preset, Loc.S(label), new Size(32, 32));
+            Loc.BindButtonToolTip(button, label);
+            UIStyles.Localize(button, b => b.AccessibleName = Loc.S(label));
             button.Margin = new Padding(0, 0, 4, 0);
             button.Click += (sender, args) => action();
             return button;
@@ -406,7 +407,7 @@ namespace WViewer.UI.Forms
 
             if (!WebsiteAddress.TryParse(input, out Uri uri))
             {
-                ErrorNotification.ShowWarning("Enter a valid HTTP or HTTPS address.", "Website", this);
+                ErrorNotification.ShowWarning(Loc.S("Enter a valid HTTP or HTTPS address."), Loc.S("Website"), this);
                 return false;
             }
 
@@ -421,7 +422,6 @@ namespace WViewer.UI.Forms
             if (settingsSidebar == null)
             {
                 settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts);
-                settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
                 settingsSidebar.NonePresetSelected += (sender, args) => ReturnToStartupPage();
                 settingsSidebar.CreatePresetRequested += (sender, args) => CreateNewPresetFromUserInput();
                 settingsSidebar.PresetSelected += SettingsForm_PresetSelected;
@@ -434,7 +434,9 @@ namespace WViewer.UI.Forms
                     if (TrySetPanelAddress(slot, input))
                         settingsSidebar.SetStreamAddress(slot, GetPanelBySlot(slot)?.StreamUrl);
                 };
-                var openWindow = UIStyles.Buttons.CreateStandard("Open active page in new window", "Open a separate website window", new Size(200, 32));
+                var openWindow = UIStyles.Buttons.CreateStandard(Loc.S("Open active page in new window"), Loc.S("Open a separate website window"), new Size(200, 32));
+                Loc.Bind(openWindow, "Open active page in new window");
+                Loc.BindButtonToolTip(openWindow, "Open a separate website window");
                 openWindow.Click += (sender, args) =>
                 {
                     var panel = GetActivePanel();
@@ -447,12 +449,7 @@ namespace WViewer.UI.Forms
             }
 
             RefreshSettingsFormState();
-            if (updateButton == null)
-            {
-                updateButton = CompositionRoot.CreateUpdateAvailableButtonIfAvailable(this);
-                if (updateButton != null)
-                    settingsSidebar.AddRow(updateButton);
-            }
+            CompositionRoot.ShowPendingUpdate(settingsSidebar.VersionBar);
 
             settingsSidebar.Show();
             if (focusPresets)
@@ -557,7 +554,7 @@ namespace WViewer.UI.Forms
             if (string.IsNullOrWhiteSpace(presetName))
                 return;
 
-            string newName = PromptForPresetName("Rename preset", "Preset name", presetName, "Rename");
+            string newName = PromptForPresetName(Loc.S("Rename preset"), Loc.S("Preset name"), presetName, Loc.S("Rename"));
             if (string.IsNullOrWhiteSpace(newName))
             {
                 RefreshSettingsFormState();
@@ -567,14 +564,14 @@ namespace WViewer.UI.Forms
             newName = newName.Trim();
             if (IsReservedPresetName(newName))
             {
-                ShowInfoMessage("This preset name is reserved.", "Invalid name");
+                ShowInfoMessage(Loc.S("This preset name is reserved."), Loc.S("Invalid name"));
                 RefreshSettingsFormState();
                 return;
             }
 
             if (!presetService.RenamePreset(presetName, newName, out string errorMessage))
             {
-                ShowInfoMessage(errorMessage ?? "The preset could not be renamed.", "Rename preset");
+                ShowInfoMessage(errorMessage ?? Loc.S("The preset could not be renamed."), Loc.S("Rename preset"));
                 RefreshSettingsFormState();
                 return;
             }
@@ -586,7 +583,7 @@ namespace WViewer.UI.Forms
             }
 
             RefreshSettingsFormState();
-            ToastNotification.Show($"Preset renamed: {newName}", this);
+            ToastNotification.Show(Loc.S("Preset renamed: {0}", newName), this);
         }
 
         private void SettingsForm_DeletePresetRequested(string presetName)
@@ -595,12 +592,12 @@ namespace WViewer.UI.Forms
                 return;
 
             var result = ErikwnkWFUI.Forms.MessageBox.Show(
-                $"Delete preset \"{presetName}\"?",
-                "Delete preset",
+                Loc.S("Delete preset \"{0}\"?", presetName),
+                Loc.S("Delete preset"),
                 ErikwnkWFUI.Forms.MessageBoxButtons.YesNo,
                 ErikwnkWFUI.Forms.MessageBoxIcon.Warning,
                 this,
-                ErikwnkWFUI.Forms.MessageBoxSize.Small);
+                size: ErikwnkWFUI.Forms.FormSize.Small);
 
             if (result != DialogResult.Yes)
             {
@@ -612,12 +609,12 @@ namespace WViewer.UI.Forms
 
             if (!presetService.DeletePreset(presetName))
             {
-                ShowInfoMessage("The preset could not be deleted.", "Delete preset");
+                ShowInfoMessage(Loc.S("The preset could not be deleted."), Loc.S("Delete preset"));
                 RefreshSettingsFormState();
                 return;
             }
 
-            ToastNotification.Show($"Preset deleted: {presetName}", this);
+            ToastNotification.Show(Loc.S("Preset deleted: {0}", presetName), this);
 
             if (deletedActivePreset)
                 ReturnToStartupPage(false, false);
@@ -642,7 +639,7 @@ namespace WViewer.UI.Forms
                 UpdateStreamLayout();
                 RefreshSettingsFormState();
                 if (showToast)
-                    ToastNotification.Show($"Preset loaded: {activePresetName}", this);
+                    ToastNotification.Show(Loc.S("Preset loaded: {0}", activePresetName), this);
             }
             finally
             {
@@ -673,7 +670,7 @@ namespace WViewer.UI.Forms
                 RefreshSettingsFormState();
 
                 if (showToast)
-                    ToastNotification.Show("No preset selected", this);
+                    ToastNotification.Show(Loc.S("No preset selected"), this);
             }
             finally
             {
@@ -684,7 +681,7 @@ namespace WViewer.UI.Forms
 
         private void CreateNewPresetFromUserInput()
         {
-            string presetName = PromptForPresetName("New preset", "Preset name", string.Empty, "Create");
+            string presetName = PromptForPresetName(Loc.S("New preset"), Loc.S("Preset name"), string.Empty, Loc.S("Create"));
             if (string.IsNullOrWhiteSpace(presetName))
             {
                 RefreshSettingsFormState();
@@ -695,14 +692,14 @@ namespace WViewer.UI.Forms
 
             if (IsReservedPresetName(presetName))
             {
-                ShowInfoMessage("This preset name is reserved.", "Invalid name");
+                ShowInfoMessage(Loc.S("This preset name is reserved."), Loc.S("Invalid name"));
                 RefreshSettingsFormState();
                 return;
             }
 
             if (presetService.LoadPresets().Any(item => string.Equals(item.Name, presetName, StringComparison.OrdinalIgnoreCase)))
             {
-                ShowInfoMessage("A preset with this name already exists.", "Preset exists");
+                ShowInfoMessage(Loc.S("A preset with this name already exists."), Loc.S("Preset exists"));
                 RefreshSettingsFormState();
                 return;
             }
@@ -724,12 +721,12 @@ namespace WViewer.UI.Forms
 
             if (!presetService.SavePreset(preset, out string errorMessage))
             {
-                ShowInfoMessage(errorMessage ?? "The preset could not be created.", "Create preset");
+                ShowInfoMessage(errorMessage ?? Loc.S("The preset could not be created."), Loc.S("Create preset"));
                 RefreshSettingsFormState();
                 return;
             }
 
-            ToastNotification.Show($"Preset created: {presetName}", this);
+            ToastNotification.Show(Loc.S("Preset created: {0}", presetName), this);
 
             RefreshSettingsFormState();
             LoadPresetIntoWindow(preset, false);
@@ -737,30 +734,23 @@ namespace WViewer.UI.Forms
 
         private string PromptForPresetName(string title, string labelText, string initialName, string acceptText)
         {
-            using (var dialog = UIStyles.Forms.CreateOptionsStandard(title))
-            using (var textBox = UIStyles.TextBoxes.CreateStandard(initialName ?? string.Empty, "Preset name"))
+            using (var dialog = UIStyles.Forms.CreateInputStandard(labelText, title, initialName ?? string.Empty, placeholder: Loc.S("Preset name")))
             {
-                dialog.StartPosition = FormStartPosition.CenterParent;
-                dialog.SaveButtonText = acceptText;
-                dialog.PropertyTable.AddRow(labelText, textBox);
-                dialog.FitToContent();
-
-                dialog.Shown += (s, e) =>
-                {
-                    textBox.Focus();
-                    textBox.SelectAll();
-                };
+                dialog.OkButtonText = acceptText;
+                dialog.TrimValue = true;
+                dialog.Validator = name => IsReservedPresetName(name) ? Loc.S("This preset name is reserved.") : null;
 
                 return dialog.ShowDialog(this) == DialogResult.OK
-                    ? textBox.Text
+                    ? dialog.Value
                     : string.Empty;
             }
         }
 
         private static bool IsReservedPresetName(string presetName)
         {
-            return string.Equals(presetName, WorkspaceSettingsSidebar.NonePresetText, StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(presetName, WorkspaceSettingsSidebar.CreatePresetText, StringComparison.OrdinalIgnoreCase);
+            // The names the sidebar shows for "no preset" in either language.
+            return new[] { WorkspaceSettingsSidebar.NonePresetText, WorkspaceSettingsSidebar.CreatePresetText, "Keine", "Neues Preset..." }
+                .Any(reserved => string.Equals(presetName, reserved, StringComparison.OrdinalIgnoreCase));
         }
 
         private void ShowInfoMessage(string message, string title)
@@ -771,7 +761,7 @@ namespace WViewer.UI.Forms
                 ErikwnkWFUI.Forms.MessageBoxButtons.OK,
                 ErikwnkWFUI.Forms.MessageBoxIcon.Info,
                 this,
-                ErikwnkWFUI.Forms.MessageBoxSize.Small);
+                size: ErikwnkWFUI.Forms.FormSize.Small);
         }
 
         private void CreateStreamLayoutArea()
@@ -780,7 +770,7 @@ namespace WViewer.UI.Forms
             AttachContentPanelDragHandlers();
 
             streamLayoutPanel = UIStyles.TableLayoutPanels.CreateDark(columns, rows);
-            streamLayoutPanel.BackColor = UIStyles.Colors.Black;
+            UIStyles.Colors.Follow(streamLayoutPanel, () => streamLayoutPanel.BackColor = UIStyles.Colors.BackgroundBlack);
             streamLayoutPanel.AllowDrop = true;
             streamLayoutPanel.DragOver += StreamLayoutPanel_DragOver;
             streamLayoutPanel.DragLeave += StreamLayoutPanel_DragLeave;

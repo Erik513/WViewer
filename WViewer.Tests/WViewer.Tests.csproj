@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net481</TargetFramework>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
     <RootNamespace>WViewer.Tests</RootNamespace>
@@ -15,7 +16,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WViewer\WViewer.csproj" />
-    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
 </Project>

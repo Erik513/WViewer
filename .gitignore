@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# The single-file publish profile is part of the project (see README)
+!WViewer/Properties/PublishProfiles/SingleFile.pubxml

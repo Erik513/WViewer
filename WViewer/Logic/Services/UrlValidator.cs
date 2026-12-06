@@ -1,4 +1,5 @@
 ﻿using System;
+using WViewer.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -116,7 +117,7 @@ namespace WViewer.Logic.Services
                 if (allowEmpty)
                     return (true, url, null);  // Erlaubt - KEINE Fehlermeldung!
                 else
-                    return (false, url, "URL cannot be empty.");  // Nur hier Fehlermeldung
+                    return (false, url, Loc.S("URL cannot be empty."));  // Nur hier Fehlermeldung
             }
 
             string trimmed = url.Trim();
@@ -145,16 +146,16 @@ namespace WViewer.Logic.Services
         {
             // Diese Methode wird NUR für nicht-leere, ungültige URLs aufgerufen
             if (url.Contains(" "))
-                return "URLs should not contain spaces. Please remove spaces or encode them with %20.";
+                return Loc.S("URLs should not contain spaces. Please remove spaces or encode them with %20.");
 
             if (url.Contains("@") && !url.Contains("mailto:"))
-                return "This looks like an email address. Use 'mailto:email@example.com' format.";
+                return Loc.S("This looks like an email address. Use 'mailto:email@example.com' format.");
 
             if (url.Contains("\\") && !url.StartsWith("file://"))
-                return "This looks like a Windows file path. Use 'file:///C:/path/to/file' format.";
+                return Loc.S("This looks like a Windows file path. Use 'file:///C:/path/to/file' format.");
 
-            return $"The entered text is not a valid URL.\n\nEntered: {url}\n\n" +
-                   "Valid URL examples:\n" +
+            return Loc.S("The entered text is not a valid URL.\n\nEntered: {0}\n\n", url) +
+                   Loc.S("Valid URL examples:") + "\n" +
                    "- https://example.com\n" +
                    "- http://192.168.1.1\n" +
                    "- mailto:user@example.com\n" +

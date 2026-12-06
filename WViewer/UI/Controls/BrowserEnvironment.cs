@@ -1,3 +1,4 @@
+using WViewer.Localization;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -62,9 +63,9 @@ namespace WViewer.UI.Controls
 
             runtimeMissingReported = true;
             ErrorNotification.ShowError(
-                "WViewer needs the Microsoft Edge WebView2 Runtime to show websites, but it is not installed.\n\n" +
-                "Download it from:\n" + RuntimeDownloadUrl + "\n\nThen restart WViewer.",
-                "WebView2 Runtime missing");
+                Loc.S("WViewer needs the Microsoft Edge WebView2 Runtime to show websites, but it is not installed.") + "\n\n" +
+                Loc.S("Download it from:") + "\n" + RuntimeDownloadUrl + "\n\n" + Loc.S("Then restart WViewer."),
+                Loc.S("WebView2 Runtime missing"));
         }
     }
 }

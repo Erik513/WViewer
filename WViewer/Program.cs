@@ -16,6 +16,12 @@ namespace WViewer
         [STAThread]
         static void Main()
         {
+            // Theme, accent color and language of the last run (dark and English on the first start); every
+            // later change in the appearance window is kept by the library. Before the first window and
+            // before the "already running" notice, so both already use them.
+            ErikwnkWFUI.UIStyles.RememberAppearance();
+            Appearance.UseBlackAndWhiteAccent();
+
             if (!SingleInstanceGuard.TryAcquire(out ErikwnkCore.SingleInstanceGuard guard))
                 return;
 

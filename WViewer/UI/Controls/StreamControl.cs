@@ -1,4 +1,5 @@
 ﻿using Microsoft.Web.WebView2.WinForms;
+using WViewer.Localization;
 using Microsoft.Web.WebView2.Core;
 using ErikwnkWFUI;
 using System;
@@ -287,7 +288,7 @@ namespace WViewer.UI.Controls
 
             if (webView == null)
             {
-                ShowErrorMessage("Browser view is not initialized.");
+                ShowErrorMessage(Loc.S("Browser view is not initialized."));
                 return;
             }
 
@@ -301,7 +302,7 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                ShowErrorMessage($"Error while loading: {ex.Message}");
+                ShowErrorMessage(Loc.S("Error while loading: {0}", ex.Message));
             }
         }
 
@@ -392,7 +393,7 @@ namespace WViewer.UI.Controls
             catch (Exception ex)
             {
                 if (!IsDisposed && !Disposing && requestedNavigationVersion == navigationVersion)
-                    ShowErrorMessage($"Error while initializing browser view: {ex.Message}");
+                    ShowErrorMessage(Loc.S("Error while initializing browser view: {0}", ex.Message));
                 return;
             }
 
