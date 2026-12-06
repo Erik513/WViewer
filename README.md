@@ -1,0 +1,88 @@
+# WViewer
+
+A small Windows desktop app that shows **several websites and streams side by side**. Pick a layout from 1x1 up to
+4x4, put a stream or any web page into each cell, save the arrangement as a **preset** and bring it back later.
+Everything runs in the Microsoft Edge WebView2 browser, so pages behave like they do in Edge.
+
+## Download
+
+Grab the latest `WViewer.exe` from the [Releases](https://github.com/Erik513/WViewer/releases) page and run it - no
+installer, nothing to set up (the .NET runtime is inside). Updates are detected automatically afterwards.
+
+The exe is not code-signed, so on first launch Windows SmartScreen may say "Windows protected your PC". Click
+**More info -> Run anyway**.
+
+## Features
+
+- **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address and a floating
+  toolbar (refresh, fullscreen, edit address).
+- **Presets**: save, rename and delete a layout together with all its addresses; "None" returns to the start page.
+- **Quick links**: your own list of sites (with favicons) for fast filling of a cell.
+- **Drag and drop**: drop a link from your browser onto a cell (or onto the window) to open it there; the target
+  cell is highlighted while you drag.
+- **Player mode** for YouTube, Twitch and Kick: switch a cell between the normal page and the plain player.
+- **Website windows**: open the active page in its own window with saved window formats, a mobile viewport
+  (phone / tablet emulation) and unpacked Edge add-ons.
+- **Appearance**: dark (default) or light theme and language (English default, German), and the
+  position and size of the main window are remembered.
+- **One instance**: starting WViewer a second time brings the running window to the front.
+- **Updates**: WViewer checks GitHub for a newer release at start; you can update with one click or skip a version.
+
+## Requirements
+
+- Windows 10 or 11 (64-bit)
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) - already part of
+  current Windows 11 and most Windows 10 installs. WViewer tells you with a download link if it is missing.
+
+## Where your data lives
+
+| What | Where |
+|---|---|
+| Presets, quick links, window formats | `%AppData%\WViewer\` (`presets.xml`, `stream-sites.xml`, `website-sizes.xml`) |
+| Browser profile (logins, add-ons) | `%LocalAppData%\WViewer\WebView2\` |
+| Error log | `%AppData%\WViewer\logs\wviewer.log` |
+| Theme, language | `%AppData%\ErikwnkWFUI\WViewer\` (kept by the UI library) |
+
+Delete a folder to reset that part.
+
+## Building from source
+
+WViewer uses my shared libraries as sibling projects, so clone them next to this repository:
+
+```
+repos\
+  WViewer\
+  ErikwnkWFUI\
+  ErikwnkCore\
+```
+
+Needs the .NET 8 SDK.
+
+```powershell
+dotnet build WViewer.sln
+dotnet test  WViewer.sln
+```
+
+The release build is one self-contained exe:
+
+```powershell
+dotnet publish WViewer/WViewer.csproj -p:PublishProfile=SingleFile
+```
+
+-> `WViewer/bin/Release/publish/WViewer.exe`. To release, raise `<Version>` in `WViewer/WViewer.csproj`, publish,
+create a GitHub release tagged `vX.Y.Z` and attach the exe; running copies pick it up on the next start.
+
+## Project layout
+
+```
+WViewer/
+  Data/        XML stores and system services (presets, quick links, window formats, sleep)
+  Logic/       models, interfaces and services (layouts, presets, URL handling) - no UI
+  UI/          forms and controls built on ErikwnkWFUI (main window, panels, overlay, website window)
+  Diagnostics/ error log
+WViewer.Tests/ xUnit tests for the logic and stores
+```
+
+## License
+
+[MIT](LICENSE)
