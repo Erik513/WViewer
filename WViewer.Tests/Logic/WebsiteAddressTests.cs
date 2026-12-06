@@ -1,4 +1,4 @@
-using WViewer.UI.Forms;
+using WViewer.Logic.Services;
 using Xunit;
 
 namespace WViewer.Tests.Logic
@@ -10,7 +10,7 @@ namespace WViewer.Tests.Logic
         [InlineData("http://localhost:8080/", "http://localhost:8080/")]
         public void AcceptsWebAddresses(string input, string address)
         {
-            Assert.True(WebsiteForm.TryGetAddress(input, out var result));
+            Assert.True(WebsiteAddress.TryParse(input, out var result));
             Assert.Equal(address, result.AbsoluteUri);
         }
 
@@ -21,7 +21,7 @@ namespace WViewer.Tests.Logic
         [InlineData("not a website")]
         public void RejectsInvalidOrNonWebAddresses(string input)
         {
-            Assert.False(WebsiteForm.TryGetAddress(input, out _));
+            Assert.False(WebsiteAddress.TryParse(input, out _));
         }
     }
 }

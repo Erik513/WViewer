@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using ErikwnkWFUI;
 using ToggleSwitch = ErikwnkWFUI.Controls.ToggleSwitch;
 using WViewer.Logic.Models;
+using WViewer.UI.Controls;
 
 namespace WViewer.UI.Forms
 {
@@ -22,6 +23,8 @@ namespace WViewer.UI.Forms
         private readonly Button btnRenamePreset;
         private readonly Button btnDeletePreset;
         private readonly ToolTip toolTip;
+        private readonly TableLayoutPanel streamAddresses;
+        private readonly List<TextBox> addressFields = new List<TextBox>();
 
         private bool isUpdating;
         public event EventHandler NonePresetSelected;
@@ -31,6 +34,7 @@ namespace WViewer.UI.Forms
         public event Action<string> DeletePresetRequested;
         public event Action<StreamLayoutOption> LayoutSelected;
         public event Action<bool> TopMostChanged;
+        internal event Action<int, string> StreamAddressSubmitted;
 
         public WorkspaceSettingsSidebar(IEnumerable<StreamLayoutOption> supportedLayouts)
             : base("Settings")
@@ -74,6 +78,12 @@ namespace WViewer.UI.Forms
             toolTip.SetToolTip(btnDeletePreset, "Delete the selected preset");
 
             AddField("Multiview layout", cmbLayout);
+            streamAddresses = UIStyles.TableLayoutPanels.CreateTransparent(1, 0);
+            streamAddresses.AutoSize = true;
+            streamAddresses.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            streamAddresses.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            streamAddresses.Visible = false;
+            AddRow(streamAddresses, 0);
             AddRow(UIStyles.Panels.CreateTransparent(), 8);
             AddField("Preset", cmbPreset);
             AddRow(CreatePresetActionsPanel(), 40);
@@ -89,6 +99,71 @@ namespace WViewer.UI.Forms
             windowRow.Controls.Add(cbTopMost, 1, 0);
             AddRow(windowRow);
             UpdatePresetActionState();
+        }
+
+        internal void SetStreamAddresses(IReadOnlyList<string> addresses, int slots)
+        {
+            int fieldCount = slots > 1 ? slots : 0;
+            if (fieldCount != addressFields.Count)
+            {
+                streamAddresses.SuspendLayout();
+                try
+                {
+                    while (streamAddresses.Controls.Count > 0)
+                        streamAddresses.Controls[0].Dispose();
+                    streamAddresses.RowStyles.Clear();
+                    streamAddresses.RowCount = fieldCount;
+                    addressFields.Clear();
+
+                    for (int index = 0; index < fieldCount; index++)
+                    {
+                        int slot = index;
+                        var field = UIStyles.TextBoxes.CreateStandard("", $"Website {slot + 1}");
+                        field.AccessibleName = $"Website {slot + 1}";
+                        field.AutoSize = false;
+                        field.Dock = DockStyle.Fill;
+                        field.Margin = new Padding(0, 4, 0, 0);
+                        DroppedTextReader.EnableLinkDrop(field, text =>
+                        {
+                            field.Text = text;
+                            StreamAddressSubmitted?.Invoke(slot, text);
+                        });
+                        field.KeyDown += (sender, args) =>
+                        {
+                            if (args.KeyCode == Keys.Enter)
+                            {
+                                args.SuppressKeyPress = true;
+                                StreamAddressSubmitted?.Invoke(slot, field.Text);
+                            }
+                        };
+                        streamAddresses.RowStyles.Add(new RowStyle(SizeType.Absolute, ControlHeight + 4));
+                        streamAddresses.Controls.Add(field, 0, slot);
+                        addressFields.Add(field);
+                    }
+                    streamAddresses.Visible = fieldCount > 0;
+                }
+                finally
+                {
+                    streamAddresses.ResumeLayout();
+                }
+            }
+            for (int index = 0; index < fieldCount; index++)
+                SetStreamAddress(index, index < addresses.Count ? addresses[index] : "");
+        }
+
+        internal void SetStreamAddress(int slot, string address)
+        {
+            if (slot >= 0 && slot < addressFields.Count)
+                addressFields[slot].Text = address ?? "";
+        }
+
+        internal void FocusStreamAddress(int slot)
+        {
+            if (slot >= 0 && slot < addressFields.Count)
+            {
+                addressFields[slot].Focus();
+                addressFields[slot].SelectAll();
+            }
         }
 
         public void SetPresets(IEnumerable<StreamPreset> presets, string activePresetName, bool presetLoaded)

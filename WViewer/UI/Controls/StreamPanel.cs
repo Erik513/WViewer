@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using ErikwnkWFUI;
@@ -22,6 +20,25 @@ namespace WViewer.UI.Controls
         private StreamOverlay streamOverlay;
         private StreamControl streamControl;
         private bool settingsPanelOpenScheduled;
+        private readonly bool openEmptySettings;
+        private bool useCellOverlay = true;
+        internal event EventHandler BrowserFocused;
+        internal event KeyEventHandler BrowserKeyDown;
+        internal event EventHandler BrowserStateChanged;
+
+        internal bool UseCellOverlay
+        {
+            get => useCellOverlay;
+            set
+            {
+                useCellOverlay = value;
+                if (streamControl != null)
+                    streamControl.UsePlayerView = value;
+                if (!value)
+                    streamOverlay.SetState(StreamOverlay.BarState.Collapsed, false);
+                streamOverlay.Visible = value;
+            }
+        }
 
         public StreamControl StreamControl { get; private set; }
         public StreamOverlay StreamOverlay => streamOverlay;
@@ -66,12 +83,16 @@ namespace WViewer.UI.Controls
             IYouTubeUrlService youTubeUrlService,
             IPlayerUrlResolver playerUrlResolver = null,
             IStreamSiteService streamSiteService = null,
-            string initialUrl = "")
+            string initialUrl = "",
+            bool openEmptySettings = true,
+            bool useCellOverlay = true)
         {
             this.urlValidator = urlValidator;
             this.youTubeUrlService = youTubeUrlService;
             this.playerUrlResolver = playerUrlResolver;
             this.streamSiteService = streamSiteService;
+            this.openEmptySettings = openEmptySettings;
+            this.useCellOverlay = useCellOverlay;
             this.streamUrl = initialUrl ?? string.Empty;
             this.DoubleBuffered = true;
             this.Dock = DockStyle.Fill;
@@ -197,9 +218,12 @@ namespace WViewer.UI.Controls
         {
             if (streamControl == null)
             {
-                streamControl = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver) { Dock = DockStyle.Fill };
+                streamControl = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver, useCellOverlay) { Dock = DockStyle.Fill };
                 AttachStreamControlDropHandlers(streamControl);
                 streamControl.PlayerModeChanged += StreamControl_PlayerModeChanged;
+                streamControl.BrowserFocused += (sender, args) => BrowserFocused?.Invoke(this, args);
+                streamControl.BrowserKeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
+                streamControl.BrowserStateChanged += (sender, args) => BrowserStateChanged?.Invoke(this, args);
                 StreamControl = streamControl;
                 this.Controls.Add(streamControl);
                 streamControl.SendToBack();
@@ -214,7 +238,7 @@ namespace WViewer.UI.Controls
             if (streamOverlay?.CurrentState == StreamOverlay.BarState.Settings)
                 streamOverlay.SetState(StreamOverlay.BarState.Collapsed, false);
 
-            streamOverlay.Visible = true;
+            streamOverlay.Visible = useCellOverlay;
             UpdateControlLayers();
             this.BackColor = UIStyles.Colors.BackgroundDark;
         }
@@ -224,7 +248,7 @@ namespace WViewer.UI.Controls
             if (streamControl != null)
                 DisposeStreamControl();
 
-            streamOverlay.Visible = true;
+            streamOverlay.Visible = useCellOverlay;
             streamOverlay.SyncSettingsWithStreamUrl();
             UpdateControlLayers();
             this.BackColor = UIStyles.Colors.BackgroundBlack;
@@ -234,7 +258,7 @@ namespace WViewer.UI.Controls
 
         private void ScheduleSettingsPanelOpen()
         {
-            if (IsDisposed || streamOverlay == null || !string.IsNullOrWhiteSpace(streamUrl))
+            if (!openEmptySettings || !useCellOverlay || IsDisposed || Disposing || streamOverlay == null || !string.IsNullOrWhiteSpace(streamUrl))
                 return;
 
             if (!IsHandleCreated)
@@ -266,7 +290,7 @@ namespace WViewer.UI.Controls
 
         private void OpenSettingsPanelIfEmpty()
         {
-            if (IsDisposed || !IsHandleCreated || !string.IsNullOrWhiteSpace(streamUrl))
+            if (!useCellOverlay || IsDisposed || Disposing || !IsHandleCreated || !string.IsNullOrWhiteSpace(streamUrl))
                 return;
 
             streamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
@@ -364,22 +388,21 @@ namespace WViewer.UI.Controls
 
         public bool CanAcceptDroppedData(IDataObject data)
         {
-            return data != null &&
-                   (data.GetDataPresent(DataFormats.Text) ||
-                    data.GetDataPresent("UniformResourceLocator") ||
-                    data.GetDataPresent("UniformResourceLocatorW") ||
-                    data.GetDataPresent(DataFormats.FileDrop));
+            return DroppedTextReader.CanRead(data);
         }
 
         public void PreviewExternalDrop()
         {
+            if (!useCellOverlay)
+                return;
+
             streamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
             streamOverlay?.SyncSettingsWithStreamUrl();
         }
 
         public bool AcceptDroppedData(IDataObject data)
         {
-            string droppedUrl = GetDroppedUrl(data);
+            string droppedUrl = DroppedTextReader.GetText(data);
             if (string.IsNullOrWhiteSpace(droppedUrl))
                 return false;
 
@@ -394,62 +417,15 @@ namespace WViewer.UI.Controls
                 return false;
             }
 
-            StreamUrl = validationResult.RepairedUrl;
-            streamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
+            ApplyAddress(validationResult.RepairedUrl);
             ExternalDragCompleted?.Invoke(this, EventArgs.Empty);
             return true;
         }
 
-        private static string GetDroppedUrl(IDataObject data)
+        internal void ApplyAddress(string address)
         {
-            if (data == null)
-                return string.Empty;
-
-            string browserUrl = GetDroppedBrowserUrl(data);
-            if (!string.IsNullOrWhiteSpace(browserUrl))
-                return browserUrl;
-
-            if (data.GetDataPresent(DataFormats.Text))
-                return data.GetData(DataFormats.Text) as string ?? string.Empty;
-
-            if (data.GetDataPresent(DataFormats.FileDrop))
-            {
-                var files = data.GetData(DataFormats.FileDrop) as string[];
-                if (files != null && files.Length > 0)
-                    return $"file:///{files[0].Replace("\\", "/")}";
-            }
-
-            return string.Empty;
-        }
-
-        private static string GetDroppedBrowserUrl(IDataObject data)
-        {
-            string url = GetDataObjectString(data, "UniformResourceLocatorW", Encoding.Unicode);
-            if (!string.IsNullOrWhiteSpace(url))
-                return url;
-
-            return GetDataObjectString(data, "UniformResourceLocator", Encoding.Default);
-        }
-
-        private static string GetDataObjectString(IDataObject data, string format, Encoding encoding)
-        {
-            if (!data.GetDataPresent(format))
-                return string.Empty;
-
-            object value = data.GetData(format);
-            if (value is string text)
-                return text.TrimEnd('\0', '\r', '\n').Trim();
-
-            if (value is MemoryStream stream)
-            {
-                using (var reader = new StreamReader(stream, encoding, true, 1024, true))
-                {
-                    stream.Position = 0;
-                    return reader.ReadToEnd().TrimEnd('\0', '\r', '\n').Trim();
-                }
-            }
-
-            return value?.ToString()?.Trim() ?? string.Empty;
+            StreamUrl = address;
+            streamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
         }
 
         public void Deselect()

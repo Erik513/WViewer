@@ -1207,45 +1207,23 @@ namespace WViewer.UI.Controls
 
         private void ConfigureSiteUrlDragDrop(TextBox urlBox, TextBox nameBox)
         {
-            urlBox.AllowDrop = true;
-            urlBox.DragEnter += (s, e) =>
+            DroppedTextReader.EnableLinkDrop(urlBox, droppedText =>
             {
-                e.Effect = CanAcceptDroppedText(e.Data)
-                    ? DragDropEffects.Copy
-                    : DragDropEffects.None;
-            };
-
-            urlBox.DragDrop += (s, e) =>
-            {
-                string droppedText = DroppedTextReader.GetText(e.Data);
-                if (string.IsNullOrWhiteSpace(droppedText))
-                    return;
-
                 var validation = urlValidator.ValidateAndRepairUrl(droppedText, true);
-                string url = validation.IsValid
-                    ? validation.RepairedUrl
-                    : droppedText.Trim();
-
+                string url = validation.IsValid ? validation.RepairedUrl : droppedText;
                 urlBox.Text = url;
-                urlBox.Focus();
-                urlBox.SelectAll();
-
                 if (string.IsNullOrWhiteSpace(nameBox.Text))
                 {
                     nameBox.Text = url;
                     nameBox.Focus();
                     nameBox.SelectAll();
                 }
-            };
-        }
-
-        private static bool CanAcceptDroppedText(IDataObject data)
-        {
-            return data != null &&
-                   (data.GetDataPresent(DataFormats.Text) ||
-                    data.GetDataPresent("UniformResourceLocator") ||
-                    data.GetDataPresent("UniformResourceLocatorW") ||
-                    data.GetDataPresent(DataFormats.FileDrop));
+                else
+                {
+                    urlBox.Focus();
+                    urlBox.SelectAll();
+                }
+            }, allowFiles: true);
         }
 
         private bool UrlsReferToSameSite(string left, string right)
@@ -1946,30 +1924,7 @@ namespace WViewer.UI.Controls
         // ========== 11. SETTINGS - DRAG & DROP ==========
         private void ConfigureTextBoxDragDrop(TextBox textBox)
         {
-            textBox.AllowDrop = true;
-            textBox.DragEnter += TextBox_DragEnter;
-            textBox.DragLeave += TextBox_DragLeave;
-            textBox.DragDrop += TextBox_DragDrop;
-        }
-        private void TextBox_DragEnter(object sender, DragEventArgs e)
-        {
-            if (e.Data.GetDataPresent(DataFormats.Text) || e.Data.GetDataPresent(DataFormats.FileDrop))
-            {
-                e.Effect = DragDropEffects.Copy;
-                textBox.BackColor = Color.FromArgb(60, 60, 80);
-            }
-        }
-        private void TextBox_DragLeave(object sender, EventArgs e)
-        {
-            textBox.BackColor = Color.FromArgb(255, 40, 40, 40);
-        }
-        private void TextBox_DragDrop(object sender, DragEventArgs e)
-        {
-            textBox.BackColor = Color.FromArgb(255, 40, 40, 40);
-
-            string droppedText = DroppedTextReader.GetText(e.Data);
-            if (!string.IsNullOrEmpty(droppedText))
-                ProcessDroppedText(droppedText);
+            DroppedTextReader.EnableLinkDrop(textBox, ProcessDroppedText, allowFiles: true);
         }
         private void ProcessDroppedText(string droppedText)
         {

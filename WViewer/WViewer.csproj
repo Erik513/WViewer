@@ -60,7 +60,8 @@
     <GenerateManifests>true</GenerateManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <SignManifests>true</SignManifests>
+    <SignManifests Condition="'$(Configuration)' == 'Debug'">false</SignManifests>
+    <SignManifests Condition="'$(Configuration)' != 'Debug'">true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationIcon>Resources\WViewer.ico</ApplicationIcon>
@@ -129,6 +130,7 @@
     <Compile Include="Logic\Services\StreamSiteService.cs" />
     <Compile Include="Logic\Services\StreamLayoutService.cs" />
     <Compile Include="Logic\Services\UrlValidator.cs" />
+    <Compile Include="Logic\Services\WebsiteAddress.cs" />
     <Compile Include="Logic\Services\YouTubeUrlService.cs" />
     <Compile Include="Data\Interfaces\IPowerManagementService.cs" />
     <Compile Include="Data\Repositories\XmlPresetRepository.cs" />
@@ -136,8 +138,12 @@
     <Compile Include="Data\SystemServices\SleepPreventer.cs" />
     <Compile Include="Data\SystemServices\UpdateNotificationStore.cs" />
     <Compile Include="Data\SystemServices\WebsiteSizeStore.cs" />
-    <Compile Include="UI\Forms\WebsiteForm.cs" />
-    <Compile Include="UI\Forms\SettingsSidebar.cs" />
+    <Compile Include="UI\Forms\WebsiteForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\SettingsSidebar.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="UI\Forms\BrowserAddOnsDialog.cs" />
     <Compile Include="UI\Controls\BrowserEnvironment.cs" />
     <Compile Include="UI\Controls\StreamOverlay.cs">
@@ -157,7 +163,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\WorkspaceSettingsSidebar.cs">
-      <SubType>Form</SubType>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\Forms\MainForm.cs">
       <SubType>Form</SubType>

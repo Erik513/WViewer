@@ -57,7 +57,7 @@ namespace WViewer.UI.Forms
         internal void AddRow(Control control, int height = ControlHeight)
         {
             int index = rows.RowCount++;
-            rows.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            rows.RowStyles.Add(height > 0 ? new RowStyle(SizeType.Absolute, height) : new RowStyle(SizeType.AutoSize));
             control.Margin = Padding.Empty;
             control.Dock = DockStyle.Fill;
             rows.Controls.Add(control, 0, index);

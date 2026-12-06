@@ -1,6 +1,8 @@
+using System;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using ErikwnkWFUI.Helpers;
 
 namespace WViewer.UI.Controls
 {
@@ -10,20 +12,56 @@ namespace WViewer.UI.Controls
     /// </summary>
     internal static class DroppedTextReader
     {
-        public static string GetText(IDataObject data)
+        internal static void EnableLinkDrop(TextBox target, Action<string> onDrop, bool allowFiles = false)
         {
+            TextDragDropHelper.EnableTextDragDrop(target, text => onDrop(text.Trim()));
+            target.DragEnter += AllowAdditionalFormats;
+            target.DragOver += AllowAdditionalFormats;
+            target.DragDrop += (sender, args) =>
+            {
+                if (string.IsNullOrWhiteSpace(ReadPlainText(args.Data)))
+                {
+                    string text = GetText(args.Data, allowFiles);
+                    if (!string.IsNullOrWhiteSpace(text))
+                        onDrop(text.Trim());
+                }
+            };
+
+            void AllowAdditionalFormats(object sender, DragEventArgs args)
+            {
+                args.Effect = CanRead(args.Data, allowFiles) && (args.AllowedEffect & DragDropEffects.Copy) != 0
+                    ? DragDropEffects.Copy
+                    : DragDropEffects.None;
+            }
+        }
+
+        internal static bool CanRead(IDataObject data, bool allowFiles = true) =>
+            data != null && (data.GetDataPresent(DataFormats.Text)
+                || data.GetDataPresent("UniformResourceLocatorW")
+                || data.GetDataPresent("UniformResourceLocator")
+                || (allowFiles && data.GetDataPresent(DataFormats.FileDrop)));
+
+        public static string GetText(IDataObject data, bool allowFiles = true)
+        {
+            if (data == null)
+                return string.Empty;
+
             string browserUrl = GetBrowserUrl(data);
             if (!string.IsNullOrWhiteSpace(browserUrl))
                 return browserUrl;
 
-            if (data.GetDataPresent(DataFormats.FileDrop))
-            {
-                string[] files = (string[])data.GetData(DataFormats.FileDrop);
-                return files.Length > 0 ? $"file:///{files[0].Replace("\\", "/")}" : "";
-            }
+            string text = ReadPlainText(data);
+            if (!string.IsNullOrWhiteSpace(text))
+                return text;
 
-            return data.GetDataPresent(DataFormats.Text) ? (string)data.GetData(DataFormats.Text) : "";
+            if (allowFiles && data.GetDataPresent(DataFormats.FileDrop)
+                && data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+                return $"file:///{files[0].Replace("\\", "/")}";
+
+            return string.Empty;
         }
+
+        private static string ReadPlainText(IDataObject data) => data?.GetData(DataFormats.Text) as string;
 
         private static string GetBrowserUrl(IDataObject data)
         {

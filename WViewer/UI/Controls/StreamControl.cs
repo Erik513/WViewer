@@ -33,6 +33,17 @@ namespace WViewer.UI.Controls
         public event DragEventHandler StreamDragDrop;
         public event EventHandler StreamDragLeave;
         public event EventHandler PlayerModeChanged;
+        internal event EventHandler BrowserFocused;
+        internal event KeyEventHandler BrowserKeyDown;
+        internal event EventHandler BrowserStateChanged;
+        internal bool UsePlayerView { get; set; } = true;
+        internal Uri CurrentAddress => webView?.Source;
+        internal bool CanGoBack => webView?.CanGoBack == true;
+        internal bool CanGoForward => webView?.CanGoForward == true;
+        internal bool CanReload => webView?.CoreWebView2 != null;
+        internal void GoBack() { if (CanGoBack) webView.GoBack(); }
+        internal void GoForward() { if (CanGoForward) webView.GoForward(); }
+        internal void FocusBrowser() => webView?.Focus();
 
         private const string DropForwardingScript = @"
 (function() {
@@ -116,9 +127,11 @@ namespace WViewer.UI.Controls
         public StreamControl(
             string url,
             IYouTubeUrlService youTubeUrlService,
-            IPlayerUrlResolver playerUrlResolver = null)
+            IPlayerUrlResolver playerUrlResolver = null,
+            bool usePlayerView = true)
             : this(youTubeUrlService, playerUrlResolver)
         {
+            UsePlayerView = usePlayerView;
             Initialize(url);
         }
         private void CreateWebView()
@@ -137,6 +150,9 @@ namespace WViewer.UI.Controls
             };
 
             ConfigureDragForwarding(webView);
+            webView.Enter += (sender, args) => BrowserFocused?.Invoke(this, EventArgs.Empty);
+            webView.KeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
+            webView.SourceChanged += (sender, args) => BrowserStateChanged?.Invoke(this, EventArgs.Empty);
             webView.NavigationCompleted += WebView_NavigationCompleted;
 
             this.Controls.Add(webView);
@@ -159,6 +175,7 @@ namespace WViewer.UI.Controls
             {
                 webView.CoreWebView2.NewWindowRequested -= CoreWebView2_NewWindowRequested;
                 webView.CoreWebView2.WebMessageReceived -= CoreWebView2_WebMessageReceived;
+                webView.CoreWebView2.HistoryChanged -= CoreWebView2_HistoryChanged;
             }
 
             webView.NavigationCompleted -= WebView_NavigationCompleted;
@@ -200,14 +217,21 @@ namespace WViewer.UI.Controls
             webView.CoreWebView2.NewWindowRequested += CoreWebView2_NewWindowRequested;
             webView.CoreWebView2.WebMessageReceived -= CoreWebView2_WebMessageReceived;
             webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+            webView.CoreWebView2.HistoryChanged += CoreWebView2_HistoryChanged;
             webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(DropForwardingScript);
             webView.CoreWebView2.ExecuteScriptAsync(DropForwardingScript);
             coreWebViewConfigured = true;
         }
 
+        private void CoreWebView2_HistoryChanged(object sender, object e) =>
+            BrowserStateChanged?.Invoke(this, EventArgs.Empty);
+
         private void CoreWebView2_NewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
             e.Handled = true;
+            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out Uri uri)
+                && Logic.Services.WebsiteAddress.IsWebUri(uri) && webView?.CoreWebView2 != null)
+                webView.CoreWebView2.Navigate(uri.AbsoluteUri);
         }
 
         private void CoreWebView2_WebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -286,7 +310,7 @@ namespace WViewer.UI.Controls
             normalNavigationUrl = GetNormalNavigationUrl(url);
             playerNavigationUrl = string.Empty;
 
-            if (playerUrlResolver != null &&
+            if (UsePlayerView && playerUrlResolver != null &&
                 playerUrlResolver.TryResolvePlayerUrl(url, out string resolvedPlayerUrl) &&
                 !string.IsNullOrWhiteSpace(resolvedPlayerUrl))
             {
@@ -299,7 +323,7 @@ namespace WViewer.UI.Controls
 
         private string GetNormalNavigationUrl(string url)
         {
-            if (isYouTubeUrl)
+            if (UsePlayerView && isYouTubeUrl)
             {
                 string videoId = youTubeUrlService.ExtractVideoId(url);
                 if (!string.IsNullOrWhiteSpace(videoId))
@@ -312,6 +336,7 @@ namespace WViewer.UI.Controls
         private void WebView_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
             WViewer.Diagnostics.UiLog.WriteLine($"Navigation completed: {e.IsSuccess}");
+            BrowserStateChanged?.Invoke(this, EventArgs.Empty);
 
             if (!e.IsSuccess || !autoOpenPlayerAfterNormalLoad || !HasPlayerMode)
                 return;
@@ -366,7 +391,8 @@ namespace WViewer.UI.Controls
             }
             catch (Exception ex)
             {
-                ShowErrorMessage($"Error while initializing browser view: {ex.Message}");
+                if (!IsDisposed && !Disposing && requestedNavigationVersion == navigationVersion)
+                    ShowErrorMessage($"Error while initializing browser view: {ex.Message}");
                 return;
             }
 
@@ -387,7 +413,7 @@ namespace WViewer.UI.Controls
 
         public void RefreshStream()
         {
-            if (webViewInitialized && webView.CoreWebView2 != null)
+            if (webViewInitialized && webView?.CoreWebView2 != null)
             {
                 webView.CoreWebView2.Reload();
             }

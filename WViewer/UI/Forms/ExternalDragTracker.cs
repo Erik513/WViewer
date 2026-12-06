@@ -101,10 +101,7 @@ namespace WViewer.UI.Forms
 
         public static bool ContainsSupportedDropData(IDataObject data)
         {
-            return data != null &&
-                   (data.GetDataPresent(DataFormats.Text) ||
-                    data.GetDataPresent("UniformResourceLocator") ||
-                    data.GetDataPresent(DataFormats.FileDrop));
+            return DroppedTextReader.CanRead(data);
         }
     }
 }

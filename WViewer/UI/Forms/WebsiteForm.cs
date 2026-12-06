@@ -1,12 +1,15 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using ErikwnkWFUI;
 using ErikwnkWFUI.Forms;
+using ErikwnkWFUI.Styles;
 using Microsoft.Web.WebView2.WinForms;
 using WViewer.Data.SystemServices;
 using WViewer.Diagnostics;
+using WViewer.Logic.Services;
 using WViewer.UI.Controls;
 using WViewer.UI.Notifications;
 
@@ -18,6 +21,26 @@ namespace WViewer.UI.Forms
         private readonly WebView2 browser;
         private readonly Panel websiteContent;
         private readonly Button settingsButton;
+        private readonly Button backButton;
+        private readonly Button forwardButton;
+        private readonly Button refreshButton;
+        private readonly Button fullscreenButton;
+        private readonly TableLayoutPanel toolbar;
+        private readonly Timer toolbarTimer;
+        private Uri currentAddress;
+        private int toolbarLastUsed;
+        private const int ToolbarButtonSize = 32;
+        private const int ToolbarRevealHeight = 12;
+        private const int ToolbarHideDelay = 500;
+        private const uint RootWindow = 2;
+        private static readonly UIButtonPreset ExpandPreset = new UIButtonPreset("\u2922");
+        private static bool overlayHintShown;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(Point point);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetAncestor(IntPtr window, uint flags);
         private SettingsSidebar settingsSidebar;
         private bool mobileMode;
         private static readonly WebsiteSize[] BuiltInFormats =
@@ -33,35 +56,26 @@ namespace WViewer.UI.Forms
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(320, 240);
 
-            var toolbar = UIStyles.TableLayoutPanels.CreateDark(3, 1);
-            toolbar.Dock = DockStyle.Top;
-            toolbar.Height = 44;
-            toolbar.Padding = new Padding(8, 6, 8, 6);
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 32));
+            browser = new WebView2 { Dock = DockStyle.Fill };
+            websiteContent = UIStyles.Panels.CreateDark();
+            websiteContent.Controls.Add(browser);
+            ContentPanel.Controls.Add(websiteContent);
+            currentAddress = initialAddress;
+
+            var buttonSize = new Size(ToolbarButtonSize, ToolbarButtonSize);
+            toolbar = UIStyles.TableLayoutPanels.CreateDark(6, 1);
+            toolbar.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            toolbar.Bounds = new Rectangle(0, 0, ContentPanel.ClientSize.Width, ToolbarButtonSize + 12);
+            toolbar.Padding = new Padding(6);
             toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            for (int index = 0; index < 4; index++)
+                toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ToolbarButtonSize + 4));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ToolbarButtonSize));
+            toolbar.Visible = false;
 
-            address = UIStyles.TextBoxes.CreateStandard(initialAddress.AbsoluteUri, "Website address");
-            address.AccessibleName = "Website address";
-            address.Dock = DockStyle.Fill;
-            address.Margin = new Padding(0, 0, 8, 0);
-            address.KeyDown += (sender, args) =>
-            {
-                if (args.KeyCode != Keys.Enter)
-                    return;
-
-                args.SuppressKeyPress = true;
-                Navigate();
-            };
-
-            var go = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Forward, "Open address", new Size(32, 32));
-            go.AccessibleName = "Open address";
-            go.Margin = Padding.Empty;
-            go.Click += (sender, args) => Navigate();
-            settingsButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, "Window settings", new Size(32, 32));
+            settingsButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Settings, "Window settings", buttonSize);
             settingsButton.AccessibleName = "Window settings";
-            settingsButton.Margin = Padding.Empty;
             settingsButton.Click += (sender, args) =>
             {
                 if (settingsSidebar == null)
@@ -69,60 +83,129 @@ namespace WViewer.UI.Forms
                 else
                     CloseSizeSettings();
             };
-            toolbar.Controls.Add(settingsButton, 0, 0);
-            toolbar.Controls.Add(address, 1, 0);
-            toolbar.Controls.Add(go, 2, 0);
 
-            browser = new WebView2 { Dock = DockStyle.Fill };
-            websiteContent = UIStyles.Panels.CreateDark();
-            websiteContent.Controls.Add(browser);
-            ContentPanel.Controls.Add(websiteContent);
+            backButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Back, "Back", buttonSize);
+            backButton.AccessibleName = "Back";
+            backButton.Click += (sender, args) =>
+            {
+                if (browser.CanGoBack)
+                    browser.GoBack();
+            };
+            forwardButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Forward, "Forward", buttonSize);
+            forwardButton.AccessibleName = "Forward";
+            forwardButton.Click += (sender, args) =>
+            {
+                if (browser.CanGoForward)
+                    browser.GoForward();
+            };
+            refreshButton = UIStyles.Buttons.CreateSymbol(UIStyles.Buttons.Presets.Refresh, "Reload", buttonSize);
+            refreshButton.AccessibleName = "Reload";
+            refreshButton.Click += (sender, args) => browser.CoreWebView2?.Reload();
+
+            address = UIStyles.TextBoxes.CreateStandard("", "Website address");
+            address.AccessibleName = "Website address";
+            address.AutoSize = false;
+            address.Height = ToolbarButtonSize;
+            address.Dock = DockStyle.Fill;
+            address.Margin = new Padding(0, 0, 4, 0);
+            DroppedTextReader.EnableLinkDrop(address, text =>
+            {
+                address.Text = text;
+                OpenEditedAddress();
+            });
+            address.KeyDown += (sender, args) =>
+            {
+                if (args.KeyCode != Keys.Enter)
+                    return;
+
+                args.SuppressKeyPress = true;
+                OpenEditedAddress();
+            };
+            fullscreenButton = UIStyles.Buttons.CreateSymbol(ExpandPreset, "Enter fullscreen (F11)", buttonSize);
+            fullscreenButton.Click += (sender, args) => ToggleFullScreen();
+            fullscreenButton.AccessibleName = "Enter fullscreen";
+            FullScreenChanged += (sender, args) =>
+            {
+                string label = FullScreen ? "Exit fullscreen" : "Enter fullscreen";
+                UIStyles.Buttons.SetPreset(fullscreenButton, FullScreen ? UIStyles.Buttons.Presets.Restore : ExpandPreset, label + " (F11)");
+                fullscreenButton.AccessibleName = label;
+            };
+
+            var buttons = new[] { settingsButton, backButton, forwardButton, refreshButton };
+            for (int index = 0; index < buttons.Length; index++)
+            {
+                buttons[index].Margin = new Padding(0, 0, 4, 0);
+                toolbar.Controls.Add(buttons[index], index, 0);
+            }
+            fullscreenButton.Margin = Padding.Empty;
+            toolbar.Controls.Add(address, 4, 0);
+            toolbar.Controls.Add(fullscreenButton, 5, 0);
             ContentPanel.Controls.Add(toolbar);
 
+            toolbarTimer = new Timer { Interval = 100 };
+            toolbarTimer.Tick += (sender, args) => UpdateToolbarVisibility();
             ApplySize(BuiltInFormats[0]);
-            Shown += (sender, args) => Navigate();
+            Shown += (sender, args) =>
+            {
+                toolbarTimer.Start();
+                Navigate(initialAddress);
+                if (!overlayHintShown)
+                {
+                    overlayHintShown = true;
+                    ToastNotification.Show("Move the pointer to the top edge of the page to show the browser controls.", this);
+                }
+            };
+            browser.CoreWebView2InitializationCompleted += (sender, args) =>
+            {
+                if (args.IsSuccess)
+                    browser.CoreWebView2.HistoryChanged += (source, change) => UpdateNavigationButtons();
+                UpdateNavigationButtons();
+            };
+            browser.KeyDown += (sender, args) =>
+            {
+                if (HandleBrowserShortcut(args.KeyData))
+                {
+                    args.Handled = true;
+                    args.SuppressKeyPress = true;
+                }
+            };
+            UpdateNavigationButtons();
             browser.SourceChanged += (sender, args) =>
             {
-                if (browser.Source != null && IsWebsite(browser.Source))
+                if (WebsiteAddress.IsWebUri(browser.Source))
                 {
-                    address.Text = browser.Source.AbsoluteUri;
+                    currentAddress = browser.Source;
+                    if (!address.ContainsFocus)
+                        address.Text = currentAddress.AbsoluteUri;
                     Text = browser.Source.Host;
                 }
             };
             browser.NavigationStarting += (sender, args) =>
             {
-                args.Cancel = !Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri target) || !IsWebsite(target);
+                args.Cancel = !Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri target) || !WebsiteAddress.IsWebUri(target);
             };
             browser.NavigationCompleted += (sender, args) =>
             {
+                UpdateNavigationButtons();
                 if (!args.IsSuccess && args.WebErrorStatus != Microsoft.Web.WebView2.Core.CoreWebView2WebErrorStatus.OperationCanceled)
                     ToastNotification.Show("The website could not be loaded.", this);
             };
         }
 
-        internal static bool TryGetAddress(string input, out Uri uri)
+        private void OpenEditedAddress()
         {
-            string text = input?.Trim() ?? string.Empty;
-            if (!text.Contains("://"))
-                text = "https://" + text;
-
-            return Uri.TryCreate(text, UriKind.Absolute, out uri) && IsWebsite(uri);
-        }
-
-        private static bool IsWebsite(Uri uri)
-        {
-            return (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-                && !string.IsNullOrWhiteSpace(uri.Host);
-        }
-
-        private async void Navigate()
-        {
-            if (!TryGetAddress(address.Text, out Uri uri))
+            if (!WebsiteAddress.TryParse(address.Text, out Uri uri))
             {
                 ErrorNotification.ShowWarning("Enter a valid HTTP or HTTPS address.", "Website", this);
                 return;
             }
 
+            browser.Focus();
+            Navigate(uri);
+        }
+
+        private async void Navigate(Uri uri)
+        {
             try
             {
                 await BrowserEnvironment.InitializeAsync(browser);
@@ -137,6 +220,56 @@ namespace WViewer.UI.Forms
                 UiLog.LogError("Could not open website window", ex);
                 ErrorNotification.ShowError("The browser could not be started. Check that the WebView2 Runtime is installed.", "Website", this);
             }
+        }
+
+        private void UpdateNavigationButtons()
+        {
+            backButton.Enabled = browser.CanGoBack;
+            forwardButton.Enabled = browser.CanGoForward;
+            refreshButton.Enabled = browser.CoreWebView2 != null;
+        }
+
+        private void UpdateToolbarVisibility()
+        {
+            if (WindowState == FormWindowState.Minimized)
+            {
+                toolbar.Hide();
+                return;
+            }
+
+            Point cursorPosition = Cursor.Position;
+            var position = ContentPanel.PointToClient(cursorPosition);
+            int height = toolbar.Visible ? toolbar.Height : ToolbarRevealHeight;
+            bool overToolbar = position.X >= 0 && position.X < ContentPanel.ClientSize.Width
+                && position.Y >= 0 && position.Y < height
+                && GetAncestor(WindowFromPoint(cursorPosition), RootWindow) == Handle;
+
+            if ((Form.ActiveForm == this && address.ContainsFocus) || overToolbar)
+            {
+                ShowToolbar();
+                return;
+            }
+
+            if (unchecked(Environment.TickCount - toolbarLastUsed) >= ToolbarHideDelay)
+                toolbar.Hide();
+        }
+
+        private void ShowToolbar()
+        {
+            toolbarLastUsed = Environment.TickCount;
+            if (!toolbar.Visible)
+            {
+                address.Text = currentAddress.AbsoluteUri;
+                toolbar.BringToFront();
+                toolbar.Show();
+            }
+        }
+
+        private void ShowAddressEditor()
+        {
+            ShowToolbar();
+            address.Focus();
+            address.SelectAll();
         }
 
         private void ShowSizeSettings()
@@ -302,23 +435,72 @@ namespace WViewer.UI.Forms
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == Keys.Escape && settingsSidebar?.ContainsFocus == true)
+            return HandleBrowserShortcut(keyData) || base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private bool HandleBrowserShortcut(Keys keyData)
+        {
+            if (keyData == Keys.F5)
+            {
+                browser.CoreWebView2?.Reload();
+                return true;
+            }
+
+            if (keyData == (Keys.Control | Keys.L))
+            {
+                ShowAddressEditor();
+                return true;
+            }
+
+            if (keyData == Keys.F11)
+            {
+                ToggleFullScreen();
+                return true;
+            }
+
+            if (keyData != Keys.Escape)
+                return false;
+
+            if (address.ContainsFocus)
+            {
+                address.Text = currentAddress.AbsoluteUri;
+                browser.Focus();
+                toolbar.Hide();
+                return true;
+            }
+
+            if (settingsSidebar?.ContainsFocus == true)
             {
                 CloseSizeSettings();
                 return true;
             }
 
-            return base.ProcessCmdKey(ref msg, keyData);
+            if (FullScreen)
+            {
+                FullScreen = false;
+                return true;
+            }
+
+            return false;
         }
 
         private void ApplySize(WebsiteSize format)
         {
             var area = Screen.FromControl(this).WorkingArea;
+            FullScreen = false;
             WindowState = FormWindowState.Normal;
             Size = new Size(Math.Min(format.Width, area.Width), Math.Min(format.Height, area.Height));
             Location = new Point(
                 Math.Max(area.Left, Math.Min(Left, area.Right - Width)),
                 Math.Max(area.Top, Math.Min(Top, area.Bottom - Height)));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                toolbarTimer?.Dispose();
+
+            base.Dispose(disposing);
         }
     }
 }
