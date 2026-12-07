@@ -10,6 +10,9 @@ namespace WViewer.Diagnostics
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "WViewer", "logs", "wviewer.log");
 
+        // One older file is kept; the log never grows without limit.
+        private const long MaximumSize = 1024 * 1024;
+
         private static readonly object WriteLock = new object();
 
         [Conditional("TRACE_UI")]
@@ -44,6 +47,9 @@ namespace WViewer.Diagnostics
 
                 lock (WriteLock)
                 {
+                    var file = new FileInfo(LogFilePath);
+                    if (file.Exists && file.Length > MaximumSize)
+                        file.MoveTo(LogFilePath + ".old", true);
                     File.AppendAllText(LogFilePath, line + Environment.NewLine);
                 }
             }

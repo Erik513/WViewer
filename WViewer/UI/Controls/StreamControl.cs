@@ -17,6 +17,7 @@ namespace WViewer.UI.Controls
         private string currentUrl;
         private bool isYouTubeUrl = false;
         private int navigationVersion = 0;
+        private long lastRecovery = -30000;
         private bool coreWebViewConfigured = false;
         private bool isPlayerModeActive = false;
         private bool autoOpenPlayerAfterNormalLoad = false;
@@ -26,6 +27,10 @@ namespace WViewer.UI.Controls
         private readonly IPlayerUrlResolver playerUrlResolver;
 
         public string Url => currentUrl;
+        /// <summary>The page the browser shows outside the player, once it has got there; else null.</summary>
+        internal string VisitedAddress { get; private set; }
+
+        internal void Adopt(string url) => currentUrl = url;
         // Decided by the page that is shown, not by the address that was entered: sites like Twitch change their
         // page without a new address from us.
         public bool HasPlayerMode => isPlayerModeActive || TryResolveCurrentPlayer(out _);
@@ -85,6 +90,8 @@ namespace WViewer.UI.Controls
                 // A link inside the player leads somewhere else: that is no longer the player.
                 if (isPlayerModeActive && !IsSamePage(webView?.Source, playerNavigationUrl))
                     isPlayerModeActive = false;
+                if (!isPlayerModeActive && Logic.Services.WebsiteAddress.IsWebUri(webView?.Source))
+                    VisitedAddress = webView.Source.AbsoluteUri;
                 BrowserStateChanged?.Invoke(this, EventArgs.Empty);
             };
             webView.NavigationCompleted += WebView_NavigationCompleted;
@@ -102,6 +109,7 @@ namespace WViewer.UI.Controls
             {
                 webView.CoreWebView2.NewWindowRequested -= CoreWebView2_NewWindowRequested;
                 webView.CoreWebView2.HistoryChanged -= CoreWebView2_HistoryChanged;
+                webView.CoreWebView2.ProcessFailed -= CoreWebView2_ProcessFailed;
             }
 
             webView.NavigationCompleted -= WebView_NavigationCompleted;
@@ -139,17 +147,50 @@ namespace WViewer.UI.Controls
             if (coreWebViewConfigured || webView?.CoreWebView2 == null)
                 return;
 
+            // The address of a hovered link would float over the window, also over a page that covers the view.
+            webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
             webView.CoreWebView2.NewWindowRequested -= CoreWebView2_NewWindowRequested;
             webView.CoreWebView2.NewWindowRequested += CoreWebView2_NewWindowRequested;
             webView.CoreWebView2.HistoryChanged += CoreWebView2_HistoryChanged;
+            webView.CoreWebView2.ProcessFailed += CoreWebView2_ProcessFailed;
             coreWebViewConfigured = true;
         }
 
         private void CoreWebView2_HistoryChanged(object sender, object e) =>
             BrowserStateChanged?.Invoke(this, EventArgs.Empty);
 
+        // A crashed page would stay blank. Once in a while it is loaded again; a page that keeps crashing is left alone.
+        private void CoreWebView2_ProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            Diagnostics.UiLog.LogError("Browser process failed: " + e.ProcessFailedKind);
+            bool browserGone = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+            if (!browserGone && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited)
+                return;
+
+            if (Environment.TickCount64 - lastRecovery < 30000 || !IsHandleCreated)
+                return;
+
+            lastRecovery = Environment.TickCount64;
+            // Not from inside the event of the view that may be disposed.
+            BeginInvoke(new Action(() =>
+            {
+                if (browserGone)
+                {
+                    DisposeWebView();
+                    UpdateUrl(currentUrl, true);
+                }
+                else
+                    webView?.CoreWebView2?.Reload();
+            }));
+        }
+
         private void CoreWebView2_NewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
+            // A popup with a size of its own (signing in with Twitch, Google ...) is left to the browser: it opens a
+            // window that shares the logins and can talk to the page. A mere "open in a new tab" stays in the view.
+            if (e.WindowFeatures.HasSize || e.WindowFeatures.HasPosition)
+                return;
+
             e.Handled = true;
             if (Uri.TryCreate(e.Uri, UriKind.Absolute, out Uri uri)
                 && Logic.Services.WebsiteAddress.IsWebUri(uri) && webView?.CoreWebView2 != null)
@@ -260,6 +301,7 @@ namespace WViewer.UI.Controls
 
             int requestedNavigationVersion = ++navigationVersion;
             currentUrl = newUrl;
+            VisitedAddress = null;
             bool wasYouTube = isYouTubeUrl;
             isYouTubeUrl = youTubeUrlService.IsYouTubeUrl(newUrl);
             isPlayerModeActive = false;

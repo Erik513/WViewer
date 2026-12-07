@@ -32,6 +32,26 @@ namespace WViewer.UI.Controls
             return process == Environment.ProcessId;
         }
 
+        /// <summary>True while a menu of this program is open, also the edit menu of a text field of the library.</summary>
+        internal static bool IsMenuOpen()
+        {
+            bool open = false;
+            EnumThreadWindows(GetCurrentThreadId(), (window, data) =>
+            {
+                open = Control.FromHandle(window) is ToolStripDropDown menu && menu.Visible;
+                return !open;
+            }, IntPtr.Zero);
+            return open;
+        }
+
+        private delegate bool WindowVisitor(IntPtr window, IntPtr data);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumThreadWindows(int thread, WindowVisitor visitor, IntPtr data);
+
+        [DllImport("kernel32.dll")]
+        private static extern int GetCurrentThreadId();
+
         internal static bool IsPrimaryButtonDown()
         {
             const int swapButtons = 23, leftButton = 1, rightButton = 2;

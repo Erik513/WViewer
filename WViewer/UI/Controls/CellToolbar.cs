@@ -24,9 +24,15 @@ namespace WViewer.UI.Controls
         private Point dragStart;
         private readonly Timer slide = new Timer { Interval = 15 };
         private bool slidIn;
+        private string shownAddress;
+        private (int Width, bool Stream, bool Move)? arranged;
+
+        /// <summary>The user is at the bar: nothing on it may move, appear or go away on its own.</summary>
+        internal bool Hold { get; set; }
 
         internal event EventHandler SettingsClicked, SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
         internal event Action<string> AddressSubmitted;
+        internal event EventHandler MoveClicked;
         internal event Action<Point> MoveDragged;
         internal event Action<Point> MoveDropped;
 
@@ -41,7 +47,7 @@ namespace WViewer.UI.Controls
             settings = Create(UIStyles.Symbols.Settings, "Settings", () => SettingsClicked?.Invoke(this, EventArgs.Empty));
             save = Create(UIStyles.Symbols.Save, "Save as preset", () => SaveClicked?.Invoke(this, EventArgs.Empty));
             MoveGrip = Create(
-UIStyles.Symbols.Menu, "Drag to swap with another view", null);
+"\u21C4", "Swap with another view: click or drag", null);
             MoveGrip.Cursor = Cursors.SizeAll;
             MoveGrip.MouseDown += Grip_MouseDown;
             MoveGrip.MouseMove += Grip_MouseMove;
@@ -133,6 +139,16 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
         internal void Arrange(int cellWidth, bool hasStream, bool hasPlayerMode, bool canMove,
             bool canGoBack, bool canGoForward, string currentAddress, bool canSave = false)
         {
+            // What a click of the user changes (page or none, size of the cell) is shown at once, the rest later.
+            var shape = (cellWidth, hasStream, canMove);
+            if (Hold && Visible && arranged == shape)
+            {
+                back.Enabled = canGoBack;
+                forward.Enabled = canGoForward;
+                return;
+            }
+
+            arranged = shape;
             var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, hasPlayerMode, canMove, canSave);
             ShowsAddress = items.Address;
             Left = 0;
@@ -154,8 +170,8 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
             if (items.Address)
             {
                 address.SetBounds(x, (Height - address.Height) / 2, Math.Max(0, right - x - 2), address.Height);
-                if (!address.ContainsFocus && address.Text != currentAddress)
-                    address.Text = currentAddress;
+                if (!address.ContainsFocus && shownAddress != currentAddress)
+                    address.Text = shownAddress = currentAddress;
             }
 
             right = Place(link, items.Link, right);
@@ -212,7 +228,11 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
         private void Grip_MouseUp(object sender, MouseEventArgs e)
         {
             if (!dragging)
+            {
+                if (e.Button == MouseButtons.Left && MoveGrip.ClientRectangle.Contains(e.Location))
+                    MoveClicked?.Invoke(this, EventArgs.Empty);
                 return;
+            }
 
             dragging = false;
             MoveDropped?.Invoke(Cursor.Position);

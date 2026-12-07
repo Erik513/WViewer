@@ -30,6 +30,7 @@ namespace WViewer.UI.Controls
         private bool usePlayerView;
         private string streamUrl;
         private bool canSave;
+        private string closedUrl;
 
         internal event EventHandler BrowserFocused;
         internal event KeyEventHandler BrowserKeyDown;
@@ -40,6 +41,20 @@ namespace WViewer.UI.Controls
         internal event Action<string> PresetChosen;
 
         internal event EventHandler SaveRequested;
+        internal event EventHandler SwapClicked;
+        internal event EventHandler CoverClicked;
+
+        /// <summary>Takes the page the user has browsed to as the address of this view, without loading it anew.</summary>
+        internal void AdoptCurrentAddress()
+        {
+            string visited = StreamControl?.VisitedAddress;
+            if (string.IsNullOrWhiteSpace(visited))
+                return;
+
+            streamUrl = visited;
+            StreamControl.Adopt(visited);
+        }
+
         internal event Action<StreamLayoutOption> LayoutChosen;
 
         internal void SetStartPage(System.Collections.Generic.IReadOnlyList<string> presets,
@@ -154,7 +169,10 @@ namespace WViewer.UI.Controls
                 if (streamUrl == value)
                     return;
 
+                // A closed page can be brought back.
+                closedUrl = value.Length == 0 ? streamUrl : null;
                 streamUrl = value;
+                linkCard.SetClosedPage(closedUrl);
                 UpdateDisplay();
                 UrlChanged?.Invoke(this, streamUrl);
             }
@@ -198,18 +216,32 @@ namespace WViewer.UI.Controls
                 cover.ShowCaption(Loc.S("Swap positions"));
         }
 
+        /// <summary>The cover while a view to swap with is picked by click.</summary>
+        internal void ShowPickTarget(string caption) => cover.ShowCaption(caption);
+
         internal void HideDropTarget() => cover.Visible = false;
 
-        internal void UpdateOverlay(Point screen, bool pointerOver, bool moved)
+        /// <summary>The address has the focus, the view is dragged or a menu is open over the bar.</summary>
+        internal bool IsToolbarBusy { get; private set; }
+
+        /// <summary>The pointer is on the bar or the bar is busy.</summary>
+        internal bool IsToolbarInUse { get; private set; }
+
+        internal void UpdateOverlay(Point screen, bool pointerOver, bool moved, bool menuOpen = false)
         {
-            Point point = pointerOver || toolbar.IsBusy ? PointToClient(screen) : new Point(-1, -1);
+            Point point = PointToClient(screen);
+            // Also over a tooltip of the bar, which is a window of its own.
+            bool onBar = toolbar.Visible && toolbar.Bounds.Contains(point) && (pointerOver || PointerProbe.IsOverOwnProcess(screen));
+            IsToolbarBusy = toolbar.Visible && (toolbar.IsBusy || menuOpen);
+            IsToolbarInUse = IsToolbarBusy || onBar;
+            toolbar.Hold = IsToolbarInUse;
             var pointer = new CellPointer
             {
                 InCell = pointerOver,
                 InHandleZone = pointerOver && point.Y < HandleZoneHeight && Math.Abs(point.X - Width / 2) <= HandleZoneWidth / 2,
-                InBar = pointerOver && toolbar.Visible && toolbar.Bounds.Contains(point),
+                InBar = onBar,
                 Moved = moved,
-                Locked = toolbar.IsBusy
+                Locked = IsToolbarBusy
             };
 
             if (!IsEmpty)
@@ -283,6 +315,8 @@ namespace WViewer.UI.Controls
         private void WireToolbar()
         {
             toolbar.SettingsClicked += (sender, args) => SettingsRequested?.Invoke(this, EventArgs.Empty);
+            toolbar.MoveClicked += (sender, args) => SwapClicked?.Invoke(this, EventArgs.Empty);
+            cover.Click += (sender, args) => CoverClicked?.Invoke(this, EventArgs.Empty);
             toolbar.SaveClicked += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             toolbar.BackClicked += (sender, args) => StreamControl?.GoBack();
             toolbar.ForwardClicked += (sender, args) => StreamControl?.GoForward();
@@ -363,7 +397,8 @@ namespace WViewer.UI.Controls
 
         private void ApplyBackground()
         {
-            BackColor = string.IsNullOrWhiteSpace(streamUrl) ? UIStyles.Colors.BackgroundBlack : UIStyles.Colors.BackgroundDark;
+            // Shows around the page and while it loads.
+            BackColor = Color.Black;
         }
 
         private void DisposeStreamControl()

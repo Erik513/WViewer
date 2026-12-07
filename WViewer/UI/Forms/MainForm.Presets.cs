@@ -40,14 +40,51 @@ namespace WViewer.UI.Forms
             streamLayoutService.EnsureCapacity(streamUrls, rows * columns);
         }
 
-        // The window never changes a preset on its own; this is the save button of the view panels.
+        // The save button of a view panel. With a loaded preset there are two ways to save.
+        private void OnSaveRequested(StreamPanel source)
+        {
+            if (!isPresetLoaded)
+            {
+                SaveWindowAsNewPreset();
+                return;
+            }
+
+            var menu = UIStyles.ContextMenuStrips.CreateStandard();
+            menu.ShowImageMargin = false;
+            menu.Items.Add(Loc.S("Save changes to \"{0}\"", activePresetName), null, (sender, args) => SaveWindowAsPreset());
+            menu.Items.Add(Loc.S("Save as new preset"), null, (sender, args) => SaveWindowAsNewPreset());
+            menu.Closed += (sender, args) => BeginInvoke(new Action(menu.Dispose));
+            menu.Show(Cursor.Position);
+        }
+
+        // The window never changes a preset on its own; saving is always asked for.
         private void SaveWindowAsPreset()
         {
+            if (!isPresetLoaded)
+                SaveWindowAsNewPreset();
+            else
+                Store(activePresetName);
+        }
+
+        // A new preset is shown on its page, where it gets a name of its own.
+        private void SaveWindowAsNewPreset()
+        {
+            if (!Store(PresetsPage.FreeName(presetService)))
+                return;
+
+            ShowSettingsSidebar();
+            ShowLibrary(LibraryPage.Presets);
+        }
+
+        private bool Store(string name)
+        {
+            // What the user has browsed to is what gets saved.
+            foreach (var cell in Cells())
+                cell.AdoptCurrentAddress();
             CaptureViews();
-            bool isNew = !isPresetLoaded;
             var preset = new StreamPreset
             {
-                Name = isNew ? PresetsPage.FreeName(presetService) : activePresetName,
+                Name = name,
                 LayoutName = currentLayoutName,
                 StreamUrls = streamUrls.Take(rows * columns).Select(url => url ?? string.Empty).ToList()
             };
@@ -55,20 +92,14 @@ namespace WViewer.UI.Forms
             if (!presetService.SavePreset(preset, out string problem))
             {
                 ToastNotification.Show(problem ?? Loc.S("The preset could not be saved."), this, ToastIcon.Error);
-                return;
+                return false;
             }
 
             activePresetName = preset.Name;
             isPresetLoaded = true;
             UpdateSaveState();
             ToastNotification.Show(Loc.S("Preset saved: {0}", activePresetName), this);
-
-            // A new preset is shown on its page, where it gets a name of its own.
-            if (isNew)
-            {
-                ShowSettingsSidebar();
-                ShowLibrary(LibraryPage.Presets);
-            }
+            return true;
         }
 
         private void CaptureViews()
@@ -85,7 +116,7 @@ namespace WViewer.UI.Forms
                 streamUrls[index] = fullscreenController.Panel.StreamUrl ?? string.Empty;
         }
 
-        // Offers saving while the window holds a page that is not stored like this.
+        // Offers saving while the window holds a page, and marks a preset that differs.
         private void UpdateSaveState()
         {
             if (streamLayoutPanel == null || isRestoringPreset)
@@ -94,10 +125,18 @@ namespace WViewer.UI.Forms
             CaptureViews();
             var shown = streamUrls.Take(rows * columns).ToList();
             var stored = isPresetLoaded ? FindPreset(activePresetName) : null;
+            // Gone in another window: what is shown is no preset anymore and can be saved as a new one. The page
+            // of this window reports its own deletion on closing.
+            if (isPresetLoaded && stored == null && !activePresetStale)
+            {
+                isPresetLoaded = false;
+                activePresetName = string.Empty;
+            }
             isPresetModified = stored != null && (stored.LayoutName != currentLayoutName ||
                 !shown.SequenceEqual(Enumerable.Range(0, shown.Count)
                     .Select(slot => slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));
-            bool canSave = isPresetModified || (!isPresetLoaded && shown.Any(url => !string.IsNullOrWhiteSpace(url)));
+            // Also unchanged: browsing inside a page is no change of the window, but can be saved.
+            bool canSave = isPresetModified || shown.Any(url => !string.IsNullOrWhiteSpace(url));
 
             foreach (var cell in Cells())
                 cell.CanSave = canSave;

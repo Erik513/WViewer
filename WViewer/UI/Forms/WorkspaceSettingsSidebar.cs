@@ -79,7 +79,7 @@ namespace WViewer.UI.Forms
             toolTip = UIStyles.ToolTips.CreateToolTip();
             Loc.BindToolTip(toolTip, cbTopMost, "Keep this window above other windows");
 
-            // Still part of the appearance chapter: how the window shows itself.
+            AddSection("Window");
             cbTopMost.Anchor = AnchorStyles.Left;
             UIStyles.Localize(cbTopMost, t => t.AccessibleName = Loc.S("Always on top"));
             AddField("Always on top", cbTopMost);
@@ -134,8 +134,9 @@ namespace WViewer.UI.Forms
             };
             AddField("Cover taskbar", cbCoverTaskbar);
 
-            AddSection("Settings");
+            AddSection("Views");
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
+            AddField("Current views", CreateSaveButton());
             AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"));
             AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"));
             UIStyles.LanguageChanged += OnLanguageChanged;
@@ -144,13 +145,24 @@ namespace WViewer.UI.Forms
         /// <summary>No setting can be changed while a page covers the views.</summary>
         internal void SetEditable(bool editable) => Table.Enabled = editable;
 
+        internal event EventHandler SaveRequested;
+
+        private Button CreateSaveButton()
+        {
+            var button = UIStyles.Buttons.CreatePrimary(Loc.S("Save as preset"));
+            button.Size = new Size(180, ControlHeight);
+            UIStyles.Localize(button, b => b.Text = Loc.S("Save as preset"));
+            button.Click += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
+            return button;
+        }
+
         private Button CreateEditButton(LibraryPage page, string english)
         {
-            var button = UIStyles.Buttons.CreateStandard(Loc.S("Edit"));
+            var button = UIStyles.Buttons.CreateStandard(Loc.S("Open"));
             button.Size = new Size(140, ControlHeight);
             UIStyles.Localize(button, b =>
             {
-                b.Text = Loc.S("Edit");
+                b.Text = Loc.S("Open");
                 b.AccessibleName = Loc.S(english);
             });
             Loc.BindToolTip(toolTip, button, english);

@@ -37,6 +37,7 @@ namespace WViewer.UI.Forms
             {
                 settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts);
                 settingsSidebar.EditRequested += ToggleLibrary;
+                settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsNewPreset();
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
                 settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
                 settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();

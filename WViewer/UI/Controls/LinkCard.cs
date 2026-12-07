@@ -37,6 +37,7 @@ namespace WViewer.UI.Controls
         private bool tilesStale = true;
         private IReadOnlyList<string> presets = Array.Empty<string>();
         internal event Action<string> PresetChosen;
+        private string closedPage;
         internal event Action<StreamLayoutOption> LayoutChosen;
         // The layouts offered on the start page; none elsewhere.
         private IReadOnlyList<StreamLayoutOption> layouts = Array.Empty<StreamLayoutOption>();
@@ -108,6 +109,18 @@ namespace WViewer.UI.Controls
             addressShown = !panelHasAddress || close.Visible;
             address.Visible = open.Visible = addressShown;
             Arrange();
+        }
+
+        /// <summary>The page that was closed in this view; null offers nothing.</summary>
+        internal void SetClosedPage(string url)
+        {
+            if (closedPage == url)
+                return;
+
+            closedPage = url;
+            tilesStale = true;
+            if (Visible)
+                ReloadTiles();
         }
 
         /// <summary>
@@ -213,6 +226,9 @@ namespace WViewer.UI.Controls
                 control.Dispose();
             }
 
+            if (!string.IsNullOrWhiteSpace(closedPage))
+                AddReopen(closedPage);
+
             if (layouts.Count > 0)
                 AddHeading("Paste a link into the address bar or choose a site.");
 
@@ -249,6 +265,16 @@ namespace WViewer.UI.Controls
                 AddLayouts();
 
             icons.BeginLoad(tiles, sites);
+        }
+
+        private void AddReopen(string url)
+        {
+            var reopen = UIStyles.Buttons.CreateStandard(Loc.S("Undo close: {0}", url), url, new Size(400, ActionSize));
+            reopen.AutoEllipsis = true;
+            reopen.Margin = new Padding(0, 0, 0, 8);
+            reopen.Click += (sender, args) => BeginInvoke(new Action(() => Submit(url)));
+            tiles.Controls.Add(reopen);
+            tiles.SetFlowBreak(reopen, true);
         }
 
         private void AddLayouts()

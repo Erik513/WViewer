@@ -49,10 +49,8 @@ namespace WViewer
         {
             var form = CompositionRoot.CreateMainForm(preset);
             Watch(form);
-            // The remembered position is the one of the first window: a further one opens a bit beside its source.
+            // The remembered size is the one of the first window.
             form.RememberBoundsKey = null;
-            form.StartPosition = FormStartPosition.Manual;
-            form.Location = new System.Drawing.Point(source.Left + 32, source.Top + 32);
             form.TopMost = source.TopMost;
             ShowWindow(form);
         }

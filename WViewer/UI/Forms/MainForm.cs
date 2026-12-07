@@ -88,11 +88,10 @@ namespace WViewer.UI.Forms
 
             this.AllowDrop = true;
 
-            UIStyles.Colors.Follow(this, () => BackColor = UIStyles.Colors.BackgroundBlack);
+            UIStyles.Colors.Follow(this, () => BackColor = Color.Black);
             RememberBoundsKey = "Main";
             this.MinimumSize = new Size(640, 360);
             this.Size = new Size(1024, 768);
-            this.CenterToScreen();
 
             LoadPresetState(preset ?? StreamPreset.CreateEmptyStartupPreset());
             isPresetLoaded = !string.IsNullOrWhiteSpace(activePresetName);
@@ -119,6 +118,9 @@ namespace WViewer.UI.Forms
             workspaceContent = UIStyles.Panels.CreateDark();
             workspace.Controls.Add(workspaceContent);
             ContentPanel.Controls.Add(workspace);
+            // Around and between the views it is black in every theme, never a shade of gray.
+            foreach (var surface in new Control[] { ContentPanel, workspace, workspaceContent })
+                UIStyles.Colors.Follow(surface, () => surface.BackColor = Color.Black);
             workspaceContent.Resize += (sender, args) => UpdateStreamLayoutPosition();
             CreateLblTitle();
 
@@ -152,6 +154,12 @@ namespace WViewer.UI.Forms
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == Keys.Escape && pickSource != null)
+            {
+                CancelPick();
+                return true;
+            }
+
             // Escape closes the editing page first, then the settings.
             if (keyData == Keys.Escape && libraryOpen)
             {
@@ -197,10 +205,26 @@ namespace WViewer.UI.Forms
             return false;
         }
 
+        // Only the size and the maximized state come back from the last run: a window always opens in the middle.
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            if (WindowState == FormWindowState.Normal)
+                CenterToScreen();
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (libraryOpen)
                 library.Commit();
+
+            if (e.CloseReason == CloseReason.UserClosing && isPresetModified &&
+                !ErrorNotification.ShowConfirmation(Loc.S("The changes of preset \"{0}\" are not saved. Close anyway?", activePresetName), "WViewer", this))
+            {
+                e.Cancel = true;
+                return;
+            }
+
             // The window position is remembered on closing: not the one of a fullscreen view.
             ExitStreamFullscreen();
             base.OnFormClosing(e);

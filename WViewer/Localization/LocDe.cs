@@ -70,6 +70,18 @@ namespace WViewer.Localization
             ["Paste a link into the address bar or choose a site."] = "Link in die Adresszeile einfügen oder eine Seite wählen.",
             ["Or show several websites side by side:"] = "Oder mehrere Websites nebeneinander zeigen:",
 
+            ["Window"] = "Fenster",
+            ["Views"] = "Ansichten",
+
+            ["Swap with another view: click or drag"] = "Mit anderer Ansicht tauschen: klicken oder ziehen",
+            ["Click to swap"] = "Zum Tauschen klicken",
+            ["Click to cancel"] = "Zum Abbrechen klicken",
+            ["Undo close: {0}"] = "Schließen rückgängig: {0}",
+            ["Current views"] = "Aktuelle Ansichten",
+            ["Save changes to \"{0}\""] = "Änderungen in „{0}“ speichern",
+            ["Save as new preset"] = "Als neues Preset speichern",
+            ["The changes of preset \"{0}\" are not saved. Close anyway?"] = "Die Änderungen am Preset „{0}“ sind nicht gespeichert. Trotzdem schließen?",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",
@@ -79,7 +91,6 @@ namespace WViewer.Localization
             ["Site added: {0}"] = "Seite hinzugefügt: {0}",
             ["Site saved: {0}"] = "Seite gespeichert: {0}",
             ["Site deleted: {0}"] = "Seite gelöscht: {0}",
-            ["Edit"] = "Bearbeiten",
             ["Edit presets"] = "Presets bearbeiten",
             ["Edit quick links"] = "Schnellzugriffe bearbeiten",
             ["Presets"] = "Presets",
@@ -87,7 +98,6 @@ namespace WViewer.Localization
             ["Delete"] = "Löschen",
             ["Save"] = "Speichern",
             ["Add"] = "Hinzufügen",
-            ["Drag to swap with another view"] = "Ziehen, um mit einer anderen Ansicht zu tauschen",
             ["Link and quick links"] = "Link und Schnelllinks",
             ["Close page"] = "Seite schließen",
             ["Paste or enter a link"] = "Link einfügen oder eingeben",

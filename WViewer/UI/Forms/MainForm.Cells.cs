@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using WViewer.Localization;
 using WViewer.Logic.Services;
 using WViewer.UI.Controls;
 
@@ -36,7 +37,6 @@ namespace WViewer.UI.Forms
                 return;
 
             Point pointer = Cursor.Position;
-            UpdateTitleBar(pointer);
             bool moved = pointer != lastPointer;
             lastPointer = pointer;
 
@@ -71,6 +71,7 @@ namespace WViewer.UI.Forms
                  Math.Abs(pointer.Y - dragOrigin.Y) > SystemInformation.DragSize.Height))
                 draggingIn = true;
 
+            bool menuOpen = PointerProbe.IsMenuOpen();
             foreach (var cell in Cells())
             {
                 if (!cell.Visible)
@@ -85,27 +86,86 @@ namespace WViewer.UI.Forms
                     else
                         cell.HideDropTarget();
                 }
-                else if (!isSwapping)
+                else if (!isSwapping && pickSource == null)
                 {
                     cell.HideDropTarget();
                     cell.CanMove = !IsLayoutOneByOne() && !fullscreenController.IsActive;
-                    cell.UpdateOverlay(pointer, over, moved && !down);
+                    cell.UpdateOverlay(pointer, over, moved && !down, menuOpen);
                 }
             }
+
+            UpdateTitleBar(pointer, menuOpen);
         }
 
         private bool isSwapping;
+        // The view that was clicked for swapping and waits for its partner.
+        private StreamPanel pickSource;
+
+        private void PickSwapPartner(StreamPanel source)
+        {
+            if (IsLayoutOneByOne() || fullscreenController.IsActive)
+                return;
+
+            pickSource = source;
+            foreach (var cell in Cells())
+            {
+                cell.CloseOverlay();
+                cell.ShowPickTarget(Loc.S(cell == source ? "Click to cancel" : "Click to swap"));
+            }
+        }
+
+        private void OnCoverClicked(StreamPanel target)
+        {
+            var source = pickSource;
+            if (source == null)
+                return;
+
+            CancelPick();
+            SwapCells(source, target);
+        }
+
+        private void CancelPick()
+        {
+            if (pickSource == null)
+                return;
+
+            pickSource = null;
+            foreach (var cell in Cells())
+                cell.HideDropTarget();
+        }
+
         private bool hideTitleBar;
         private readonly TitleBarAutoHide titleBarAutoHide = new TitleBarAutoHide();
 
-        private void UpdateTitleBar(Point pointer)
+        // Showing or hiding the title bar moves everything below it: never while something there is in use.
+        private void UpdateTitleBar(Point pointer, bool menuOpen)
         {
             // In fullscreen there is no title bar at all; a held button (moving or resizing the window) changes nothing.
             if (!hideTitleBar || FullScreen || PointerProbe.IsPrimaryButtonDown())
                 return;
 
-            int? fromTop = PointerProbe.IsOver(this, pointer) ? pointer.Y - Top : (int?)null;
-            bool show = titleBarAutoHide.Update(fromTop, TitleBar.Height, Environment.TickCount64);
+            long now = Environment.TickCount64;
+            // Settings and pages are worked with for a while; the bar stays for as long.
+            if (settingsSidebar?.Visible == true || libraryOpen)
+            {
+                titleBarAutoHide.Show(now);
+                TitleBar.Visible = true;
+                return;
+            }
+
+            bool over = PointerProbe.IsOver(this, pointer) ||
+                (Bounds.Contains(pointer) && PointerProbe.IsOverOwnProcess(pointer));
+            int? fromTop = over ? pointer.Y - Top : (int?)null;
+            bool atEdge = fromTop >= 0 && fromTop < TitleBarAutoHide.RevealZone;
+            var cells = Cells();
+            if (menuOpen || cells.Any(cell => cell.IsToolbarBusy) ||
+                (!atEdge && cells.Any(cell => cell.IsToolbarInUse)))
+            {
+                titleBarAutoHide.Hold(now);
+                return;
+            }
+
+            bool show = titleBarAutoHide.Update(fromTop, TitleBar.Height, now);
             if (TitleBar.Visible != show)
                 TitleBar.Visible = show;
         }

@@ -37,7 +37,7 @@ namespace WViewer.UI.Forms
         private void CreateStreamLayoutArea()
         {
             streamLayoutPanel = UIStyles.TableLayoutPanels.CreateDark(columns, rows);
-            UIStyles.Colors.Follow(streamLayoutPanel, () => streamLayoutPanel.BackColor = UIStyles.Colors.BackgroundBlack);
+            UIStyles.Colors.Follow(streamLayoutPanel, () => streamLayoutPanel.BackColor = Color.Black);
 
             workspaceContent.Controls.Add(streamLayoutPanel);
             UpdateStreamLayoutPosition();
@@ -78,7 +78,9 @@ namespace WViewer.UI.Forms
             streamPanel.ManageSiteRequested += ManageSites;
             streamPanel.PresetChosen += name => LoadPresetByName(name, false);
             streamPanel.LayoutChosen += ApplyLayoutSelection;
-            streamPanel.SaveRequested += (sender, args) => SaveWindowAsPreset();
+            streamPanel.SaveRequested += (sender, args) => OnSaveRequested(streamPanel);
+            streamPanel.SwapClicked += (sender, args) => PickSwapPartner(streamPanel);
+            streamPanel.CoverClicked += (sender, args) => OnCoverClicked(streamPanel);
             streamPanel.MoveDragged += OnCellMoveDragged;
             streamPanel.MoveDropped += OnCellMoveDropped;
             streamPanel.BrowserFocused += (sender, args) =>
@@ -110,6 +112,7 @@ namespace WViewer.UI.Forms
         {
             if (streamLayoutPanel == null) return;
 
+            CancelPick();
             var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel>().OrderBy(panel => (int)panel.Tag).ToList();
             var reusedPanels = new HashSet<StreamPanel>();
             var panelsToDispose = new List<StreamPanel>();
@@ -257,6 +260,7 @@ namespace WViewer.UI.Forms
             if (panel == null || panel.Parent != streamLayoutPanel || string.IsNullOrWhiteSpace(panel.StreamUrl))
                 return;
 
+            CancelPick();
             if (settingsSidebar?.Visible == true)
                 HideSettingsSidebar();
             fullscreenController.Toggle(streamLayoutPanel, panel);

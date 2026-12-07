@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -26,6 +26,7 @@ namespace WViewer.UI.Controls
         private readonly IReadOnlyList<StreamLayoutOption> layouts;
 
         private string selectedPreset;
+        private Button selectedEntry;
         private string currentLayout;
         private IReadOnlyList<string> currentAddresses = Array.Empty<string>();
 
@@ -80,12 +81,17 @@ namespace WViewer.UI.Controls
             foreach (var preset in all)
             {
                 string name = preset.Name;
-                list.Controls.Add(CreateEntry(name, preset == selected, () =>
+                Button entry = null;
+                entry = CreateEntry(name, preset == selected, () =>
                 {
+                    string chosen = entry.Text;
                     Commit();
-                    selectedPreset = name;
+                    selectedPreset = chosen;
                     Rebuild();
-                }));
+                });
+                if (preset == selected)
+                    selectedEntry = entry;
+                list.Controls.Add(entry);
             }
 
             var add = CreateEntry("+  " + Loc.S("New preset"), false, CreateNewPreset);
@@ -169,8 +175,9 @@ namespace WViewer.UI.Controls
                 PresetRenamed?.Invoke(current, wanted);
                 current = selectedPreset = wanted;
                 Done(Loc.S("Preset renamed: {0}", wanted));
-                // The list shows the old name.
-                Later(Rebuild);
+                // Only its entry of the list: building the page anew would take away what was just clicked.
+                if (selectedEntry != null)
+                    selectedEntry.Text = wanted;
             };
             LibraryControls.OnEnter(name, rename);
             name.Leave += (sender, args) => rename();
@@ -196,6 +203,8 @@ namespace WViewer.UI.Controls
             var head = LibraryControls.CreateRow(new Control[] { name, layoutBox }, new[] { 100f, 0f });
             head.ColumnStyles[1] = new ColumnStyle(SizeType.AutoSize);
             layoutBox.Anchor = AnchorStyles.Left;
+            // The box reports less height than it takes; a row sized by that cuts it off.
+            head.MinimumSize = new Size(0, LibraryControls.ButtonSize);
             head.Margin = new Padding(0, 0, 0, 8);
             detail.Controls.Add(head);
             detail.Controls.Add(CreateViewGrid(preset, () => current));
@@ -331,7 +340,6 @@ namespace WViewer.UI.Controls
             }
 
             PresetChanged?.Invoke(preset.Name);
-            Done(Loc.S("Preset saved: {0}", preset.Name));
         }
 
         private void Delete(string name)

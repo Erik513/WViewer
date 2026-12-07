@@ -24,8 +24,10 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Editing**: two buttons in the settings open a page over the view area, one for the presets and one for the quick
   links. Everything is edited in place; the window takes the changes over when the page is closed.
 - **View panel**: every view has a panel at its top edge (settings, navigation, address, player mode,
-  fullscreen, close). It stays on an empty view; over a page it slides in from a small handle. Drag its grip onto another view to swap them; drag a link from your browser onto
+  fullscreen, close). It stays on an empty view; over a page it slides in from a small handle. Click its swap button and then another view, or drag it there, to swap them; drag a link from your browser onto
   a view to open it there (the view is highlighted while you drag).
+- **Keys**: F5 reloads the view, F11 switches its fullscreen, Ctrl+L goes to its address, Escape leaves.
+- **Signing in**: sign-in popups of websites open as windows of their own and share the logins of the views.
 - **Player mode** for YouTube, Twitch and Kick: switch a cell between the normal page and the plain player.
 - **Fullscreen**: one view fills either the whole screen or just the window (choose in the settings); the other
   views stay loaded behind it.

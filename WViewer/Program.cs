@@ -35,7 +35,6 @@ namespace WViewer
                 Application.ThreadException += (sender, e) =>
                 {
                     UiLog.LogError("Unhandled UI thread exception", e.Exception);
-                    CompositionRoot.PowerManagementService.AllowSleep();
                 };
 
                 Application.EnableVisualStyles();

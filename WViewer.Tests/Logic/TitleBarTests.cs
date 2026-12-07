@@ -13,7 +13,9 @@ namespace WViewer.Tests.Logic
         {
             var bar = new TitleBarAutoHide();
             Assert.False(bar.Update(20, 32, 0));
-            Assert.True(bar.Update(2, 32, 100));
+            // Only passing the edge does nothing, resting there does.
+            Assert.False(bar.Update(2, 32, 100));
+            Assert.True(bar.Update(2, 32, 100 + TitleBarAutoHide.RevealDelayMs));
             Assert.True(bar.Update(25, 32, 5000));
             Assert.True(bar.Update(200, 32, 5100));
             Assert.False(bar.Update(null, 32, 5000 + TitleBarAutoHide.HideDelayMs));

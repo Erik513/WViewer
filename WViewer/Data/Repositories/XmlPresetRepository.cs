@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Xml.Serialization;
 using WViewer.Data.Interfaces;
-using WViewer.Diagnostics;
 using WViewer.Logic.Models;
 
 namespace WViewer.Data.Repositories
@@ -26,57 +25,16 @@ namespace WViewer.Data.Repositories
             this.filePath = filePath;
         }
 
-        public IReadOnlyList<StreamPreset> LoadPresets()
+        public IReadOnlyList<StreamPreset> LoadPresets() =>
+            XmlFile.Load<PresetStoreFile>(filePath)?.Presets ?? new List<StreamPreset>();
+
+        public bool SavePresets(IEnumerable<StreamPreset> presets) => XmlFile.Save(filePath, new PresetStoreFile
         {
-            try
-            {
-                if (!File.Exists(filePath))
-                    return new List<StreamPreset>();
-
-                using (var stream = File.OpenRead(filePath))
-                {
-                    var serializer = new XmlSerializer(typeof(PresetStoreFile));
-                    var file = serializer.Deserialize(stream) as PresetStoreFile;
-                    return file?.Presets ?? new List<StreamPreset>();
-                }
-            }
-            catch (Exception ex)
-            {
-                UiLog.LogError("Could not load presets", ex);
-                return new List<StreamPreset>();
-            }
-        }
-
-        public bool SavePresets(IEnumerable<StreamPreset> presets)
-        {
-            try
-            {
-                string directory = Path.GetDirectoryName(filePath);
-                if (!string.IsNullOrWhiteSpace(directory))
-                    Directory.CreateDirectory(directory);
-
-                var file = new PresetStoreFile
-                {
-                    Presets = (presets ?? Enumerable.Empty<StreamPreset>())
-                        .Where(preset => preset != null)
-                        .Select(ClonePreset)
-                        .ToList()
-                };
-
-                using (var stream = File.Create(filePath))
-                {
-                    var serializer = new XmlSerializer(typeof(PresetStoreFile));
-                    serializer.Serialize(stream, file);
-                }
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                UiLog.LogError("Could not save presets", ex);
-                return false;
-            }
-        }
+            Presets = (presets ?? Enumerable.Empty<StreamPreset>())
+                .Where(preset => preset != null)
+                .Select(ClonePreset)
+                .ToList()
+        });
 
         private static StreamPreset ClonePreset(StreamPreset preset)
         {
