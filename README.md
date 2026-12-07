@@ -14,15 +14,16 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 
 ## Features
 
-- **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address and a floating
-  toolbar (refresh, fullscreen, edit address).
+- **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address. The layout is
+  picked from small grid pictures.
 - **Presets**: save, rename and delete a layout together with all its addresses; "None" returns to the start page.
 - **Quick links**: your own list of sites (with favicons) for fast filling of a cell.
-- **Drag and drop**: drop a link from your browser onto a cell (or onto the window) to open it there; the target
-  cell is highlighted while you drag.
+- **View panel**: every view has a panel at its top edge (settings, navigation, address, player mode,
+  fullscreen, close). It stays on an empty view; over a page it slides in from a small handle. Drag its grip onto another view to swap them; drag a link from your browser onto
+  a view to open it there (the view is highlighted while you drag).
 - **Player mode** for YouTube, Twitch and Kick: switch a cell between the normal page and the plain player.
-- **Website windows**: open the active page in its own window with saved window formats, a mobile viewport
-  (phone / tablet emulation) and unpacked Edge add-ons.
+- **Fullscreen**: one view fills either the whole screen or just the window (choose in the settings); the other
+  views stay loaded behind it.
 - **Appearance**: dark (default) or light theme and language (English default, German), and the
   position and size of the main window are remembered.
 - **One instance**: starting WViewer a second time brings the running window to the front.

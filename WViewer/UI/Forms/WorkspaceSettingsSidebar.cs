@@ -10,6 +10,7 @@ using ToggleSwitch = ErikwnkWFUI.Controls.ToggleSwitch;
 using WViewer.Localization;
 using WViewer.Logic.Models;
 using WViewer.UI.Controls;
+using WViewer.Data.Repositories;
 
 namespace WViewer.UI.Forms
 {
@@ -20,7 +21,8 @@ namespace WViewer.UI.Forms
 
         private readonly IReadOnlyList<StreamLayoutOption> supportedLayouts;
         private readonly ComboBox cmbPreset;
-        private readonly ComboBox cmbLayout;
+        private readonly LayoutPicker layoutPicker;
+        private readonly ComboBox cmbFullscreen;
         private readonly ToggleSwitch cbTopMost;
         private readonly Button btnCreatePreset;
         private readonly Button btnRenamePreset;
@@ -39,9 +41,18 @@ namespace WViewer.UI.Forms
         public event Action<StreamLayoutOption> LayoutSelected;
         public event Action<bool> TopMostChanged;
         internal event Action<int, string> StreamAddressSubmitted;
+        internal event Action<FullscreenTarget> FullscreenTargetChanged;
+
+        internal void SetFullscreenTarget(FullscreenTarget target)
+        {
+            bool wasUpdating = isUpdating;
+            isUpdating = true;
+            cmbFullscreen.SelectedIndex = target == FullscreenTarget.Window ? 1 : 0;
+            isUpdating = wasUpdating;
+        }
 
         public WorkspaceSettingsSidebar(IEnumerable<StreamLayoutOption> supportedLayouts)
-            : base("Settings")
+            : base(null)
         {
             this.supportedLayouts = (supportedLayouts ?? Enumerable.Empty<StreamLayoutOption>()).ToList();
 
@@ -49,13 +60,9 @@ namespace WViewer.UI.Forms
             UIStyles.Localize(cmbPreset, c => c.AccessibleName = Loc.S("Preset"));
             cmbPreset.SelectedIndexChanged += CmbPreset_SelectedIndexChanged;
 
-            cmbLayout = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            UIStyles.Localize(cmbLayout, c => c.AccessibleName = Loc.S("Multiview layout"));
-            cmbLayout.DisplayMember = nameof(StreamLayoutOption.DisplayName);
-            cmbLayout.SelectedIndexChanged += CmbLayout_SelectedIndexChanged;
-
-            foreach (var layout in this.supportedLayouts)
-                cmbLayout.Items.Add(layout);
+            layoutPicker = new LayoutPicker(supportedLayouts) { Anchor = AnchorStyles.Left };
+            UIStyles.Localize(layoutPicker, c => c.AccessibleName = Loc.S("Multiview layout"));
+            layoutPicker.LayoutChosen += layout => LayoutSelected?.Invoke(layout);
 
             cbTopMost = UIStyles.ToggleSwitches.CreateStandard(
                 false,
@@ -83,20 +90,33 @@ namespace WViewer.UI.Forms
 
             toolTip = UIStyles.ToolTips.CreateToolTip();
             Loc.BindToolTip(toolTip, cmbPreset, "Choose None to return to the start page");
-            Loc.BindToolTip(toolTip, cmbLayout, "Select the stream grid layout");
             Loc.BindToolTip(toolTip, cbTopMost, "Keep this window above other windows");
             Loc.BindToolTip(toolTip, btnCreatePreset, "Create a new preset");
             Loc.BindToolTip(toolTip, btnRenamePreset, "Rename the selected preset");
             Loc.BindToolTip(toolTip, btnDeletePreset, "Delete the selected preset");
 
-            AddField("Multiview layout", cmbLayout);
-            CreateAddressRows();
-            AddField("Preset", cmbPreset);
-            AddField("Manage preset", CreatePresetActionsPanel());
-
+            // Still part of the appearance chapter: how the window shows itself.
             cbTopMost.Anchor = AnchorStyles.Left;
             UIStyles.Localize(cbTopMost, t => t.AccessibleName = Loc.S("Always on top"));
             AddField("Always on top", cbTopMost);
+
+            cmbFullscreen = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
+            cmbFullscreen.Items.Add(new FullscreenItem(FullscreenTarget.Screen, "Whole screen"));
+            cmbFullscreen.Items.Add(new FullscreenItem(FullscreenTarget.Window, "Inside the window"));
+            cmbFullscreen.SelectedIndex = 0;
+            UIStyles.Localize(cmbFullscreen, c => c.AccessibleName = Loc.S("Fullscreen"));
+            cmbFullscreen.SelectedIndexChanged += (sender, args) =>
+            {
+                if (!isUpdating && cmbFullscreen.SelectedItem is FullscreenItem item)
+                    FullscreenTargetChanged?.Invoke(item.Target);
+            };
+            AddField("Fullscreen", cmbFullscreen);
+
+            AddSection("Settings");
+            AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
+            CreateAddressRows();
+            AddField("Preset", cmbPreset);
+            AddField("Manage preset", CreatePresetActionsPanel());
             UIStyles.LanguageChanged += OnLanguageChanged;
             UpdatePresetActionState();
         }
@@ -104,6 +124,7 @@ namespace WViewer.UI.Forms
         private void OnLanguageChanged(object sender, EventArgs e)
         {
             cmbPreset.Refresh();
+            cmbFullscreen.Refresh();
         }
 
         private void CreateAddressRows()
@@ -137,7 +158,7 @@ namespace WViewer.UI.Forms
 
         internal void SetStreamAddresses(IReadOnlyList<string> addresses, int slots)
         {
-            int fieldCount = slots > 1 ? Math.Min(slots, MaxAddressRows) : 0;
+            int fieldCount = Math.Max(0, Math.Min(slots, MaxAddressRows));
             for (int index = 0; index < MaxAddressRows; index++)
             {
                 addressRows[index].Visible = index < fieldCount;
@@ -190,20 +211,7 @@ namespace WViewer.UI.Forms
 
         public void SetSelectedLayout(string layoutName)
         {
-            isUpdating = true;
-
-            try
-            {
-                int selectedIndex = GetLayoutComboBoxIndex(layoutName);
-                if (selectedIndex >= 0)
-                    cmbLayout.SelectedIndex = selectedIndex;
-                else if (cmbLayout.Items.Count > 0 && cmbLayout.SelectedIndex < 0)
-                    cmbLayout.SelectedIndex = 0;
-            }
-            finally
-            {
-                isUpdating = false;
-            }
+            layoutPicker.Selected = layoutName;
         }
 
         public void SetTopMost(bool topMost)
@@ -241,6 +249,8 @@ namespace WViewer.UI.Forms
             var panel = UIStyles.FlowLayoutPanels.CreateTransparent();
             panel.AutoSize = false;
             panel.MinimumSize = Size.Empty;
+            panel.Height = ControlHeight + 4;
+            panel.WrapContents = false;
 
             btnCreatePreset.Margin = new Padding(0, 2, 8, 2);
             btnRenamePreset.Margin = new Padding(0, 2, 8, 2);
@@ -269,14 +279,6 @@ namespace WViewer.UI.Forms
 
             if (!string.IsNullOrWhiteSpace(selectedItem.PresetName))
                 PresetSelected?.Invoke(selectedItem.PresetName);
-        }
-
-        private void CmbLayout_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (isUpdating || !cmbLayout.Enabled || !(cmbLayout.SelectedItem is StreamLayoutOption selectedLayout))
-                return;
-
-            LayoutSelected?.Invoke(selectedLayout);
         }
 
         private void CbTopMost_CheckedChanged(object sender, EventArgs e)
@@ -338,21 +340,18 @@ namespace WViewer.UI.Forms
             return -1;
         }
 
-        private int GetLayoutComboBoxIndex(string layoutName)
+        private sealed class FullscreenItem
         {
-            if (string.IsNullOrWhiteSpace(layoutName))
-                return -1;
-
-            for (int i = 0; i < cmbLayout.Items.Count; i++)
+            public FullscreenItem(FullscreenTarget target, string english)
             {
-                if (cmbLayout.Items[i] is StreamLayoutOption item &&
-                    string.Equals(item.DisplayName, layoutName, StringComparison.OrdinalIgnoreCase))
-                {
-                    return i;
-                }
+                Target = target;
+                this.english = english;
             }
 
-            return -1;
+            private readonly string english;
+            public FullscreenTarget Target { get; }
+
+            public override string ToString() => Loc.S(english);
         }
 
         private sealed class PresetComboBoxItem

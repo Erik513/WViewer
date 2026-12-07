@@ -42,7 +42,17 @@ namespace WViewer.Tests.Logic
                             Assert.Equal(Enumerable.Range(0, layout.CellCount), panels.Select(panel => (int)panel.Tag));
                             Assert.All(panels, panel => Assert.Empty(panel.StreamUrl));
                             var sidebar = Descendants(form).OfType<WViewer.UI.Forms.WorkspaceSettingsSidebar>().Single();
-                            Assert.Equal(layout.CellCount > 1 ? layout.CellCount : 0, sidebar.VisibleStreamAddressCount);
+                            Assert.Equal(layout.CellCount, sidebar.VisibleStreamAddressCount);
+                            if (panels.Count > 1)
+                            {
+                                // Swapping two cells moves the controls, so their pages stay loaded.
+                                var swap = type.GetMethod("SwapCells", BindingFlags.Instance | BindingFlags.NonPublic);
+                                swap.Invoke(form, new object[] { panels[0], panels[1] });
+                                Assert.Equal(1, (int)panels[0].Tag);
+                                Assert.Equal(0, (int)panels[1].Tag);
+                                swap.Invoke(form, new object[] { panels[0], panels[1] });
+                                Assert.Equal(0, (int)panels[0].Tag);
+                            }
                         }
                     }
                     completed.SetResult(true);

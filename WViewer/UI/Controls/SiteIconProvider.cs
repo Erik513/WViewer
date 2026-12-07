@@ -20,20 +20,20 @@ namespace WViewer.UI.Controls
     {
         private readonly Dictionary<string, Image> cache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
 
-        public void BeginLoad(ComboBox comboBox)
+        public void BeginLoad(Control view, IEnumerable<StreamSite> sites)
         {
-            foreach (StreamSite site in comboBox.Items.OfType<StreamSite>())
+            foreach (StreamSite site in sites)
             {
                 string key = GetKey(site);
                 if (cache.ContainsKey(key))
                     continue;
 
                 cache[key] = null;
-                _ = LoadIconAsync(site, comboBox);
+                _ = LoadIconAsync(site, view);
             }
         }
 
-        private async Task LoadIconAsync(StreamSite site, ComboBox comboBox)
+        private async Task LoadIconAsync(StreamSite site, Control view)
         {
             string key = GetKey(site);
             Image icon = null;
@@ -47,7 +47,7 @@ namespace WViewer.UI.Controls
                 UiLog.WriteLine($"Could not load favicon for {site.Url}: {ex.Message}");
             }
 
-            if (comboBox.IsDisposed)
+            if (view.IsDisposed)
             {
                 icon?.Dispose();
                 return;
@@ -57,7 +57,7 @@ namespace WViewer.UI.Controls
                 oldIcon.Dispose();
 
             cache[key] = icon;
-            comboBox.Invalidate();
+            view.Invalidate(true);
         }
 
         private static Image TryLoadFavicon(string url)

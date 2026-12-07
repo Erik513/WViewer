@@ -16,6 +16,7 @@ namespace WViewer.UI.Forms
     {
         internal const int ControlHeight = 32;
         internal const int SidebarWidth = 340;
+        private const int HeaderPadding = 6;
         internal static readonly Image AppLogo = Properties.Resources.WViewer.ToBitmap();
 
         private readonly PropertyTable table;
@@ -30,7 +31,6 @@ namespace WViewer.UI.Forms
             VersionBar.Dock = DockStyle.Bottom;
 
             table = UIStyles.PropertyTables.CreatePrimary();
-            table.Dock = DockStyle.Fill;
             table.LabelWidth = 110;
             // Language and theme are the top chapter.
             table.AddSection(Loc.F("Appearance"));
@@ -38,11 +38,36 @@ namespace WViewer.UI.Forms
             var themeButton = UIStyles.Buttons.CreateThemeToggleStandard(new Size(ControlHeight, ControlHeight));
             themeButton.Anchor = AnchorStyles.Left;
             table.AddRow(Loc.F("Theme"), themeButton);
-            table.AddSection(Loc.F(title));
+            if (title != null)
+                table.AddSection(Loc.F(title));
 
-            Controls.Add(table);
+            // The table grows with its rows; the panel around it scrolls when the window is too low for them.
+            var scroll = new ErikwnkWFUI.Controls.Panel { Dock = DockStyle.Fill, AutoScroll = true };
+            UIStyles.Colors.Follow(scroll, () => scroll.BackColor = UIStyles.Colors.BackgroundMedium);
+            table.Dock = DockStyle.Top;
+            scroll.Controls.Add(table);
+            // Scrolling copies the pixels that were visible; the edges which the text fields of the library paint in a
+            // window of their own stay dark for rows that come into view. Repaint all after every move.
+            table.LocationChanged += (sender, args) => scroll.Invalidate(true);
+
+            var close = UIStyles.Buttons.CreateSymbol(
+                UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Close), Loc.S("Close settings"), new Size(ControlHeight, ControlHeight));
+            Loc.BindButtonToolTip(close, "Close settings");
+            UIStyles.Localize(close, b => b.AccessibleName = Loc.S("Close settings"));
+            close.Click += (sender, args) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+            var header = new ErikwnkWFUI.Controls.Panel { Dock = DockStyle.Top, Height = ControlHeight + 2 * HeaderPadding };
+            UIStyles.Colors.Follow(header, () => header.BackColor = UIStyles.Colors.BackgroundMedium);
+            header.Controls.Add(close);
+            // Placed from the real width of the strip, which it only has once it is docked.
+            header.Resize += (sender, args) => close.Location = new Point(header.ClientSize.Width - close.Width - HeaderPadding, HeaderPadding);
+
+            Controls.Add(scroll);
             Controls.Add(VersionBar);
+            Controls.Add(header);
         }
+
+        internal event EventHandler CloseRequested;
 
         /// <summary>The strip at the bottom: version of the program and, when there is one, the update button.</summary>
         internal VersionPanel VersionBar { get; }

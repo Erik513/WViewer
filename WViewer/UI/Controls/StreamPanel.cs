@@ -1,248 +1,335 @@
 ﻿using System;
-using WViewer.Localization;
-using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using ErikwnkWFUI;
+using WViewer.Localization;
 using WViewer.Logic.Interfaces;
+using WViewer.Logic.Services;
 using WViewer.UI.Notifications;
 
 namespace WViewer.UI.Controls
 {
-    public partial class StreamPanel : Panel
+    /// <summary>
+    /// One cell of the grid: the web view and its overlay (handle, toolbar, link card, drop cover). The window
+    /// tells the cell where the pointer is (<see cref="UpdateOverlay"/>); the web view itself reports nothing.
+    /// </summary>
+    public class StreamPanel : Panel
     {
-        // ========== FIELDS ==========
+        private const int HandleZoneHeight = 18;
+        private const int HandleZoneWidth = 120;
+
         private readonly IUrlValidator urlValidator;
         private readonly IYouTubeUrlService youTubeUrlService;
         private readonly IPlayerUrlResolver playerUrlResolver;
-        private readonly IStreamSiteService streamSiteService;
-        private StreamOverlay streamOverlay;
-        private StreamControl streamControl;
-        private bool settingsPanelOpenScheduled;
-        private readonly bool openEmptySettings;
-        private bool useCellOverlay = true;
+        private readonly CellOverlayState overlayState = new CellOverlayState();
+        private readonly CellHandle handle = new CellHandle();
+        private readonly CellToolbar toolbar = new CellToolbar();
+        private readonly DropCover cover = new DropCover();
+        private readonly LinkCard linkCard;
+        private bool usePlayerView;
+        private string streamUrl;
+
         internal event EventHandler BrowserFocused;
         internal event KeyEventHandler BrowserKeyDown;
         internal event EventHandler BrowserStateChanged;
+        internal event EventHandler AddressCompleted;
+        internal event EventHandler SettingsRequested;
+        internal event Action<StreamPanel, Point> MoveDragged;
+        internal event Action<StreamPanel, Point> MoveDropped;
 
-        internal bool UseCellOverlay
-        {
-            get => useCellOverlay;
-            set
-            {
-                useCellOverlay = value;
-                if (streamControl != null)
-                    streamControl.UsePlayerView = value;
-                if (!value)
-                    streamOverlay.SetState(StreamOverlay.BarState.Collapsed, false);
-                streamOverlay.Visible = value;
-            }
-        }
-
-        public StreamControl StreamControl { get; private set; }
-        public StreamOverlay StreamOverlay => streamOverlay;
-        public bool HasPlayerMode => streamControl?.HasPlayerMode ?? false;
-        public bool IsPlayerModeActive => streamControl?.IsPlayerModeActive ?? false;
         public event EventHandler FullscreenRequested;
-
-        // ========== EVENTS ==========
-        public event EventHandler Deselected;
         public event EventHandler<string> UrlChanged;
-        public event EventHandler<string> StreamAdded;
-        public event EventHandler ExternalDragCompleted;
-        public event DragEventHandler ExternalDragOver;
-        public event DragEventHandler ExternalDragDrop;
-        public event EventHandler ExternalDragLeave;
 
-        // ========== PROPERTIES ==========
-        private string streamUrl;
-        public string StreamUrl
-        {
-            get => streamUrl;
-            set
-            {
-                if (streamUrl != value)
-                {
-                    string previousUrl = streamUrl ?? string.Empty;
-                    streamUrl = value ?? "";
-                    UpdateDisplay();
-                    OnUrlChanged(streamUrl);
-
-                    if (string.IsNullOrWhiteSpace(previousUrl) && !string.IsNullOrWhiteSpace(streamUrl))
-                        StreamAdded?.Invoke(this, streamUrl);
-
-                    UpdateStreamOverlayButtons();
-                }
-            }
-        }
-
-        // ========== CONSTRUCTOR ==========
         public StreamPanel(
             IUrlValidator urlValidator,
             IYouTubeUrlService youTubeUrlService,
             IPlayerUrlResolver playerUrlResolver = null,
             IStreamSiteService streamSiteService = null,
             string initialUrl = "",
-            bool openEmptySettings = true,
-            bool useCellOverlay = true)
+            bool usePlayerView = true)
         {
             this.urlValidator = urlValidator;
             this.youTubeUrlService = youTubeUrlService;
             this.playerUrlResolver = playerUrlResolver;
-            this.streamSiteService = streamSiteService;
-            this.openEmptySettings = openEmptySettings;
-            this.useCellOverlay = useCellOverlay;
-            this.streamUrl = initialUrl ?? string.Empty;
-            this.DoubleBuffered = true;
-            this.Dock = DockStyle.Fill;
-            this.BackColor = UIStyles.Colors.Transparent;
+            this.usePlayerView = usePlayerView;
+            streamUrl = initialUrl ?? string.Empty;
+            DoubleBuffered = true;
+            Dock = DockStyle.Fill;
             UIStyles.Colors.Follow(this, ApplyBackground);
-            this.AllowDrop = true;
-            AttachDropHandlers(this);
 
-            InitializeFloatingBar();
+            linkCard = new LinkCard(urlValidator, streamSiteService);
+            linkCard.AddressChosen += address =>
+            {
+                ApplyAddress(address);
+                AddressCompleted?.Invoke(this, EventArgs.Empty);
+            };
+            linkCard.CloseRequested += (sender, args) => HideLinkCard();
+
+            WireToolbar();
+            handle.Click += (sender, args) =>
+            {
+                overlayState.Open(Environment.TickCount64);
+                ApplyOverlayMode();
+            };
+
+            Controls.Add(handle);
+            Controls.Add(toolbar);
+            Controls.Add(linkCard);
+            Controls.Add(cover);
 
             UpdateDisplay();
         }
 
-        public void UpdateStreamOverlayButtons()
+        public StreamControl StreamControl { get; private set; }
+
+        public bool HasPlayerMode => StreamControl?.HasPlayerMode ?? false;
+
+        /// <summary>Whether the cell can change places (not in a single view or in fullscreen).</summary>
+        internal bool CanMove { get; set; }
+
+        internal bool UsePlayerView
         {
-            if (streamOverlay != null)
+            get => usePlayerView;
+            set
             {
-                streamOverlay.RefreshButtonVisibility();
+                usePlayerView = value;
+                if (StreamControl != null)
+                    StreamControl.UsePlayerView = value;
             }
         }
 
-        // ========== INITIALIZATION ==========
-        private void InitializeFloatingBar()
+        private bool IsEmpty => string.IsNullOrWhiteSpace(streamUrl);
+
+        /// <summary>Hides the cell behind another one in fullscreen; its page stays loaded.</summary>
+        internal void SetCovered(bool covered)
         {
-            streamOverlay = new StreamOverlay(urlValidator, streamSiteService)
-            {
-                Parent = this,
-                AllowDrop = true
-            };
-            AttachDropHandlers(streamOverlay);
-            streamOverlay.SetPosition(this.Height);
-
-            // Events verbinden
-            streamOverlay.FullscreenRequested += OnStreamFullscreenRequested;
-            streamOverlay.EditRequested += OnStreamEditRequested;
-            streamOverlay.RefreshRequested += OnStreamRefreshRequested;
-            streamOverlay.PlayerModeToggleRequested += OnStreamPlayerModeToggleRequested;
-            streamOverlay.SettingsSaved += FloatingBar_SettingsSaved;
-
-            this.Controls.Add(streamOverlay);
-            streamOverlay.BringToFront();
+            Visible = !covered;
+            StreamControl?.SetBackground(covered);
         }
 
-        // ========== FLOATINGBAR EVENTS ==========
-        private void FloatingBar_SettingsSaved(object sender, string newUrl)
+        /// <summary>Puts the cursor into the address of this cell.</summary>
+        internal void EditAddress()
         {
-            WViewer.Diagnostics.UiLog.WriteLine("========== STREAMPANEL SETTINGSSAVED START ==========");
-            WViewer.Diagnostics.UiLog.WriteLine($"newUrl: '{newUrl}'");
-            WViewer.Diagnostics.UiLog.WriteLine($"current streamUrl: '{streamUrl}'");
+            overlayState.Open(Environment.TickCount64);
+            ApplyOverlayMode();
+            if (toolbar.ShowsAddress)
+                toolbar.FocusAddress();
+            else
+                ShowLinkCard();
+        }
 
-            // Leere URL - Stream deaktivieren (WebView ausblenden)
-            if (string.IsNullOrWhiteSpace(newUrl))
+        public string StreamUrl
+        {
+            get => streamUrl;
+            set
             {
-                WViewer.Diagnostics.UiLog.WriteLine("Empty URL received - disabling stream");
+                value = value ?? string.Empty;
+                if (streamUrl == value)
+                    return;
 
-                if (!string.IsNullOrEmpty(streamUrl))
+                streamUrl = value;
+                UpdateDisplay();
+                UrlChanged?.Invoke(this, streamUrl);
+            }
+        }
+
+        internal void ApplyAddress(string address)
+        {
+            StreamUrl = address;
+            if (!string.IsNullOrWhiteSpace(streamUrl))
+                linkCard.Visible = false;
+        }
+
+        public bool AcceptDroppedData(IDataObject data)
+        {
+            string dropped = DroppedTextReader.GetText(data);
+            if (string.IsNullOrWhiteSpace(dropped))
+                return false;
+
+            var result = urlValidator.ValidateAndRepairUrl(dropped, false);
+            if (!result.IsValid)
+            {
+                ErrorNotification.ShowWarning(result.ErrorMessage, Loc.S("Invalid URL"), this);
+                return false;
+            }
+
+            ApplyAddress(result.RepairedUrl);
+            AddressCompleted?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        /// <summary>The cover that takes a link dragged from outside.</summary>
+        internal void ShowDropTarget()
+        {
+            if (!cover.Visible)
+                cover.ShowCaption(Loc.S("Drop the link here"));
+        }
+
+        internal void ShowSwapTarget()
+        {
+            if (!cover.Visible)
+                cover.ShowCaption(Loc.S("Swap positions"));
+        }
+
+        internal void HideDropTarget() => cover.Visible = false;
+
+        internal void UpdateOverlay(Point screen, bool pointerOver, bool moved)
+        {
+            Point point = pointerOver || toolbar.IsBusy ? PointToClient(screen) : new Point(-1, -1);
+            var pointer = new CellPointer
+            {
+                InCell = pointerOver,
+                InHandleZone = pointerOver && point.Y < HandleZoneHeight && Math.Abs(point.X - Width / 2) <= HandleZoneWidth / 2,
+                InBar = pointerOver && toolbar.Visible && toolbar.Bounds.Contains(point),
+                Moved = moved,
+                Locked = toolbar.IsBusy
+            };
+
+            if (!IsEmpty)
+                overlayState.Update(pointer, Environment.TickCount64);
+
+            ApplyOverlayMode();
+        }
+
+        internal void CancelMove() => toolbar.CancelDrag();
+
+        internal void CloseOverlay()
+        {
+            overlayState.Close();
+            ApplyOverlayMode();
+        }
+
+        internal void ShowLinkCard()
+        {
+            CloseOverlay();
+            linkCard.ShowFor(StreamControl?.CurrentAddress?.AbsoluteUri ?? streamUrl, !IsEmpty);
+            linkCard.FitBelow(IsEmpty ? toolbar.Height : 0, IsEmpty && toolbar.ShowsAddress);
+            linkCard.FocusAddress();
+        }
+
+        private void HideLinkCard()
+        {
+            if (string.IsNullOrWhiteSpace(streamUrl))
+                return;
+
+            linkCard.Visible = false;
+            StreamControl?.FocusBrowser();
+        }
+
+        private void ApplyOverlayMode()
+        {
+            // The panel of an empty cell stays; over a page it comes and goes.
+            var mode = IsEmpty ? CellOverlayMode.Bar : overlayState.Mode;
+            if (mode == CellOverlayMode.Bar)
+            {
+                Uri current = StreamControl?.CurrentAddress;
+                toolbar.Arrange(
+                    ClientSize.Width,
+                    !IsEmpty,
+                    HasPlayerMode,
+                    CanMove,
+                    StreamControl?.CanGoBack == true,
+                    StreamControl?.CanGoForward == true,
+                    IsEmpty ? string.Empty : WebsiteAddress.IsWebUri(current) ? current.AbsoluteUri : streamUrl);
+            }
+
+            toolbar.SlideTo(mode == CellOverlayMode.Bar, animate: !IsEmpty);
+            if (IsEmpty && linkCard.Visible)
+                linkCard.FitBelow(toolbar.Height, toolbar.ShowsAddress);
+
+            if (mode == CellOverlayMode.Handle)
+                handle.Location = new Point((ClientSize.Width - handle.Width) / 2, 0);
+            SetShown(handle, mode == CellOverlayMode.Handle);
+        }
+
+        private static void SetShown(Control control, bool shown)
+        {
+            if (control.Visible == shown)
+                return;
+
+            control.Visible = shown;
+            if (shown)
+                control.BringToFront();
+        }
+
+        private void WireToolbar()
+        {
+            toolbar.SettingsClicked += (sender, args) => SettingsRequested?.Invoke(this, EventArgs.Empty);
+            toolbar.BackClicked += (sender, args) => StreamControl?.GoBack();
+            toolbar.ForwardClicked += (sender, args) => StreamControl?.GoForward();
+            toolbar.ReloadClicked += (sender, args) => StreamControl?.RefreshStream();
+            toolbar.LinkClicked += (sender, args) => ShowLinkCard();
+            toolbar.PlayerClicked += (sender, args) => StreamControl?.TogglePlayerMode();
+            toolbar.FullscreenClicked += (sender, args) =>
+            {
+                CloseOverlay();
+                FullscreenRequested?.Invoke(this, EventArgs.Empty);
+            };
+            toolbar.ClearClicked += (sender, args) =>
+            {
+                StreamUrl = string.Empty;
+            };
+            toolbar.AddressSubmitted += input =>
+            {
+                var result = urlValidator.ValidateAndRepairUrl(input, true);
+                if (!result.IsValid)
                 {
-                    StreamUrl = ""; // Leere URL setzen
-                                    // WebView ausblenden - das macht ShowPanel() automatisch
+                    ErrorNotification.ShowWarning(result.ErrorMessage, Loc.S("Invalid URL"), this);
+                    return;
                 }
 
-                ExternalDragCompleted?.Invoke(this, EventArgs.Empty);
-                return;
-            }
+                CloseOverlay();
+                ApplyAddress(string.IsNullOrWhiteSpace(input) ? string.Empty : result.RepairedUrl);
+                StreamControl?.FocusBrowser();
+            };
+            toolbar.MoveDragged += screen => MoveDragged?.Invoke(this, screen);
+            toolbar.MoveDropped += screen => MoveDropped?.Invoke(this, screen);
 
-            // Nur für nicht-leere URLs validieren und verarbeiten
-            WViewer.Diagnostics.UiLog.WriteLine($"Validating non-empty URL: '{newUrl}'");
-            var validationResult = urlValidator.ValidateAndRepairUrl(newUrl, false);
-            WViewer.Diagnostics.UiLog.WriteLine($"Validation result - IsValid: {validationResult.IsValid}, RepairedUrl: '{validationResult.RepairedUrl}'");
-
-            if (!validationResult.IsValid)
+            cover.DragEnter += Cover_DragOver;
+            cover.DragOver += Cover_DragOver;
+            cover.DragDrop += (sender, args) =>
             {
-                WViewer.Diagnostics.UiLog.WriteLine($"Validation failed: {validationResult.ErrorMessage}");
-                ErrorNotification.ShowError(validationResult.ErrorMessage, Loc.S("Invalid URL"), this);
-                return;
-            }
-
-            string finalUrl = validationResult.RepairedUrl;
-            WViewer.Diagnostics.UiLog.WriteLine($"Final URL to use: '{finalUrl}'");
-
-            if (finalUrl != streamUrl)
-            {
-                WViewer.Diagnostics.UiLog.WriteLine($"URL changed: '{streamUrl}' -> '{finalUrl}'");
-                StreamUrl = finalUrl;
-                WViewer.Diagnostics.UiLog.WriteLine($"StreamUrl set to: '{StreamUrl}'");
-            }
-            else
-            {
-                WViewer.Diagnostics.UiLog.WriteLine("URL unchanged, no action needed");
-            }
-
-            ExternalDragCompleted?.Invoke(this, EventArgs.Empty);
-            WViewer.Diagnostics.UiLog.WriteLine("========== STREAMPANEL SETTINGSSAVED END ==========");
+                HideDropTarget();
+                AcceptDroppedData(args.Data);
+            };
         }
-        private void OnStreamFullscreenRequested(object sender, EventArgs e)
+
+        private void Cover_DragOver(object sender, DragEventArgs e)
         {
-            WViewer.Diagnostics.UiLog.WriteLine("Fullscreen requested from FloatingBar");
-            FullscreenRequested?.Invoke(this, EventArgs.Empty);
+            e.Effect = DroppedTextReader.CanRead(e.Data) && (e.AllowedEffect & (DragDropEffects.Copy | DragDropEffects.Link)) != 0
+                ? ((e.AllowedEffect & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : DragDropEffects.Link)
+                : DragDropEffects.None;
         }
 
-
-        private void OnStreamEditRequested(object sender, EventArgs e)
-            => WViewer.Diagnostics.UiLog.WriteLine("Edit requested");
-
-        private void OnStreamRefreshRequested(object sender, EventArgs e)
-            => streamControl?.RefreshStream();
-
-        private void OnStreamPlayerModeToggleRequested(object sender, EventArgs e)
-            => streamControl?.TogglePlayerMode();
-
-        private void StreamControl_PlayerModeChanged(object sender, EventArgs e)
-            => streamOverlay?.RefreshButtonVisibility();
-
-        // ========== DISPLAY MANAGEMENT ==========
         private void UpdateDisplay()
         {
             if (string.IsNullOrWhiteSpace(streamUrl))
-                ShowPanel();
-            else
-                ShowStream();
-        }
-
-        private void ShowStream()
-        {
-            if (streamControl == null)
             {
-                streamControl = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver, useCellOverlay) { Dock = DockStyle.Fill };
-                AttachStreamControlDropHandlers(streamControl);
-                streamControl.PlayerModeChanged += StreamControl_PlayerModeChanged;
-                streamControl.BrowserFocused += (sender, args) => BrowserFocused?.Invoke(this, args);
-                streamControl.BrowserKeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
-                streamControl.BrowserStateChanged += (sender, args) => BrowserStateChanged?.Invoke(this, args);
-                StreamControl = streamControl;
-                this.Controls.Add(streamControl);
-                streamControl.SendToBack();
+                DisposeStreamControl();
+                linkCard.ShowFor(string.Empty, false);
             }
             else
             {
-                streamControl.Visible = true;
-                streamControl.UpdateUrl(streamUrl, false);
+                linkCard.Visible = false;
+                if (StreamControl == null)
+                {
+                    var control = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver, usePlayerView) { Dock = DockStyle.Fill };
+                    control.BrowserFocused += (sender, args) => BrowserFocused?.Invoke(this, args);
+                    control.BrowserKeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
+                    control.BrowserStateChanged += (sender, args) => BrowserStateChanged?.Invoke(this, args);
+                    StreamControl = control;
+                    Controls.Add(control);
+                }
+                else
+                    StreamControl.UpdateUrl(streamUrl, false);
+
+                StreamControl.SendToBack();
             }
 
-            streamOverlay?.SyncSettingsWithStreamUrl();
-            if (streamOverlay?.CurrentState == StreamOverlay.BarState.Settings)
-                streamOverlay.SetState(StreamOverlay.BarState.Collapsed, false);
-
-            streamOverlay.Visible = useCellOverlay;
-            UpdateControlLayers();
             ApplyBackground();
+            if (!IsEmpty)
+                overlayState.Close();
+            ApplyOverlayMode();
         }
 
         private void ApplyBackground()
@@ -250,210 +337,32 @@ namespace WViewer.UI.Controls
             BackColor = string.IsNullOrWhiteSpace(streamUrl) ? UIStyles.Colors.BackgroundBlack : UIStyles.Colors.BackgroundDark;
         }
 
-        private void ShowPanel()
-        {
-            if (streamControl != null)
-                DisposeStreamControl();
-
-            streamOverlay.Visible = useCellOverlay;
-            streamOverlay.SyncSettingsWithStreamUrl();
-            UpdateControlLayers();
-            ApplyBackground();
-
-            ScheduleSettingsPanelOpen();
-        }
-
-        private void ScheduleSettingsPanelOpen()
-        {
-            if (!openEmptySettings || !useCellOverlay || IsDisposed || Disposing || streamOverlay == null || !string.IsNullOrWhiteSpace(streamUrl))
-                return;
-
-            if (!IsHandleCreated)
-            {
-                if (!settingsPanelOpenScheduled)
-                {
-                    settingsPanelOpenScheduled = true;
-                    HandleCreated += StreamPanel_HandleCreatedOpenSettings;
-                }
-
-                return;
-            }
-
-            try
-            {
-                BeginInvoke(new Action(OpenSettingsPanelIfEmpty));
-            }
-            catch (InvalidOperationException)
-            {
-            }
-        }
-
-        private void StreamPanel_HandleCreatedOpenSettings(object sender, EventArgs e)
-        {
-            HandleCreated -= StreamPanel_HandleCreatedOpenSettings;
-            settingsPanelOpenScheduled = false;
-            ScheduleSettingsPanelOpen();
-        }
-
-        private void OpenSettingsPanelIfEmpty()
-        {
-            if (!useCellOverlay || IsDisposed || Disposing || !IsHandleCreated || !string.IsNullOrWhiteSpace(streamUrl))
-                return;
-
-            streamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
-        }
-
         private void DisposeStreamControl()
         {
-            if (streamControl == null)
+            var control = StreamControl;
+            if (control == null)
                 return;
 
-            var controlToDispose = streamControl;
-            DetachStreamControlDropHandlers(controlToDispose);
-            controlToDispose.PlayerModeChanged -= StreamControl_PlayerModeChanged;
-            streamControl = null;
             StreamControl = null;
-
-            this.Controls.Remove(controlToDispose);
-            controlToDispose.Dispose();
+            Controls.Remove(control);
+            control.Dispose();
         }
 
-        private void UpdateControlLayers()
-        {
-            streamControl?.SendToBack();
-            if (streamOverlay?.Visible == true)
-                streamOverlay.BringToFront();
-        }
-
-        private void OnUrlChanged(string newUrl)
-            => UrlChanged?.Invoke(this, newUrl);
-
-        private void AttachDropHandlers(Control control)
-        {
-            control.DragEnter += StreamDrop_DragEnter;
-            control.DragOver += StreamDrop_DragOver;
-            control.DragDrop += StreamDrop_DragDrop;
-            control.DragLeave += StreamDrop_DragLeave;
-        }
-
-        private void AttachStreamControlDropHandlers(StreamControl control)
-        {
-            control.StreamDragEnter += StreamDrop_DragEnter;
-            control.StreamDragOver += StreamDrop_DragOver;
-            control.StreamDragDrop += StreamDrop_DragDrop;
-            control.StreamDragLeave += StreamDrop_DragLeave;
-        }
-
-        private void DetachStreamControlDropHandlers(StreamControl control)
-        {
-            control.StreamDragEnter -= StreamDrop_DragEnter;
-            control.StreamDragOver -= StreamDrop_DragOver;
-            control.StreamDragDrop -= StreamDrop_DragDrop;
-            control.StreamDragLeave -= StreamDrop_DragLeave;
-        }
-
-        private void StreamDrop_DragEnter(object sender, DragEventArgs e)
-            => HandleStreamDragOver(e);
-
-        private void StreamDrop_DragOver(object sender, DragEventArgs e)
-            => HandleStreamDragOver(e);
-
-        private void StreamDrop_DragDrop(object sender, DragEventArgs e)
-        {
-            if (!CanAcceptDroppedData(e.Data))
-            {
-                e.Effect = DragDropEffects.None;
-                return;
-            }
-
-            e.Effect = DragDropEffects.Copy;
-            if (ExternalDragDrop != null)
-                ExternalDragDrop(this, e);
-            else
-                AcceptDroppedData(e.Data);
-        }
-
-        private void StreamDrop_DragLeave(object sender, EventArgs e)
-        {
-            ExternalDragLeave?.Invoke(this, EventArgs.Empty);
-        }
-
-        private void HandleStreamDragOver(DragEventArgs e)
-        {
-            if (!CanAcceptDroppedData(e.Data))
-            {
-                e.Effect = DragDropEffects.None;
-                return;
-            }
-
-            e.Effect = DragDropEffects.Copy;
-            if (ExternalDragOver != null)
-                ExternalDragOver(this, e);
-            else
-                PreviewExternalDrop();
-        }
-
-        public bool CanAcceptDroppedData(IDataObject data)
-        {
-            return DroppedTextReader.CanRead(data);
-        }
-
-        public void PreviewExternalDrop()
-        {
-            if (!useCellOverlay)
-                return;
-
-            streamOverlay?.SetState(StreamOverlay.BarState.Settings, false);
-            streamOverlay?.SyncSettingsWithStreamUrl();
-        }
-
-        public bool AcceptDroppedData(IDataObject data)
-        {
-            string droppedUrl = DroppedTextReader.GetText(data);
-            if (string.IsNullOrWhiteSpace(droppedUrl))
-                return false;
-
-            var validationResult = urlValidator.ValidateAndRepairUrl(droppedUrl, false);
-            if (!validationResult.IsValid)
-            {
-                PreviewExternalDrop();
-                ErrorNotification.ShowWarning(
-                    validationResult.ErrorMessage,
-                    Loc.S("Invalid URL"),
-                    this);
-                return false;
-            }
-
-            ApplyAddress(validationResult.RepairedUrl);
-            ExternalDragCompleted?.Invoke(this, EventArgs.Empty);
-            return true;
-        }
-
-        internal void ApplyAddress(string address)
-        {
-            StreamUrl = address;
-            streamOverlay?.SetState(StreamOverlay.BarState.Collapsed, false);
-        }
-
-        public void Deselect()
-            => Deselected?.Invoke(this, EventArgs.Empty);
-
-        // ========== LAYOUT ==========
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            streamOverlay?.UpdatePosition();
+            if (toolbar == null || linkCard == null)
+                return;
+
+            ApplyOverlayMode();
+            if (linkCard.Visible)
+                linkCard.Arrange();
         }
 
-        // ========== DISPOSE ==========
         protected override void Dispose(bool disposing)
         {
             if (disposing)
-            {
-                HandleCreated -= StreamPanel_HandleCreatedOpenSettings;
                 DisposeStreamControl();
-                streamOverlay?.Dispose();
-            }
             base.Dispose(disposing);
         }
     }

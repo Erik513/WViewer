@@ -10,6 +10,7 @@ using TitleBarControl = ErikwnkWFUI.Controls.TitleBarControl;
 using WViewer.Logic.Interfaces;
 using WViewer.Localization;
 using WViewer.Logic.Models;
+using WViewer.Data.Repositories;
 using WViewer.Logic.Services;
 using WViewer.UI.Controls;
 using WViewer.UI.Notifications;
@@ -21,15 +22,15 @@ namespace WViewer.UI.Forms
         // ========== FIELDS ==========
         // UI Elements
         private TitleBarControl lblTitle;
-        private Button btnSettings;
+
+        // Nothing asks for a separate website window at the moment; the way to it stays for later.
+#pragma warning disable CS0067
         internal event Action<Form> WebsiteWindowRequested;
+#pragma warning restore CS0067
         private WorkspaceSettingsSidebar settingsSidebar;
         private Panel workspace;
         private Panel workspaceContent;
         private TableLayoutPanel streamLayoutPanel;
-        private TableLayoutPanel workspaceToolbar;
-        private TextBox workspaceAddress;
-        private Button backButton, forwardButton, refreshButton, fullscreenButton;
         private StreamPanel activeStreamPanel;
         private readonly IStreamLayoutService streamLayoutService;
         private readonly IPresetService presetService;
@@ -42,9 +43,6 @@ namespace WViewer.UI.Forms
         private readonly FullscreenController fullscreenController = new FullscreenController();
 
         // Drag & Drop
-        private readonly ExternalDragTracker dragTracker = new ExternalDragTracker();
-        private bool _dragLeaveCheckPending;
-        private Timer dragTrackingTimer;
 
         // Layout Management
         private int rows = 1;
@@ -62,7 +60,6 @@ namespace WViewer.UI.Forms
         private const int OUTER_MARGIN = 2;
         private const int CELL_HORIZONTAL_MARGIN = 1;
         private const int CELL_VERTICAL_MARGIN = 2;
-        private const int DRAG_TRACKING_INTERVAL_MS = 25;
         private const int WM_SETREDRAW = 0x000B;
 
         [DllImport("user32.dll")]
@@ -87,7 +84,7 @@ namespace WViewer.UI.Forms
             this.streamSiteService = streamSiteService;
 
             InitializeComponent();
-            InitializeDragTracking();
+            InitializeCellTracking();
 
             this.AllowDrop = true;
 
@@ -99,11 +96,12 @@ namespace WViewer.UI.Forms
 
             LoadPresetState(preset ?? StreamPreset.CreateEmptyStartupPreset());
             isPresetLoaded = !string.IsNullOrWhiteSpace(activePresetName);
+            fullscreenTarget = viewSettings.LoadFullscreenTarget();
             CreateIntegratedUI();
             Shown += (sender, args) =>
             {
                 if (IsLayoutOneByOne() && string.IsNullOrWhiteSpace(GetPanelBySlot(0)?.StreamUrl))
-                    workspaceAddress.Focus();
+                    GetPanelBySlot(0).EditAddress();
             };
 
         }
@@ -111,78 +109,6 @@ namespace WViewer.UI.Forms
         {
             return FormOptions.CreateStandard("WViewer", icon: SettingsSidebar.AppLogo);
         }
-        protected override void OnDragLeave(EventArgs e)
-        {
-            base.OnDragLeave(e);
-            ScheduleDragLeaveCheck();
-        }
-        protected override void OnDragOver(DragEventArgs e)
-        {
-            base.OnDragOver(e);
-
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-                return;
-
-            e.Effect = DragDropEffects.Copy;
-            TrackExternalDrag(new Point(e.X, e.Y));
-        }
-        protected override void OnDragDrop(DragEventArgs e)
-        {
-            base.OnDragDrop(e);
-
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-                return;
-
-            e.Effect = DragDropEffects.Copy;
-            DropOnStreamAt(new Point(e.X, e.Y), e.Data);
-        }
-        private void TrackExternalDrag(Point screenPos)
-            => TrackExternalDrag(null, screenPos);
-
-        private void TrackExternalDrag(StreamPanel fallbackPanel, Point screenPos)
-        {
-            StartExternalDragTracking();
-            dragTracker.SetTargetPanel(ExternalDragTracker.FindPanelAt(streamLayoutPanel, screenPos) ?? fallbackPanel);
-        }
-
-        private void InitializeDragTracking()
-        {
-            dragTrackingTimer = new Timer(components)
-            {
-                Interval = DRAG_TRACKING_INTERVAL_MS
-            };
-            dragTrackingTimer.Tick += DragTrackingTimer_Tick;
-        }
-
-        private void StartExternalDragTracking()
-        {
-            dragTracker.Activate();
-
-            if (dragTrackingTimer != null && !dragTrackingTimer.Enabled)
-                dragTrackingTimer.Start();
-        }
-
-        private void DragTrackingTimer_Tick(object sender, EventArgs e)
-        {
-            if (!dragTracker.IsActive)
-            {
-                dragTrackingTimer.Stop();
-                return;
-            }
-
-            if (IsDisposed || streamLayoutPanel == null || streamLayoutPanel.IsDisposed)
-            {
-                ResetDragState();
-                return;
-            }
-
-            StreamPanel panel = ExternalDragTracker.FindPanelAt(streamLayoutPanel, Cursor.Position);
-            if (panel == null)
-                ResetDragState();
-            else
-                dragTracker.SetTargetPanel(panel);
-        }
-
         private void LoadPresetState(StreamPreset preset)
         {
             activePresetName = preset.Name ?? string.Empty;
@@ -248,7 +174,6 @@ namespace WViewer.UI.Forms
             workspaceContent = UIStyles.Panels.CreateDark();
             workspace.Controls.Add(workspaceContent);
             ContentPanel.Controls.Add(workspace);
-            ContentPanel.Controls.Add(CreateWorkspaceToolbar());
             workspaceContent.Resize += (sender, args) => UpdateStreamLayoutPosition();
             CreateLblTitle();
 
@@ -257,7 +182,6 @@ namespace WViewer.UI.Forms
             CreateStreamLayoutArea();
             UpdateStreamLayout();
             UpdateStreamLayoutPosition();
-            UpdateWorkspaceToolbar();
         }
 
 
@@ -281,104 +205,8 @@ namespace WViewer.UI.Forms
                 lblTitle.Title = title;
         }
 
-        private Control CreateWorkspaceToolbar()
-        {
-            workspaceToolbar = UIStyles.TableLayoutPanels.CreateDark(6, 1);
-            workspaceToolbar.Dock = DockStyle.Top;
-            workspaceToolbar.Height = 44;
-            workspaceToolbar.Padding = new Padding(8, 6, 8, 6);
-            workspaceToolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            btnSettings = CreateToolbarButton(UIStyles.Buttons.Presets.Settings, "Settings", () =>
-            {
-                if (settingsSidebar?.Visible == true)
-                    HideSettingsSidebar();
-                else
-                    ShowSettingsSidebar();
-            });
-
-            backButton = CreateToolbarButton(UIStyles.Buttons.Presets.Back, "Back", () => GetActivePanel()?.StreamControl?.GoBack());
-            forwardButton = CreateToolbarButton(UIStyles.Buttons.Presets.Forward, "Forward", () => GetActivePanel()?.StreamControl?.GoForward());
-            refreshButton = CreateToolbarButton(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Refresh), "Reload (F5)", () => GetActivePanel()?.StreamControl?.RefreshStream());
-            fullscreenButton = CreateToolbarButton(UIStyles.Buttons.Presets.Fullscreen, "Fullscreen (F11)", () => ToggleStreamFullscreen(GetActivePanel()));
-
-            workspaceAddress = UIStyles.TextBoxes.CreateStandard("", "https://example.com");
-            workspaceAddress.AccessibleName = Loc.S("Website address");
-            workspaceAddress.AutoSize = false;
-            workspaceAddress.Dock = DockStyle.Fill;
-            workspaceAddress.Margin = new Padding(0, 0, 4, 0);
-            DroppedTextReader.EnableLinkDrop(workspaceAddress, text =>
-            {
-                workspaceAddress.Text = text;
-                SubmitWorkspaceAddress();
-            });
-            workspaceAddress.KeyDown += (sender, args) =>
-            {
-                if (args.KeyCode != Keys.Enter || !IsLayoutOneByOne())
-                    return;
-
-                args.SuppressKeyPress = true;
-                SubmitWorkspaceAddress();
-            };
-
-            var controls = new Control[] { btnSettings, backButton, forwardButton, refreshButton, workspaceAddress, fullscreenButton };
-            for (int index = 0; index < controls.Length; index++)
-            {
-                workspaceToolbar.ColumnStyles.Add(index == 4
-                    ? new ColumnStyle(SizeType.Percent, 100)
-                    : new ColumnStyle(SizeType.Absolute, 36));
-                workspaceToolbar.Controls.Add(controls[index], index, 0);
-            }
-
-            return workspaceToolbar;
-        }
-
-        private static Button CreateToolbarButton(ErikwnkWFUI.Styles.UIButtonPreset preset, string label, Action action)
-        {
-            var button = UIStyles.Buttons.CreateSymbol(preset, Loc.S(label), new Size(32, 32));
-            Loc.BindButtonToolTip(button, label);
-            UIStyles.Localize(button, b => b.AccessibleName = Loc.S(label));
-            button.Margin = new Padding(0, 0, 4, 0);
-            button.Click += (sender, args) => action();
-            return button;
-        }
-
-        private void UpdateWorkspaceToolbar()
-        {
-            if (workspaceToolbar == null)
-                return;
-
-            var panel = GetActivePanel();
-            var browser = panel?.StreamControl;
-            bool single = IsLayoutOneByOne();
-            workspaceToolbar.SuspendLayout();
-            try
-            {
-                backButton.Enabled = browser?.CanGoBack == true;
-                forwardButton.Enabled = browser?.CanGoForward == true;
-                refreshButton.Enabled = browser?.CanReload == true;
-                fullscreenButton.Enabled = !string.IsNullOrWhiteSpace(panel?.StreamUrl);
-                workspaceAddress.Visible = single;
-                if (single && !workspaceAddress.ContainsFocus)
-                {
-                    Uri uri = browser?.CurrentAddress;
-                    workspaceAddress.Text = WebsiteAddress.IsWebUri(uri) ? uri.AbsoluteUri : panel?.StreamUrl ?? "";
-                }
-            }
-            finally
-            {
-                workspaceToolbar.ResumeLayout();
-            }
-        }
-
         private StreamPanel GetPanelBySlot(int slot) => streamLayoutPanel?.Controls.OfType<StreamPanel>()
             .FirstOrDefault(panel => panel.Tag is int index && index == slot);
-
-        private void SubmitWorkspaceAddress()
-        {
-            if (IsLayoutOneByOne() && TrySetPanelAddress(0, workspaceAddress.Text))
-                GetActivePanel()?.StreamControl?.FocusBrowser();
-        }
 
         private StreamPanel GetActivePanel()
         {
@@ -413,8 +241,18 @@ namespace WViewer.UI.Forms
 
             panel.ApplyAddress(uri.AbsoluteUri);
             activeStreamPanel = panel;
-            UpdateWorkspaceToolbar();
             return true;
+        }
+
+        private void ToggleSettingsSidebar()
+        {
+            if (settingsSidebar?.Visible == true)
+            {
+                HideSettingsSidebar();
+                return;
+            }
+
+            ShowSettingsSidebar();
         }
 
         private void ShowSettingsSidebar(bool focusPresets = false)
@@ -429,22 +267,20 @@ namespace WViewer.UI.Forms
                 settingsSidebar.DeletePresetRequested += SettingsForm_DeletePresetRequested;
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
                 settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
+                settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
+                settingsSidebar.SetFullscreenTarget(fullscreenTarget);
+                settingsSidebar.FullscreenTargetChanged += target =>
+                {
+                    fullscreenTarget = target;
+                    viewSettings.SaveFullscreenTarget(target);
+                    // A view that is in fullscreen stays so and changes over to the new kind at once.
+                    FullScreen = fullscreenController.IsActive && target == FullscreenTarget.Screen;
+                };
                 settingsSidebar.StreamAddressSubmitted += (slot, input) =>
                 {
                     if (TrySetPanelAddress(slot, input))
                         settingsSidebar.SetStreamAddress(slot, GetPanelBySlot(slot)?.StreamUrl);
                 };
-                var openWindow = UIStyles.Buttons.CreateStandard(Loc.S("Open active page in new window"), Loc.S("Open a separate website window"), new Size(200, 32));
-                Loc.Bind(openWindow, "Open active page in new window");
-                Loc.BindButtonToolTip(openWindow, "Open a separate website window");
-                openWindow.Click += (sender, args) =>
-                {
-                    var panel = GetActivePanel();
-                    Uri uri = panel?.StreamControl?.CurrentAddress;
-                    if (WebsiteAddress.IsWebUri(uri) || WebsiteAddress.TryParse(panel?.StreamUrl, out uri))
-                        WebsiteWindowRequested?.Invoke(new WebsiteForm(uri));
-                };
-                settingsSidebar.AddRow(openWindow);
                 workspace.Controls.Add(settingsSidebar);
             }
 
@@ -459,7 +295,7 @@ namespace WViewer.UI.Forms
         private void HideSettingsSidebar()
         {
             settingsSidebar.Hide();
-            btnSettings.Focus();
+            GetActivePanel()?.StreamControl?.FocusBrowser();
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -495,20 +331,7 @@ namespace WViewer.UI.Forms
 
             if (keyData == (Keys.Control | Keys.L))
             {
-                if (IsLayoutOneByOne())
-                {
-                    ExitStreamFullscreen();
-                    UpdateWorkspaceToolbar();
-                    workspaceAddress.Focus();
-                    workspaceAddress.SelectAll();
-                }
-                else
-                {
-                    ExitStreamFullscreen();
-                    ShowSettingsSidebar();
-                    if (panel?.Tag is int slot)
-                        settingsSidebar.FocusStreamAddress(slot);
-                }
+                (panel ?? GetPanelBySlot(0))?.EditAddress();
                 return true;
             }
 
@@ -661,7 +484,6 @@ namespace WViewer.UI.Forms
 
             try
             {
-                ResetDragState();
                 LoadPresetState(StreamPreset.CreateEmptyStartupPreset());
                 isPresetLoaded = false;
                 activePresetName = string.Empty;
@@ -766,155 +588,12 @@ namespace WViewer.UI.Forms
 
         private void CreateStreamLayoutArea()
         {
-            workspaceContent.AllowDrop = true;
-            AttachContentPanelDragHandlers();
-
             streamLayoutPanel = UIStyles.TableLayoutPanels.CreateDark(columns, rows);
             UIStyles.Colors.Follow(streamLayoutPanel, () => streamLayoutPanel.BackColor = UIStyles.Colors.BackgroundBlack);
-            streamLayoutPanel.AllowDrop = true;
-            streamLayoutPanel.DragOver += StreamLayoutPanel_DragOver;
-            streamLayoutPanel.DragLeave += StreamLayoutPanel_DragLeave;
-            streamLayoutPanel.DragEnter += StreamLayoutPanel_DragEnter;
-            streamLayoutPanel.DragDrop += StreamLayoutPanel_DragDrop;
 
             workspaceContent.Controls.Add(streamLayoutPanel);
             UpdateStreamLayoutPosition();
         }
-
-        private void AttachContentPanelDragHandlers()
-        {
-            DetachContentPanelDragHandlers();
-            workspaceContent.DragOver += StreamLayoutPanel_DragOver;
-            workspaceContent.DragLeave += StreamLayoutPanel_DragLeave;
-            workspaceContent.DragEnter += StreamLayoutPanel_DragEnter;
-            workspaceContent.DragDrop += StreamLayoutPanel_DragDrop;
-        }
-
-        private void DetachContentPanelDragHandlers()
-        {
-            workspaceContent.DragOver -= StreamLayoutPanel_DragOver;
-            workspaceContent.DragLeave -= StreamLayoutPanel_DragLeave;
-            workspaceContent.DragEnter -= StreamLayoutPanel_DragEnter;
-            workspaceContent.DragDrop -= StreamLayoutPanel_DragDrop;
-        }
-        private void StreamLayoutPanel_DragOver(object sender, DragEventArgs e)
-        {
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-                return;
-
-            e.Effect = DragDropEffects.Copy;
-            TrackExternalDrag(new Point(e.X, e.Y));
-        }
-
-        private void StreamLayoutPanel_DragLeave(object sender, EventArgs e)
-        {
-            ScheduleDragLeaveCheck();
-        }
-
-        private void OnStreamPanelExternalDragOver(object sender, DragEventArgs e)
-        {
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-                return;
-
-            e.Effect = DragDropEffects.Copy;
-            TrackExternalDrag(sender as StreamPanel, new Point(e.X, e.Y));
-        }
-
-        private void OnStreamPanelExternalDragDrop(object sender, DragEventArgs e)
-        {
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-                return;
-
-            e.Effect = DragDropEffects.Copy;
-            DropOnStreamAt(sender as StreamPanel, new Point(e.X, e.Y), e.Data);
-        }
-
-        private void OnStreamPanelExternalDragLeave(object sender, EventArgs e)
-        {
-            ScheduleDragLeaveCheck();
-        }
-
-        private void OnStreamPanelExternalDragCompleted(object sender, EventArgs e)
-        {
-            ResetDragState();
-        }
-
-        private void StreamLayoutPanel_DragDrop(object sender, DragEventArgs e)
-        {
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-            {
-                ResetDragState();
-                return;
-            }
-
-            e.Effect = DragDropEffects.Copy;
-            DropOnStreamAt(new Point(e.X, e.Y), e.Data);
-        }
-
-        private void StreamLayoutPanel_DragEnter(object sender, DragEventArgs e)
-        {
-            if (!ExternalDragTracker.ContainsSupportedDropData(e.Data))
-                return;
-
-            e.Effect = DragDropEffects.Copy;
-            TrackExternalDrag(new Point(e.X, e.Y));
-        }
-
-        private void ResetDragState()
-        {
-            dragTracker.Reset();
-            _dragLeaveCheckPending = false;
-
-            if (dragTrackingTimer != null)
-                dragTrackingTimer.Stop();
-        }
-
-        private void ScheduleDragLeaveCheck()
-        {
-            if (!dragTracker.IsActive || _dragLeaveCheckPending || !IsHandleCreated || IsDisposed)
-                return;
-
-            _dragLeaveCheckPending = true;
-            try
-            {
-                BeginInvoke(new Action(() =>
-                {
-                    _dragLeaveCheckPending = false;
-
-                    if (IsDisposed || !dragTracker.IsActive)
-                        return;
-
-                    StreamPanel panel = ExternalDragTracker.FindPanelAt(streamLayoutPanel, Cursor.Position);
-                    if (panel == null)
-                        ResetDragState();
-                    else
-                        dragTracker.SetTargetPanel(panel);
-                }));
-            }
-            catch (InvalidOperationException)
-            {
-                _dragLeaveCheckPending = false;
-            }
-        }
-
-        private void DropOnStreamAt(Point screenPos, IDataObject data)
-            => DropOnStreamAt(null, screenPos, data);
-
-        private void DropOnStreamAt(StreamPanel fallbackPanel, Point screenPos, IDataObject data)
-        {
-            if (!ExternalDragTracker.ContainsSupportedDropData(data))
-            {
-                ResetDragState();
-                return;
-            }
-
-            StreamPanel targetPanel = dragTracker.ResolveTarget(streamLayoutPanel, fallbackPanel, screenPos);
-
-            targetPanel?.AcceptDroppedData(data);
-            ResetDragState();
-        }
-
-
 
         private static void SetRedraw(Control control, bool enabled)
         {
@@ -935,7 +614,7 @@ namespace WViewer.UI.Forms
         private StreamPanel CreateStreamPanel(string url, int index)
         {
             var streamPanel = new StreamPanel(urlValidator, youTubeUrlService, playerUrlResolver, streamSiteService, url,
-                openEmptySettings: false, useCellOverlay: !IsLayoutOneByOne())
+                usePlayerView: !IsLayoutOneByOne())
             {
                 Dock = DockStyle.Fill,
                 Tag = index,
@@ -948,23 +627,13 @@ namespace WViewer.UI.Forms
             };
 
             streamPanel.UrlChanged += OnStreamUrlChanged;
-            streamPanel.Deselected += OnStreamRemoved;
-            streamPanel.ExternalDragCompleted += OnStreamPanelExternalDragCompleted;
-            streamPanel.ExternalDragOver += OnStreamPanelExternalDragOver;
-            streamPanel.ExternalDragDrop += OnStreamPanelExternalDragDrop;
-            streamPanel.ExternalDragLeave += OnStreamPanelExternalDragLeave;
+            streamPanel.SettingsRequested += (sender, args) => ToggleSettingsSidebar();
+            streamPanel.MoveDragged += OnCellMoveDragged;
+            streamPanel.MoveDropped += OnCellMoveDropped;
             streamPanel.BrowserFocused += (sender, args) =>
             {
-                if (isUpdatingStreamLayout || streamPanel.Parent != streamLayoutPanel)
-                    return;
-
-                activeStreamPanel = streamPanel;
-                UpdateWorkspaceToolbar();
-            };
-            streamPanel.BrowserStateChanged += (sender, args) =>
-            {
-                if (!isUpdatingStreamLayout && GetActivePanel() == streamPanel)
-                    UpdateWorkspaceToolbar();
+                if (!isUpdatingStreamLayout && streamPanel.Parent == streamLayoutPanel)
+                    activeStreamPanel = streamPanel;
             };
             streamPanel.BrowserKeyDown += (sender, args) =>
             {
@@ -990,7 +659,6 @@ namespace WViewer.UI.Forms
         {
             if (streamLayoutPanel == null) return;
 
-            ResetDragState();
             var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel>().OrderBy(panel => (int)panel.Tag).ToList();
             var reusedPanels = new HashSet<StreamPanel>();
             var panelsToDispose = new List<StreamPanel>();
@@ -1034,7 +702,7 @@ namespace WViewer.UI.Forms
                         {
                             streamPanel = panelsToPreserve[panelIndex];
                             reusedPanels.Add(streamPanel);
-                            streamPanel.UseCellOverlay = totalCells > 1;
+                            streamPanel.UsePlayerView = totalCells > 1;
                             streamPanel.StreamUrl = url;
                         }
                         else
@@ -1066,7 +734,6 @@ namespace WViewer.UI.Forms
                 panel.Dispose();
             if (activeStreamPanel?.Parent != streamLayoutPanel)
                 activeStreamPanel = null;
-            UpdateWorkspaceToolbar();
         }
         private void UpdateStreamUrlsList()
         {
@@ -1105,13 +772,8 @@ namespace WViewer.UI.Forms
             WViewer.Diagnostics.UiLog.WriteLine($"Stream URL geändert: {newUrl}");
 
             UpdateStreamUrlsList();
-            UpdateWorkspaceToolbar();
-            SavePresetState();
-        }
-        private void OnStreamRemoved(object sender, EventArgs e)
-        {
-            UpdateStreamUrlsList();
-            UpdateWorkspaceToolbar();
+            if (sender is StreamPanel changed && changed.Tag is int slot)
+                settingsSidebar?.SetStreamAddress(slot, newUrl);
             SavePresetState();
         }
         // ========== 5. LAYOUT MANAGEMENT ==========
@@ -1150,8 +812,7 @@ namespace WViewer.UI.Forms
             if (settingsSidebar?.Visible == true)
                 HideSettingsSidebar();
             fullscreenController.Toggle(streamLayoutPanel, panel);
-            FullScreen = fullscreenController.IsActive;
-            workspaceToolbar.Visible = !FullScreen;
+            FullScreen = fullscreenController.IsActive && fullscreenTarget == FullscreenTarget.Screen;
             panel.StreamControl?.FocusBrowser();
         }
 
@@ -1162,9 +823,10 @@ namespace WViewer.UI.Forms
 
             fullscreenController.ExitIfActive(streamLayoutPanel);
             FullScreen = false;
-            workspaceToolbar.Show();
-            UpdateWorkspaceToolbar();
         }
+        private readonly ViewSettingsStore viewSettings = new ViewSettingsStore();
+        private FullscreenTarget fullscreenTarget;
+
         public bool IsLayoutOneByOne() => rows == 1 && columns == 1;
 
         // ========== 9. DISPOSE ==========

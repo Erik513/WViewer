@@ -36,8 +36,18 @@ namespace WViewer.Logic.Services
         {
             playerUrl = string.Empty;
 
-            if (!IsHost(uri, "twitch.tv"))
+            // The player pages themselves are not turned into a player again.
+            if (!IsHost(uri, "twitch.tv") || IsHost(uri, "player.twitch.tv") || IsHost(uri, "clips.twitch.tv") && uri.AbsolutePath.StartsWith("/embed", StringComparison.OrdinalIgnoreCase))
                 return false;
+
+            // twitch.tv/<channel>/clip/<clip> and twitch.tv/moderator/<channel> name their target in the second place.
+            string[] parts = GetPathParts(uri);
+            if (parts.Length >= 3 && parts[1].Equals("clip", StringComparison.OrdinalIgnoreCase))
+                uri = new Uri("https://www.twitch.tv/clip/" + parts[2]);
+            else if (parts.Length >= 2 && parts[0].Equals("moderator", StringComparison.OrdinalIgnoreCase))
+                uri = new Uri("https://www.twitch.tv/" + parts[1]);
+            else if (parts.Length >= 1 && IsHost(uri, "clips.twitch.tv"))
+                uri = new Uri("https://www.twitch.tv/clip/" + parts[0]);
 
             string[] pathParts = GetPathParts(uri);
             if (pathParts.Length == 0)

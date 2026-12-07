@@ -1,26 +1,18 @@
-using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
-using WViewer.Diagnostics;
 using WViewer.UI.Controls;
 
 namespace WViewer.UI.Forms
 {
     /// <summary>
-    /// Temporarily collapses a <see cref="TableLayoutPanel"/> grid down to a single cell to show
-    /// one <see cref="StreamPanel"/> fullscreen, and restores the original grid on exit.
+    /// Lets one cell of the grid fill the whole grid. The other cells are only hidden and their rows and columns
+    /// shrunk to nothing: no control changes its parent, so no page is loaded again, and a hidden web view stops drawing.
     /// </summary>
     internal class FullscreenController
     {
-        private sealed class SavedLayout
-        {
-            public int RowCount { get; set; }
-            public int ColumnCount { get; set; }
-            public List<RowStyle> RowStyles { get; } = new List<RowStyle>();
-            public List<ColumnStyle> ColumnStyles { get; } = new List<ColumnStyle>();
-        }
-
-        private SavedLayout savedLayout;
+        private List<RowStyle> rowStyles;
+        private List<ColumnStyle> columnStyles;
 
         public bool IsActive { get; private set; }
         public StreamPanel Panel { get; private set; }
@@ -30,149 +22,75 @@ namespace WViewer.UI.Forms
         public void Toggle(TableLayoutPanel layoutPanel, StreamPanel panel)
         {
             if (panel == null || string.IsNullOrWhiteSpace(panel.StreamUrl))
-            {
-                UiLog.WriteLine("Fullscreen not possible without a stream URL");
                 return;
+
+            bool wasShown = Panel == panel;
+            ExitIfActive(layoutPanel);
+            if (!wasShown)
+                Enter(layoutPanel, panel);
+        }
+
+        internal void Enter(TableLayoutPanel layoutPanel, StreamPanel panel)
+        {
+            var position = layoutPanel.GetPositionFromControl(panel);
+            OriginalRow = position.Row;
+            OriginalColumn = position.Column;
+            rowStyles = layoutPanel.RowStyles.Cast<RowStyle>().Select(s => new RowStyle(s.SizeType, s.Height)).ToList();
+            columnStyles = layoutPanel.ColumnStyles.Cast<ColumnStyle>().Select(s => new ColumnStyle(s.SizeType, s.Width)).ToList();
+            Panel = panel;
+            IsActive = true;
+
+            layoutPanel.SuspendLayout();
+            foreach (var cell in layoutPanel.Controls.OfType<StreamPanel>())
+            {
+                cell.CloseOverlay();
+                if (cell != panel)
+                    cell.SetCovered(true);
             }
 
-            if (!IsActive)
-                Enter(layoutPanel, panel);
-            else if (Panel == panel)
-                Exit(layoutPanel);
-            else
-            {
-                Exit(layoutPanel);
-                Enter(layoutPanel, panel);
-            }
+            for (int row = 0; row < layoutPanel.RowStyles.Count; row++)
+                SetSize(layoutPanel.RowStyles[row], row == OriginalRow);
+            for (int column = 0; column < layoutPanel.ColumnStyles.Count; column++)
+                SetSize(layoutPanel.ColumnStyles[column], column == OriginalColumn);
+            layoutPanel.ResumeLayout(true);
         }
 
         public void ExitIfActive(TableLayoutPanel layoutPanel)
         {
-            if (IsActive)
-                Exit(layoutPanel);
-        }
-
-        private void Enter(TableLayoutPanel layoutPanel, StreamPanel panel)
-        {
-            try
-            {
-                UiLog.WriteLine("Entering fullscreen for panel");
-
-                SaveCurrentLayout(layoutPanel);
-
-                Panel = panel;
-
-                var position = layoutPanel.GetPositionFromControl(panel);
-                OriginalRow = position.Row;
-                OriginalColumn = position.Column;
-
-                layoutPanel.Controls.Remove(panel);
-
-                foreach (Control control in layoutPanel.Controls)
-                {
-                    control.Visible = false;
-                }
-
-                layoutPanel.SuspendLayout();
-                layoutPanel.RowCount = 1;
-                layoutPanel.ColumnCount = 1;
-                layoutPanel.RowStyles.Clear();
-                layoutPanel.ColumnStyles.Clear();
-                layoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-                layoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-
-                layoutPanel.Controls.Add(panel, 0, 0);
-                panel.Dock = DockStyle.Fill;
-                layoutPanel.ResumeLayout(true);
-
-                if (panel.StreamOverlay != null)
-                {
-                    panel.StreamOverlay.Visible = true;
-                    panel.StreamOverlay.BringToFront();
-                    panel.StreamOverlay.UpdatePosition();
-                }
-
-                IsActive = true;
-                UiLog.WriteLine("Entered fullscreen mode");
-            }
-            catch (Exception ex)
-            {
-                UiLog.LogError("Error entering fullscreen", ex);
-                Exit(layoutPanel);
-            }
-        }
-
-        private void Exit(TableLayoutPanel layoutPanel)
-        {
-            try
-            {
-                if (Panel == null)
-                    return;
-
-                UiLog.WriteLine("Exiting fullscreen");
-
-                StreamPanel panel = Panel;
-                layoutPanel.Controls.Remove(panel);
-                RestoreSavedLayout(layoutPanel);
-
-                layoutPanel.Controls.Add(panel, OriginalColumn, OriginalRow);
-                panel.Dock = DockStyle.Fill;
-
-                foreach (Control control in layoutPanel.Controls)
-                {
-                    control.Visible = true;
-                }
-
-                if (panel.StreamOverlay != null)
-                {
-                    panel.StreamOverlay.Visible = true;
-                    panel.StreamOverlay.UpdatePosition();
-                }
-
-                Panel = null;
-                IsActive = false;
-                UiLog.WriteLine("Exited fullscreen mode");
-            }
-            catch (Exception ex)
-            {
-                UiLog.LogError("Error exiting fullscreen", ex);
-            }
-        }
-
-        private void SaveCurrentLayout(TableLayoutPanel layoutPanel)
-        {
-            savedLayout = new SavedLayout
-            {
-                RowCount = layoutPanel.RowCount,
-                ColumnCount = layoutPanel.ColumnCount
-            };
-
-            foreach (RowStyle style in layoutPanel.RowStyles)
-                savedLayout.RowStyles.Add(new RowStyle(style.SizeType, style.Height));
-
-            foreach (ColumnStyle style in layoutPanel.ColumnStyles)
-                savedLayout.ColumnStyles.Add(new ColumnStyle(style.SizeType, style.Width));
-        }
-
-        private void RestoreSavedLayout(TableLayoutPanel layoutPanel)
-        {
-            if (savedLayout == null)
+            if (!IsActive)
                 return;
 
             layoutPanel.SuspendLayout();
+            for (int row = 0; row < rowStyles.Count && row < layoutPanel.RowStyles.Count; row++)
+            {
+                layoutPanel.RowStyles[row].SizeType = rowStyles[row].SizeType;
+                layoutPanel.RowStyles[row].Height = rowStyles[row].Height;
+            }
 
-            layoutPanel.RowCount = savedLayout.RowCount;
-            layoutPanel.ColumnCount = savedLayout.ColumnCount;
+            for (int column = 0; column < columnStyles.Count && column < layoutPanel.ColumnStyles.Count; column++)
+            {
+                layoutPanel.ColumnStyles[column].SizeType = columnStyles[column].SizeType;
+                layoutPanel.ColumnStyles[column].Width = columnStyles[column].Width;
+            }
 
-            layoutPanel.RowStyles.Clear();
-            foreach (var style in savedLayout.RowStyles)
-                layoutPanel.RowStyles.Add(new RowStyle(style.SizeType, style.Height));
-
-            layoutPanel.ColumnStyles.Clear();
-            foreach (var style in savedLayout.ColumnStyles)
-                layoutPanel.ColumnStyles.Add(new ColumnStyle(style.SizeType, style.Width));
+            foreach (var cell in layoutPanel.Controls.OfType<StreamPanel>())
+            {
+                cell.CloseOverlay();
+                cell.SetCovered(false);
+            }
 
             layoutPanel.ResumeLayout(true);
+            Panel = null;
+            IsActive = false;
+        }
+
+        private static void SetSize(TableLayoutStyle style, bool shown)
+        {
+            style.SizeType = shown ? SizeType.Percent : SizeType.Absolute;
+            if (style is RowStyle row)
+                row.Height = shown ? 100f : 0f;
+            else
+                ((ColumnStyle)style).Width = shown ? 100f : 0f;
         }
     }
 }

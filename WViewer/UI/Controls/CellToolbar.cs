@@ -1,0 +1,215 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using ErikwnkWFUI;
+using ErikwnkWFUI.Styles;
+using WViewer.Localization;
+using WViewer.Logic.Services;
+
+namespace WViewer.UI.Controls
+{
+    /// <summary>
+    /// The panel at the top edge of a cell with everything for its web view. It stays on an empty cell and slides
+    /// in from the top over a page.
+    /// </summary>
+    internal sealed class CellToolbar : System.Windows.Forms.Panel
+    {
+        private const int ButtonSize = 30;
+        private const int Inset = 4;
+        private const int SlideStep = 10;
+
+        private readonly Button settings, back, forward, reload, link, player, fullscreen, clear;
+        private readonly TextBox address;
+        private bool dragging;
+        private Point dragStart;
+        private readonly Timer slide = new Timer { Interval = 15 };
+        private bool slidIn;
+
+        internal event EventHandler SettingsClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
+        internal event Action<string> AddressSubmitted;
+        internal event Action<Point> MoveDragged;
+        internal event Action<Point> MoveDropped;
+
+        internal CellToolbar()
+        {
+            Height = ButtonSize + 2 * Inset;
+            Visible = false;
+            UIStyles.Colors.Follow(this, () => BackColor = UIStyles.Colors.BackgroundDark);
+
+            slide.Tick += (sender, args) => SlideOn();
+
+            settings = Create(UIStyles.Symbols.Settings, "Settings", () => SettingsClicked?.Invoke(this, EventArgs.Empty));
+            MoveGrip = Create(
+UIStyles.Symbols.Menu, "Drag to swap with another view", null);
+            MoveGrip.Cursor = Cursors.SizeAll;
+            MoveGrip.MouseDown += Grip_MouseDown;
+            MoveGrip.MouseMove += Grip_MouseMove;
+            MoveGrip.MouseUp += Grip_MouseUp;
+
+            back = Create(UIStyles.Symbols.Back, "Back", () => BackClicked?.Invoke(this, EventArgs.Empty));
+            forward = Create(UIStyles.Symbols.Forward, "Forward", () => ForwardClicked?.Invoke(this, EventArgs.Empty));
+            reload = Create(UIStyles.Symbols.Refresh, "Reload (F5)", () => ReloadClicked?.Invoke(this, EventArgs.Empty));
+            link = Create(UIStyles.Symbols.Link, "Link and quick links", () => LinkClicked?.Invoke(this, EventArgs.Empty));
+            player = Create(UIStyles.Symbols.Play, "Toggle player mode", () => PlayerClicked?.Invoke(this, EventArgs.Empty));
+            fullscreen = Create(UIStyles.Symbols.Fullscreen, "Fullscreen (F11)", () => FullscreenClicked?.Invoke(this, EventArgs.Empty));
+            clear = Create(UIStyles.Symbols.Close, "Close page", () => ClearClicked?.Invoke(this, EventArgs.Empty));
+
+            address = UIStyles.TextBoxes.CreateStandard("", Loc.S("Website address"));
+            address.KeyDown += (sender, args) =>
+            {
+                if (args.KeyCode != Keys.Enter)
+                    return;
+
+                args.SuppressKeyPress = true;
+                AddressSubmitted?.Invoke(address.Text);
+            };
+            DroppedTextReader.EnableLinkDrop(address, text => AddressSubmitted?.Invoke(text));
+            Controls.Add(address);
+            // Disposing a TextBox asks for its window, even one that never had it (a panel that was never opened). Make
+            // it now, on the UI thread, so that this cannot happen while the cell is being removed.
+            _ = address.Handle;
+        }
+
+        internal Button MoveGrip { get; }
+
+        /// <summary>The bar must not close while this is true.</summary>
+        internal bool IsBusy => dragging || address.ContainsFocus;
+
+        internal void CancelDrag() => dragging = false;
+
+        /// <summary>Whether the address field is there; otherwise the link button opens the link card.</summary>
+        internal bool ShowsAddress { get; private set; }
+
+        /// <summary>Brings the panel in from the top or sends it back there.</summary>
+        internal void SlideTo(bool shown, bool animate)
+        {
+            slidIn = shown;
+            if (shown && !Visible)
+            {
+                Top = animate ? -Height : 0;
+                Visible = true;
+                BringToFront();
+            }
+
+            if (!animate)
+            {
+                slide.Stop();
+                Top = 0;
+                Visible = shown;
+            }
+            else if (Visible && Top != (shown ? 0 : -Height))
+                slide.Start();
+        }
+
+        private void SlideOn()
+        {
+            int target = slidIn ? 0 : -Height;
+            Top = slidIn ? Math.Min(target, Top + SlideStep) : Math.Max(target, Top - SlideStep);
+            if (Top != target)
+                return;
+
+            slide.Stop();
+            Visible = slidIn;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                slide.Dispose();
+            base.Dispose(disposing);
+        }
+
+        internal void FocusAddress()
+        {
+            address.Focus();
+            address.SelectAll();
+        }
+
+        /// <summary>Sets what the panel shows and fits it to the width of the cell.</summary>
+        internal void Arrange(int cellWidth, bool hasStream, bool hasPlayerMode, bool canMove,
+            bool canGoBack, bool canGoForward, string currentAddress)
+        {
+            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, hasPlayerMode, canMove);
+            ShowsAddress = items.Address;
+            Left = 0;
+            Width = cellWidth;
+
+            int x = Inset;
+            x = Place(settings, items.Settings, x);
+            x = Place(MoveGrip, items.Move, x);
+            x = Place(back, items.Back, x);
+            x = Place(forward, items.Forward, x);
+            x = Place(reload, items.Reload, x);
+
+            int trailing = ((items.Player ? 1 : 0) + (items.Fullscreen ? 1 : 0) + (items.Clear ? 1 : 0)) * CellToolbarItems.ButtonSlot;
+            address.Visible = items.Address;
+            if (items.Address)
+            {
+                int fieldWidth = Math.Max(0, cellWidth - Inset - trailing - x - 2);
+                address.SetBounds(x, (Height - address.Height) / 2, fieldWidth, address.Height);
+                if (!address.ContainsFocus && address.Text != currentAddress)
+                    address.Text = currentAddress;
+                x += fieldWidth + 2;
+            }
+
+            x = Place(link, items.Link, x);
+            x = Place(player, items.Player, x);
+            x = Place(fullscreen, items.Fullscreen, x);
+            Place(clear, items.Clear, x);
+
+            back.Enabled = canGoBack;
+            forward.Enabled = canGoForward;
+        }
+
+        private static int Place(Control control, bool visible, int x)
+        {
+            control.Visible = visible;
+            if (!visible)
+                return x;
+
+            control.Location = new Point(x, Inset);
+            return x + CellToolbarItems.ButtonSlot;
+        }
+
+        private Button Create(string symbol, string english, Action action)
+        {
+            UIButtonPreset preset = UIStyles.Buttons.Presets.Settings.WithSymbol(symbol);
+            var button = UIStyles.Buttons.CreateSymbol(preset, Loc.S(english), new Size(ButtonSize, ButtonSize));
+            Loc.BindButtonToolTip(button, english);
+            UIStyles.Localize(button, b => b.AccessibleName = Loc.S(english));
+            if (action != null)
+                button.Click += (sender, args) => action();
+            Controls.Add(button);
+            return button;
+        }
+
+        private void Grip_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+                dragStart = Cursor.Position;
+        }
+
+        private void Grip_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+                return;
+
+            Point now = Cursor.Position;
+            Size threshold = SystemInformation.DragSize;
+            if (!dragging && Math.Abs(now.X - dragStart.X) < threshold.Width && Math.Abs(now.Y - dragStart.Y) < threshold.Height)
+                return;
+
+            dragging = true;
+            MoveDragged?.Invoke(now);
+        }
+
+        private void Grip_MouseUp(object sender, MouseEventArgs e)
+        {
+            if (!dragging)
+                return;
+
+            dragging = false;
+            MoveDropped?.Invoke(Cursor.Position);
+        }
+    }
+}
