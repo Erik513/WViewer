@@ -1,0 +1,155 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using ErikwnkWFUI;
+using ErikwnkWFUI.Forms;
+using TitleBarControl = ErikwnkWFUI.Controls.TitleBarControl;
+using WViewer.Logic.Interfaces;
+using WViewer.Localization;
+using WViewer.Logic.Models;
+using WViewer.Data.Repositories;
+using WViewer.Logic.Services;
+using WViewer.UI.Controls;
+using WViewer.UI.Notifications;
+
+namespace WViewer.UI.Forms
+{
+    // The settings sidebar and the pages for presets and quick links that it opens.
+    public partial class MainForm
+    {
+        private void ToggleSettingsSidebar()
+        {
+            if (settingsSidebar?.Visible == true)
+            {
+                HideSettingsSidebar();
+                return;
+            }
+
+            ShowSettingsSidebar();
+        }
+
+        private void ShowSettingsSidebar()
+        {
+            if (settingsSidebar == null)
+            {
+                settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts);
+                settingsSidebar.EditRequested += ToggleLibrary;
+                settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
+                settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
+                settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
+                settingsSidebar.SetFullscreenTarget(fullscreenTarget);
+                settingsSidebar.SetHideTitleBar(hideTitleBar);
+                settingsSidebar.HideTitleBarChanged += SetHideTitleBar;
+                settingsSidebar.SetCoverTaskbar(maximizeCoversTaskbar);
+                settingsSidebar.CoverTaskbarChanged += SetMaximizeCoversTaskbar;
+                settingsSidebar.FullscreenTargetChanged += target =>
+                {
+                    fullscreenTarget = target;
+                    viewSettings.SaveFullscreenTarget(target);
+                    // A view that is in fullscreen stays so and changes over to the new kind at once.
+                    FullScreen = fullscreenController.IsActive && target == FullscreenTarget.Screen;
+                };
+                workspace.Controls.Add(settingsSidebar);
+                CreateLibrary();
+            }
+
+            RefreshSettingsFormState();
+            CompositionRoot.ShowPendingUpdate(settingsSidebar.VersionBar);
+
+            settingsSidebar.Show();
+        }
+
+        private void HideSettingsSidebar()
+        {
+            settingsSidebar.Hide();
+            HideLibrary();
+            GetActivePanel()?.StreamControl?.FocusBrowser();
+        }
+
+        private void RefreshSettingsFormState()
+        {
+            if (settingsSidebar == null)
+                return;
+
+            settingsSidebar.SetSelectedLayout(currentLayoutName);
+            settingsSidebar.SetTopMost(TopMost);
+        }
+
+        private void SettingsForm_LayoutSelected(StreamLayoutOption layout)
+        {
+            if (layout == null)
+                return;
+
+            ApplyLayoutSelection(layout);
+        }
+
+        private void ToggleLibrary(LibraryPage page)
+        {
+            if (libraryOpen && library.Page == page)
+                HideLibrary();
+            else
+                ShowLibrary(page);
+        }
+
+        private void ShowLibrary(LibraryPage page)
+        {
+            libraryOpen = true;
+            library.ShowPage(page);
+            ReloadLibrary();
+            library.Show();
+            library.BringToFront();
+            settingsSidebar.SetEditable(false);
+        }
+
+        private void ReloadLibrary()
+        {
+            UpdateStreamUrlsList();
+            library.Reload(isPresetLoaded ? activePresetName : null, currentLayoutName,
+                streamUrls.Take(rows * columns).ToList());
+        }
+
+        private void HideLibrary()
+        {
+            if (!libraryOpen)
+                return;
+
+            library.Commit();
+            libraryOpen = false;
+            library.Hide();
+            settingsSidebar.SetEditable(true);
+            ApplyPresetChanges();
+            UpdateStartPage();
+        }
+
+        private void CreateLibrary()
+        {
+            library = new LibraryView(presetService, streamSiteService, streamLayoutService.SupportedLayouts) { Visible = false };
+            library.CloseRequested += (sender, args) => HideLibrary();
+            library.LoadRequested += LoadPresetByName;
+            library.PresetChanged += name =>
+            {
+                if (isPresetLoaded && string.Equals(activePresetName, name, StringComparison.OrdinalIgnoreCase))
+                    activePresetStale = true;
+            };
+            library.PresetRenamed += (oldName, newName) =>
+            {
+                if (isPresetLoaded && string.Equals(activePresetName, oldName, StringComparison.OrdinalIgnoreCase))
+                {
+                    activePresetName = newName;
+                    UpdateWindowTitle();
+                }
+            };
+            workspaceContent.Controls.Add(library);
+        }
+
+        private void ManageSites(StreamSite site, bool delete)
+        {
+            ShowSettingsSidebar();
+            ShowLibrary(LibraryPage.QuickLinks);
+            library.FocusSite(site, delete);
+        }
+    }
+}

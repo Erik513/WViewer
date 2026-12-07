@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -7,6 +7,7 @@ using ErikwnkWFUI;
 using WViewer.Localization;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
+using WViewer.Logic.Services;
 using WViewer.UI.Notifications;
 
 namespace WViewer.UI.Controls
@@ -22,12 +23,6 @@ namespace WViewer.UI.Controls
         private const int MaximumHeightWithPresets = 380;
         private const int Inset = 12;
         private const int ActionSize = 32;
-
-        private static readonly IReadOnlyList<StreamSite> FallbackSites = new[]
-        {
-            new StreamSite("Twitch", "https://www.twitch.tv/"),
-            new StreamSite("YouTube", "https://www.youtube.com/")
-        };
 
         private static event EventHandler SitesChanged;
 
@@ -190,12 +185,12 @@ namespace WViewer.UI.Controls
         {
             try
             {
-                return siteService?.LoadSites() ?? FallbackSites;
+                return siteService?.LoadSites() ?? StreamSiteService.DefaultSites;
             }
             catch (Exception ex)
             {
                 WViewer.Diagnostics.UiLog.LogError("Could not load stream sites", ex);
-                return FallbackSites;
+                return StreamSiteService.DefaultSites;
             }
         }
 
@@ -284,7 +279,8 @@ namespace WViewer.UI.Controls
                 return;
 
             tilesStale = true;
-            if (Visible)
+            // A card of another thread builds its tiles anew when it is shown next.
+            if (!InvokeRequired && Visible)
                 ReloadTiles();
         }
 

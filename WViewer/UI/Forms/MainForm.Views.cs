@@ -1,0 +1,279 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using ErikwnkWFUI;
+using ErikwnkWFUI.Forms;
+using TitleBarControl = ErikwnkWFUI.Controls.TitleBarControl;
+using WViewer.Logic.Interfaces;
+using WViewer.Localization;
+using WViewer.Logic.Models;
+using WViewer.Data.Repositories;
+using WViewer.Logic.Services;
+using WViewer.UI.Controls;
+using WViewer.UI.Notifications;
+
+namespace WViewer.UI.Forms
+{
+    // The grid of views and fullscreen of one of them.
+    public partial class MainForm
+    {
+        private StreamPanel GetPanelBySlot(int slot) => streamLayoutPanel?.Controls.OfType<StreamPanel>()
+            .FirstOrDefault(panel => panel.Tag is int index && index == slot);
+
+        private StreamPanel GetActivePanel()
+        {
+            if (fullscreenController.IsActive)
+                return fullscreenController.Panel;
+
+            if (IsLayoutOneByOne())
+                return GetPanelBySlot(0);
+
+            return activeStreamPanel?.Parent == streamLayoutPanel ? activeStreamPanel : null;
+        }
+
+        private void CreateStreamLayoutArea()
+        {
+            streamLayoutPanel = UIStyles.TableLayoutPanels.CreateDark(columns, rows);
+            UIStyles.Colors.Follow(streamLayoutPanel, () => streamLayoutPanel.BackColor = UIStyles.Colors.BackgroundBlack);
+
+            workspaceContent.Controls.Add(streamLayoutPanel);
+            UpdateStreamLayoutPosition();
+        }
+
+        private static void SetRedraw(Control control, bool enabled)
+        {
+            if (control == null || !control.IsHandleCreated)
+                return;
+
+            SendMessage(
+                control.Handle,
+                WM_SETREDRAW,
+                enabled ? new IntPtr(1) : IntPtr.Zero,
+                IntPtr.Zero);
+
+            if (enabled)
+                control.Invalidate(true);
+        }
+
+        private StreamPanel CreateStreamPanel(string url, int index)
+        {
+            var streamPanel = new StreamPanel(urlValidator, youTubeUrlService, playerUrlResolver, streamSiteService, url,
+                usePlayerView: !IsLayoutOneByOne())
+            {
+                Dock = DockStyle.Fill,
+                Tag = index,
+                Margin = new Padding(
+                    CELL_HORIZONTAL_MARGIN,
+                    CELL_VERTICAL_MARGIN,
+                    CELL_HORIZONTAL_MARGIN,
+                    CELL_VERTICAL_MARGIN),
+                Padding = new Padding(0)
+            };
+
+            streamPanel.UrlChanged += OnStreamUrlChanged;
+            streamPanel.SettingsRequested += (sender, args) => ToggleSettingsSidebar();
+            streamPanel.ManageSiteRequested += ManageSites;
+            streamPanel.PresetChosen += name => LoadPresetByName(name, false);
+            streamPanel.MoveDragged += OnCellMoveDragged;
+            streamPanel.MoveDropped += OnCellMoveDropped;
+            streamPanel.BrowserFocused += (sender, args) =>
+            {
+                if (!isUpdatingStreamLayout && streamPanel.Parent == streamLayoutPanel)
+                    activeStreamPanel = streamPanel;
+            };
+            streamPanel.BrowserKeyDown += (sender, args) =>
+            {
+                if (streamPanel.Parent == streamLayoutPanel && HandleBrowserShortcut(args.KeyData, streamPanel))
+                {
+                    args.Handled = true;
+                    args.SuppressKeyPress = true;
+                }
+            };
+
+            streamPanel.FullscreenRequested += (s, e) =>
+            {
+                if (s is StreamPanel panel)
+                {
+                    ToggleStreamFullscreen(panel);
+                }
+            };
+
+            return streamPanel;
+        }
+
+        private void UpdateStreamLayout()
+        {
+            if (streamLayoutPanel == null) return;
+
+            var panelsToPreserve = streamLayoutPanel.Controls.OfType<StreamPanel>().OrderBy(panel => (int)panel.Tag).ToList();
+            var reusedPanels = new HashSet<StreamPanel>();
+            var panelsToDispose = new List<StreamPanel>();
+            int totalCells = rows * columns;
+            var layoutUrls = streamUrls
+                .Select(url => url ?? string.Empty)
+                .ToList();
+
+            streamLayoutService.EnsureCapacity(layoutUrls, totalCells);
+
+            ContentPanel.SuspendLayout();
+            streamLayoutPanel.SuspendLayout();
+            SetRedraw(streamLayoutPanel, false);
+            isUpdatingStreamLayout = true;
+
+            try
+            {
+                streamLayoutPanel.Controls.Clear();
+                streamLayoutPanel.RowStyles.Clear();
+                streamLayoutPanel.ColumnStyles.Clear();
+
+                streamLayoutPanel.RowCount = rows;
+                streamLayoutPanel.ColumnCount = columns;
+
+                for (int r = 0; r < rows; r++)
+                    streamLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+
+                for (int c = 0; c < columns; c++)
+                    streamLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
+
+                int panelIndex = 0;
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < columns; c++)
+                    {
+                        string url = panelIndex < layoutUrls.Count ? layoutUrls[panelIndex] : "";
+
+                        StreamPanel streamPanel;
+
+                        if (panelIndex < panelsToPreserve.Count)
+                        {
+                            streamPanel = panelsToPreserve[panelIndex];
+                            reusedPanels.Add(streamPanel);
+                            streamPanel.UsePlayerView = totalCells > 1;
+                            streamPanel.StreamUrl = url;
+                        }
+                        else
+                        {
+                            streamPanel = CreateStreamPanel(url, panelIndex);
+                        }
+
+                        streamPanel.Tag = panelIndex;
+                        streamLayoutPanel.Controls.Add(streamPanel, c, r);
+                        panelIndex++;
+                    }
+                }
+
+                panelsToDispose = panelsToPreserve
+                    .Where(panel => !reusedPanels.Contains(panel))
+                    .ToList();
+
+                streamUrls = layoutUrls;
+            }
+            finally
+            {
+                isUpdatingStreamLayout = false;
+                streamLayoutPanel.ResumeLayout(true);
+                ContentPanel.ResumeLayout(true);
+                SetRedraw(streamLayoutPanel, true);
+            }
+
+            foreach (var panel in panelsToDispose)
+                SafeDispose.Run(panel);
+            if (activeStreamPanel?.Parent != streamLayoutPanel)
+                activeStreamPanel = null;
+            UpdateStartPage();
+        }
+
+        private void UpdateStreamUrlsList()
+        {
+            if (streamLayoutPanel == null)
+                return;
+
+            int cellCount = streamLayoutPanel.RowCount * streamLayoutPanel.ColumnCount;
+            streamLayoutService.EnsureCapacity(streamUrls, cellCount);
+            foreach (StreamPanel panel in streamLayoutPanel.Controls.OfType<StreamPanel>())
+            {
+                if (panel.Tag is int slot && slot >= 0 && slot < streamUrls.Count)
+                    streamUrls[slot] = panel.StreamUrl ?? string.Empty;
+            }
+
+            WViewer.Diagnostics.UiLog.WriteLine($"Stream URLs updated: {streamUrls.Count} URLs");
+        }
+
+        private void UpdateStreamLayoutPosition()
+        {
+            if (streamLayoutPanel == null) return;
+
+            int x = OUTER_MARGIN;
+            int y = OUTER_MARGIN;
+            int width = workspaceContent.ClientSize.Width - (2 * OUTER_MARGIN);
+            int height = workspaceContent.ClientSize.Height - y - OUTER_MARGIN;
+
+            streamLayoutPanel.Location = new Point(x, y);
+            streamLayoutPanel.Size = new Size(Math.Max(0, width), Math.Max(0, height));
+        }
+
+        private void OnStreamUrlChanged(object sender, string newUrl)
+        {
+            if (isUpdatingStreamLayout)
+                return;
+
+            WViewer.Diagnostics.UiLog.WriteLine($"Stream URL geändert: {newUrl}");
+
+            UpdateStreamUrlsList();
+            SavePresetState();
+            UpdateStartPage();
+        }
+
+        internal void ApplyLayoutSelection(StreamLayoutOption dimensions)
+        {
+            if (isRestoringPreset)
+                return;
+
+            if (dimensions == null)
+                return;
+
+            ExitStreamFullscreen();
+
+            UpdateStreamUrlsList();
+            currentLayoutName = dimensions.DisplayName;
+            rows = dimensions.Rows;
+            columns = dimensions.Columns;
+
+            UpdateStreamLayout();
+
+            SavePresetState();
+            RefreshSettingsFormState();
+        }
+
+        public void ToggleStreamFullscreen(StreamPanel panel)
+        {
+            if (fullscreenController.IsActive && (panel == null || panel == fullscreenController.Panel))
+            {
+                ExitStreamFullscreen();
+                return;
+            }
+            if (panel == null || panel.Parent != streamLayoutPanel || string.IsNullOrWhiteSpace(panel.StreamUrl))
+                return;
+
+            if (settingsSidebar?.Visible == true)
+                HideSettingsSidebar();
+            fullscreenController.Toggle(streamLayoutPanel, panel);
+            FullScreen = fullscreenController.IsActive && fullscreenTarget == FullscreenTarget.Screen;
+            panel.StreamControl?.FocusBrowser();
+        }
+
+        private void ExitStreamFullscreen()
+        {
+            if (!fullscreenController.IsActive)
+                return;
+
+            fullscreenController.ExitIfActive(streamLayoutPanel);
+            FullScreen = false;
+        }
+
+        public bool IsLayoutOneByOne() => rows == 1 && columns == 1;
+    }
+}

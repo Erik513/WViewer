@@ -1,4 +1,4 @@
-using WViewer.Localization;
+﻿using WViewer.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +10,7 @@ namespace WViewer.Logic.Services
 {
     public class StreamSiteService : IStreamSiteService
     {
-        private static readonly IReadOnlyList<StreamSite> DefaultSites =
+        internal static readonly IReadOnlyList<StreamSite> DefaultSites =
             new List<StreamSite>
             {
                 new StreamSite("Twitch", "https://www.twitch.tv/"),
