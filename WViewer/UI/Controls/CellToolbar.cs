@@ -150,6 +150,10 @@ namespace WViewer.UI.Controls
             {
                 // Nothing left to save: the button only goes grey, so that no other one moves under the pointer.
                 save.Enabled = canSave;
+                // The address follows the page, above all while "Back" and "Forward" are being clicked.
+                ShowAddress(currentAddress);
+                // A logo that was not there before has no room until the bar is laid out again.
+                logo.Visible = address.Visible && logo.Found && address.Left >= logo.Right;
                 back.Enabled = canGoBack;
                 forward.Enabled = canGoForward;
                 return;
@@ -177,8 +181,7 @@ namespace WViewer.UI.Controls
             logo.Visible = items.Address && logo.Found;
             if (items.Address)
             {
-                if (!address.ContainsFocus && shownAddress != currentAddress)
-                    address.Text = shownAddress = currentAddress;
+                ShowAddress(currentAddress);
                 logo.Location = new Point(x + 2, (Height - logo.Height) / 2);
                 int start = logo.Found ? x + logo.Width + 8 : x;
                 address.SetBounds(start, (Height - address.Height) / 2, Math.Max(0, right - start - 2), address.Height);
@@ -192,6 +195,12 @@ namespace WViewer.UI.Controls
 
             back.Enabled = canGoBack;
             forward.Enabled = canGoForward;
+        }
+
+        private void ShowAddress(string currentAddress)
+        {
+            if (!address.ContainsFocus && shownAddress != currentAddress)
+                address.Text = shownAddress = currentAddress;
         }
 
         private static int Place(Control control, bool visible, int x)
