@@ -138,6 +138,7 @@ namespace WViewer.UI.Forms
             lblTitle.TitleTextAlign = ContentAlignment.MiddleCenter;
             lblTitle.Height = TOP_BAR_EXPANDED_HEIGHT;
             CreateTitleSettingsButton();
+            FullScreenChanged += OnFullScreenChanged;
         }
 
         // The library has no place for own buttons in its title bar: the gear is put next to the logo.
@@ -240,9 +241,8 @@ namespace WViewer.UI.Forms
             base.OnLoad(e);
 
             Rectangle area = (OpenOn ?? Screen.FromPoint(Cursor.Position)).WorkingArea;
-            // A window opened for a preset is usually moved to its place first: its title bar stays for that.
-            if (OpenOn != null)
-                keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
+            // A new window is usually moved to its place first: its title bar stays for that.
+            keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
 
             WindowState = FormWindowState.Normal;
             Location = new Point(
@@ -252,19 +252,30 @@ namespace WViewer.UI.Forms
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (libraryOpen)
-                library.Commit();
+            // Saves what is typed on a page and lets the window take its changes over before comparing.
+            HideLibrary();
 
-            if (e.CloseReason == CloseReason.UserClosing && isPresetModified &&
-                !ErrorNotification.ShowConfirmation(Loc.S("The changes of preset \"{0}\" are not saved. Close anyway?", activePresetName), "WViewer", this))
+            if (e.CloseReason == CloseReason.UserClosing && HasUnsavedChanges())
             {
-                e.Cancel = true;
-                return;
+                bool? save = ErrorNotification.AskToSave(
+                    Loc.S("The changes of preset \"{0}\" are not saved.", activePresetName), this);
+                if (save == null || (save == true && !Store(activePresetName)))
+                {
+                    e.Cancel = true;
+                    return;
+                }
             }
 
             // The window position is remembered on closing: not the one of a fullscreen view.
             ExitStreamFullscreen();
             base.OnFormClosing(e);
+        }
+
+        // The next start shows the preset of the window that was closed last.
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            viewSettings.SaveLastPreset(isPresetLoaded ? activePresetName : string.Empty);
+            base.OnFormClosed(e);
         }
     }
 }

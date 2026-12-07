@@ -142,8 +142,8 @@ namespace WViewer.UI.Forms
         // Showing or hiding the title bar moves everything below it: never while something there is in use.
         private void UpdateTitleBar(Point pointer, bool menuOpen)
         {
-            // In fullscreen there is no title bar at all; a held button (moving or resizing the window) changes nothing.
-            if (!hideTitleBar || FullScreen || PointerProbe.IsPrimaryButtonDown())
+            // In fullscreen the bar always hides itself; a held button (moving or resizing the window) changes nothing.
+            if ((!hideTitleBar && !FullScreen) || PointerProbe.IsPrimaryButtonDown())
                 return;
 
             long now = Environment.TickCount64;
@@ -171,6 +171,24 @@ namespace WViewer.UI.Forms
             bool show = titleBarAutoHide.Update(fromTop, TitleBar.Height, now);
             if (TitleBar.Visible != show)
                 TitleBar.Visible = show;
+        }
+
+        // Fullscreen begins without the title bar; resting at the top edge brings it, without the button to maximize.
+        private void OnFullScreenChanged(object sender, EventArgs e)
+        {
+            titleBarAutoHide.Hide();
+            keepTitleBarUntil = 0;
+            TitleBar.ShowMaximizeButton = !FullScreen;
+            if (!FullScreen && !hideTitleBar)
+                TitleBar.Visible = true;
+        }
+
+        // Dragging the title bar pulls the window out of its full size: then fullscreen is over.
+        protected override void OnClientSizeChanged(EventArgs e)
+        {
+            base.OnClientSizeChanged(e);
+            if (FullScreen && WindowState == FormWindowState.Normal && TitleBar.Visible && IsHandleCreated)
+                BeginInvoke(new Action(ExitStreamFullscreen));
         }
 
         private void SetHideTitleBar(bool hide)

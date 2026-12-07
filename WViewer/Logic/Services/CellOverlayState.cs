@@ -28,8 +28,8 @@ namespace WViewer.Logic.Services
     internal sealed class CellOverlayState
     {
         internal const int OpenDelayMs = 150;
-        internal const int CloseDelayMs = 1500;
-        internal const int HandleIdleMs = 2000;
+        internal const int CloseDelayMs = 4000;
+        internal const int HandleIdleMs = 3000;
 
         private long? hoverSince;
         private long lastInBar;

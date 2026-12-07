@@ -31,6 +31,7 @@ namespace WViewer.UI.Controls
         private string streamUrl;
         private string savedUrl = string.Empty;
         private readonly IStreamSiteService siteService;
+        private readonly MenuToggle quickLinksToggle = new MenuToggle();
         private string closedUrl;
 
         internal event EventHandler BrowserFocused;
@@ -317,6 +318,9 @@ namespace WViewer.UI.Controls
         // The saved links, to put one into this view without leaving the bar.
         private void ShowQuickLinks(Control button)
         {
+            if (!quickLinksToggle.ShouldOpen())
+                return;
+
             var menu = UIStyles.ContextMenuStrips.CreateStandard();
             menu.ShowImageMargin = false;
             foreach (var site in siteService?.LoadSites() ?? Array.Empty<StreamSite>())
@@ -333,6 +337,7 @@ namespace WViewer.UI.Controls
             if (menu.Items.Count > 0)
                 menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Loc.S("Manage quick links"), null, (sender, args) => ManageSiteRequested?.Invoke(null, false));
+            quickLinksToggle.Watch(menu, button);
             menu.Closed += (sender, args) => BeginInvoke(new Action(menu.Dispose));
             menu.Show(button, new Point(0, button.Height));
         }

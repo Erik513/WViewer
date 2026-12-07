@@ -144,6 +144,13 @@ namespace WViewer.UI.Forms
             UpdateWindowTitle();
         }
 
+        // Also a page that was browsed to inside a view is a change.
+        private bool HasUnsavedChanges()
+        {
+            UpdateSaveState();
+            return isPresetLoaded && (isPresetModified || Cells().Any(cell => cell.CanSave));
+        }
+
         private void ApplyPresetChanges()
         {
             if (!activePresetStale)

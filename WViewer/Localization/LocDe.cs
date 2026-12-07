@@ -80,7 +80,9 @@ namespace WViewer.Localization
             ["Current views"] = "Aktuelle Ansichten",
             ["Save changes to \"{0}\""] = "Änderungen in „{0}“ speichern",
             ["Save as new preset"] = "Als neues Preset speichern",
-            ["The changes of preset \"{0}\" are not saved. Close anyway?"] = "Die Änderungen am Preset „{0}“ sind nicht gespeichert. Trotzdem schließen?",
+            ["The changes of preset \"{0}\" are not saved."] = "Die Änderungen am Preset „{0}“ sind nicht gespeichert.",
+            ["Save and close"] = "Speichern und beenden",
+            ["Close without saving"] = "Nicht speichern und beenden",
 
             ["Manage quick links"] = "Schnellzugriffe verwalten",
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Net.Http;
 using System.Reflection;
@@ -92,11 +93,19 @@ namespace WViewer
             versionBar.ShowUpdate(appUpdater, pendingUpdateResult, Assembly.GetExecutingAssembly().GetName().Version);
         }
 
+        // The preset that was open last; the empty start page without one or when it is gone.
+        private static StreamPreset LoadStartupPreset()
+        {
+            string last = new ViewSettingsStore().LoadLastPreset();
+            return presetService.LoadPresets().FirstOrDefault(preset => string.Equals(preset.Name, last, StringComparison.OrdinalIgnoreCase))
+                ?? StreamPreset.CreateEmptyStartupPreset();
+        }
+
         public static ApplicationContext CreateApplicationContext()
         {
             var forms = new[]
             {
-                CreateMainForm(StreamPreset.CreateEmptyStartupPreset())
+                CreateMainForm(LoadStartupPreset())
             };
 
             return new PresetApplicationContext(forms, powerManagementService);

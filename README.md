@@ -17,7 +17,8 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address. The layout is
   picked from small grid pictures.
 - **Presets**: a layout together with all its addresses. A preset changes only when you press the save button
-  that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts empty and offers the saved presets next to the
+  that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts with the preset that was open last and asks to save its changes on closing; without one it
+  starts empty and offers the saved presets next to the
   quick links; the preset page shows each preset arranged like its views and loads it here or in a new window.
 - **Quick links**: your own list of sites (with favicons) for fast filling of a cell; drag to sort them
   (keyboard: Ctrl+Up/Down).

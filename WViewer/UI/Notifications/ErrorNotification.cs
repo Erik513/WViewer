@@ -42,6 +42,16 @@ namespace WViewer.UI.Notifications
             WViewer.Diagnostics.UiLog.WriteLine($"INFO: {title} - {message}");
         }
 
+        /// <summary>True to save and close, false to close without saving, null to stay.</summary>
+        public static bool? AskToSave(string message, Control parent)
+        {
+            DialogResult result = MessageBox.Show(message, "WViewer", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question,
+                parent?.FindForm(), size: FormSize.Medium,
+                buttonTexts: new[] { Loc.S("Save and close"), Loc.S("Close without saving"), Loc.S("Cancel") });
+            WViewer.Diagnostics.UiLog.WriteLine($"CONFIRM: {message} - Result: {result}");
+            return result == DialogResult.Yes ? true : result == DialogResult.No ? false : (bool?)null;
+        }
+
         // Bestätigungsdialog
         public static bool ShowConfirmation(string message, string title = null, Control parent = null)
         {

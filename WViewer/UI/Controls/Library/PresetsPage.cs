@@ -354,8 +354,14 @@ namespace WViewer.UI.Controls
                 menu.Items.Add(site.Name, null, (sender, args) => take(site.Url));
 
             Button picker = null;
+            var toggle = new MenuToggle();
             picker = LibraryControls.Symbol(UIStyles.Buttons.Presets.Down, "Insert quick link",
-                () => menu.Show(picker, new Point(0, picker.Height)));
+                () =>
+                {
+                    if (toggle.ShouldOpen())
+                        menu.Show(picker, new Point(0, picker.Height));
+                });
+            toggle.Watch(menu, picker);
             picker.Disposed += (sender, args) => menu.Dispose();
             return picker;
         }

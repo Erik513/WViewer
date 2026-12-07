@@ -1,7 +1,7 @@
 namespace WViewer.Logic.Services
 {
     /// <summary>
-    /// When the title bar that hides itself is shown: the pointer resting at the very top edge of the window brings it,
+    /// When the title bar that hides itself (by setting, or in fullscreen) is shown: the pointer resting at the very top edge of the window brings it,
     /// and it goes again a moment after the pointer has left it. The edge is thin, so that the panel of a view just
     /// below it can still be reached.
     /// </summary>
@@ -20,6 +20,12 @@ namespace WViewer.Logic.Services
         {
             Visible = true;
             lastNear = now;
+        }
+
+        public void Hide()
+        {
+            Visible = false;
+            atEdgeSince = null;
         }
 
         /// <summary>Keeps things as they are; the time to hide starts anew afterwards.</summary>

@@ -14,7 +14,7 @@ namespace WViewer.Data.Repositories
         Window
     }
 
-    /// <summary>Remembers how views are shown, next to the presets in the user's app data.</summary>
+    /// <summary>Remembers how views are shown and what was open, next to the presets in the user's app data.</summary>
     internal sealed class ViewSettingsStore
     {
         private readonly string path;
@@ -25,13 +25,19 @@ namespace WViewer.Data.Repositories
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WViewer", "view-settings.txt");
         }
 
-        // One value per line: the fullscreen target, whether the title bar hides itself, whether maximizing covers the taskbar.
+        // One value per line: the fullscreen target, whether the title bar hides itself, whether maximizing covers the taskbar,
+        // the preset of the window that was closed last.
         internal FullscreenTarget LoadFullscreenTarget() =>
             Enum.TryParse(ReadLine(0), true, out FullscreenTarget target) ? target : FullscreenTarget.Screen;
 
         internal bool LoadHideTitleBar() => bool.TryParse(ReadLine(1), out bool hide) && hide;
 
         internal bool LoadMaximizeCoversTaskbar() => bool.TryParse(ReadLine(2), out bool covers) && covers;
+
+        internal string LoadLastPreset() => ReadLine(3);
+
+        internal void SaveLastPreset(string name) =>
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), name ?? string.Empty);
 
         internal void SaveFullscreenTarget(FullscreenTarget target) =>
             Save(target, LoadHideTitleBar(), LoadMaximizeCoversTaskbar());
@@ -59,12 +65,13 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null)
         {
+            lastPreset = lastPreset ?? LoadLastPreset();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString() });
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
