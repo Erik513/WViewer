@@ -18,7 +18,7 @@ namespace WViewer.UI.Controls
         private const int Inset = 4;
         private const int SlideStep = 10;
 
-        private readonly Button settings, save, back, forward, reload, link, player, fullscreen, clear;
+        private readonly Button quickLinks, save, back, forward, reload, link, player, fullscreen, clear;
         private readonly TextBox address;
         private bool dragging;
         private Point dragStart;
@@ -30,7 +30,8 @@ namespace WViewer.UI.Controls
         /// <summary>The user is at the bar: nothing on it may move, appear or go away on its own.</summary>
         internal bool Hold { get; set; }
 
-        internal event EventHandler SettingsClicked, SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
+        internal event Action<Control> QuickLinksClicked;
+        internal event EventHandler SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
         internal event Action<string> AddressSubmitted;
         internal event EventHandler MoveClicked;
         internal event Action<Point> MoveDragged;
@@ -44,7 +45,7 @@ namespace WViewer.UI.Controls
 
             slide.Tick += (sender, args) => SlideOn();
 
-            settings = Create(UIStyles.Symbols.Settings, "Settings", () => SettingsClicked?.Invoke(this, EventArgs.Empty));
+            quickLinks = Create(UIStyles.Symbols.ChevronDown, "Quick links", () => QuickLinksClicked?.Invoke(quickLinks));
             save = Create(UIStyles.Symbols.Save, "Save as preset", () => SaveClicked?.Invoke(this, EventArgs.Empty));
             MoveGrip = Create(
 "\u21C4", "Swap with another view: click or drag", null);
@@ -155,7 +156,6 @@ namespace WViewer.UI.Controls
             Width = cellWidth;
 
             int x = Inset;
-            x = Place(settings, items.Settings, x);
             x = Place(save, items.Save, x);
             x = Place(MoveGrip, items.Move, x);
             x = Place(back, items.Back, x);
@@ -163,7 +163,7 @@ namespace WViewer.UI.Controls
             x = Place(reload, items.Reload, x);
 
             // The right group ends at the edge of the cell, with fullscreen always the last button.
-            int trailing = ((items.Link ? 1 : 0) + (items.Player ? 1 : 0) + (items.Clear ? 1 : 0) + (items.Fullscreen ? 1 : 0))
+            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Player ? 1 : 0) + (items.Clear ? 1 : 0) + (items.Fullscreen ? 1 : 0))
                 * CellToolbarItems.ButtonSlot;
             int right = Math.Max(x, cellWidth - Inset - trailing + (CellToolbarItems.ButtonSlot - ButtonSize));
             address.Visible = items.Address;
@@ -174,6 +174,7 @@ namespace WViewer.UI.Controls
                     address.Text = shownAddress = currentAddress;
             }
 
+            right = Place(quickLinks, items.QuickLinks, right);
             right = Place(link, items.Link, right);
             right = Place(player, items.Player, right);
             right = Place(clear, items.Clear, right);

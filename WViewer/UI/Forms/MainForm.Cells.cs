@@ -135,6 +135,8 @@ namespace WViewer.UI.Forms
         }
 
         private bool hideTitleBar;
+        private const int NewWindowTitleBarMs = 10000;
+        private long keepTitleBarUntil;
         private readonly TitleBarAutoHide titleBarAutoHide = new TitleBarAutoHide();
 
         // Showing or hiding the title bar moves everything below it: never while something there is in use.
@@ -145,8 +147,9 @@ namespace WViewer.UI.Forms
                 return;
 
             long now = Environment.TickCount64;
-            // Settings and pages are worked with for a while; the bar stays for as long.
-            if (settingsSidebar?.Visible == true || libraryOpen)
+            // Settings and pages are worked with for a while; the bar stays for as long. With nothing but empty views there
+            // is nothing to make room for.
+            if (now < keepTitleBarUntil || settingsSidebar?.Visible == true || libraryOpen || Cells().All(cell => cell.IsEmpty))
             {
                 titleBarAutoHide.Show(now);
                 TitleBar.Visible = true;

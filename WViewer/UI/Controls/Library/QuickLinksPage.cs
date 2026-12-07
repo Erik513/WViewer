@@ -93,7 +93,11 @@ namespace WViewer.UI.Controls
 
                 LinkCard.NotifySitesChanged();
                 Done(Loc.S("Site added: {0}", wanted.Length == 0 ? address : wanted));
-                Rebuild();
+                // The new link is the one the list did not have yet.
+                var shown = Rows.Select(item => item.Site.Url).ToList();
+                foreach (var site in siteService.LoadSites().Where(item => !shown.Contains(item.Url)))
+                    list.Controls.Add(CreateRow(site));
+                name.Text = url.Text = string.Empty;
                 newSiteName.Focus();
             };
             LibraryControls.OnEnter(name, () => Later(add));
@@ -123,6 +127,7 @@ namespace WViewer.UI.Controls
             var name = LibraryControls.CreateField(site.Name, "Site name");
             var url = CreateUrlField(site.Url, name);
             bool finished = false;
+            StreamSite saved = null;
 
             Func<bool> save = () =>
             {
@@ -137,25 +142,46 @@ namespace WViewer.UI.Controls
                 }
 
                 finished = true;
+                // Read back: the service completes the address and a missing name. It keeps the place in the list.
+                saved = siteService.LoadSites().ElementAtOrDefault(Rows.TakeWhile(other => other != row).Count()) ?? changed;
                 LinkCard.NotifySitesChanged();
                 Done(Loc.S("Site saved: {0}", changed.Name));
                 return true;
             };
+            TableLayoutPanel editor = null;
+            // The row comes back, as it is or as it was saved.
+            Action close = () =>
+            {
+                if (editor.IsDisposed)
+                    return;
+
+                if (saved != null)
+                {
+                    var replacement = CreateRow(saved);
+                    int index = list.Controls.GetChildIndex(row);
+                    list.Controls.Add(replacement);
+                    list.Controls.SetChildIndex(replacement, index);
+                    LibraryControls.Remove(row);
+                }
+                else
+                    row.Visible = true;
+                LibraryControls.Remove(editor);
+            };
             Action confirm = () => Later(() =>
             {
                 if (save())
-                    Rebuild();
+                    close();
             });
             LibraryControls.OnEnter(name, confirm);
             LibraryControls.OnEnter(url, confirm);
             Pending.Add(() => save());
 
-            var editor = LibraryControls.CreateRow(new Control[] { name, url }, new[] { 35f, 65f },
+            editor = LibraryControls.CreateRow(new Control[] { name, url }, new[] { 35f, 65f },
                 LibraryControls.TextButton(Loc.S("Save"), confirm, primary: true),
                 LibraryControls.TextButton(Loc.S("Cancel"), () => Later(() =>
                 {
                     finished = true;
-                    Rebuild();
+                    close();
                 })));
             LibraryControls.Replace(row, editor);
             name.Focus();
@@ -199,7 +225,7 @@ namespace WViewer.UI.Controls
         {
             var site = row.Site;
             LibraryControls.ConfirmDelete(row, Loc.S("Delete site \"{0}\"?", site.Name),
-                () => Later(() =>
+                confirm => Later(() =>
                 {
                     if (!siteService.DeleteSite(site.Url))
                     {
@@ -209,9 +235,10 @@ namespace WViewer.UI.Controls
 
                     LinkCard.NotifySitesChanged();
                     Done(Loc.S("Site deleted: {0}", site.Name));
-                    Rebuild();
+                    LibraryControls.Remove(confirm);
+                    LibraryControls.Remove(row);
                 }),
-                () => Later(Rebuild));
+                Later);
         }
 
         private static TextBox CreateUrlField(string text, TextBox name)

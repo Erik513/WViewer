@@ -39,6 +39,7 @@ namespace WViewer.UI.Forms
                 settingsSidebar.EditRequested += ToggleLibrary;
                 settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsNewPreset();
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
+                settingsSidebar.AddressSubmitted += SetViewAddress;
                 settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
                 settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
                 settingsSidebar.SetFullscreenTarget(fullscreenTarget);
@@ -77,6 +78,26 @@ namespace WViewer.UI.Forms
 
             settingsSidebar.SetSelectedLayout(currentLayoutName);
             settingsSidebar.SetTopMost(TopMost);
+            RefreshSettingsAddresses();
+        }
+
+        private void RefreshSettingsAddresses() => settingsSidebar?.SetAddresses(streamUrls.Take(rows * columns).ToList());
+
+        private void SetViewAddress(int slot, string input)
+        {
+            var cell = Cells().FirstOrDefault(item => item.Tag is int index && index == slot);
+            if (cell == null)
+                return;
+
+            var result = urlValidator.ValidateAndRepairUrl(input, true);
+            if (!result.IsValid)
+            {
+                ErrorNotification.ShowWarning(result.ErrorMessage, Loc.S("Invalid URL"), this);
+                return;
+            }
+
+            cell.ApplyAddress(string.IsNullOrWhiteSpace(input) ? string.Empty : result.RepairedUrl);
+            RefreshSettingsAddresses();
         }
 
         private void SettingsForm_LayoutSelected(StreamLayoutOption layout)

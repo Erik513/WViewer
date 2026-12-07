@@ -27,6 +27,8 @@ namespace WViewer.UI.Controls
 
         private string selectedPreset;
         private Button selectedEntry;
+        private TableLayoutPanel split, list;
+        private Control detailPane;
         private string currentLayout;
         private IReadOnlyList<string> currentAddresses = Array.Empty<string>();
 
@@ -64,31 +66,19 @@ namespace WViewer.UI.Controls
             var all = LoadPresets();
             var selected = all.FirstOrDefault(item => SameName(item.Name, selectedPreset)) ?? all.FirstOrDefault();
             selectedPreset = selected?.Name;
+            selectedEntry = null;
+            detailPane = null;
 
-            var split = LibraryControls.CreateTable();
+            split = LibraryControls.CreateTable();
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ListWidth));
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             split.ColumnCount = 2;
-            split.Controls.Add(CreateList(all, selected), 0, 0);
-            split.Controls.Add(selected == null ? CreateIntroduction() : CreateDetail(selected), 1, 0);
-            Controls.Add(split);
-        }
 
-        private Control CreateList(IEnumerable<StreamPreset> all, StreamPreset selected)
-        {
-            var list = LibraryControls.CreateTable(100f);
+            list = LibraryControls.CreateTable(100f);
             list.Margin = new Padding(0, 0, 16, 0);
             foreach (var preset in all)
             {
-                string name = preset.Name;
-                Button entry = null;
-                entry = CreateEntry(name, preset == selected, () =>
-                {
-                    string chosen = entry.Text;
-                    Commit();
-                    selectedPreset = chosen;
-                    Rebuild();
-                });
+                var entry = CreatePresetEntry(preset.Name, preset == selected);
                 if (preset == selected)
                     selectedEntry = entry;
                 list.Controls.Add(entry);
@@ -97,7 +87,57 @@ namespace WViewer.UI.Controls
             var add = CreateEntry("+  " + Loc.S("New preset"), false, CreateNewPreset);
             add.Margin = new Padding(0, 8, 0, 0);
             list.Controls.Add(add);
-            return list;
+
+            split.Controls.Add(list, 0, 0);
+            ShowDetail(selected);
+            Controls.Add(split);
+        }
+
+        // Its text is the name, also after a rename.
+        private Button CreatePresetEntry(string name, bool chosen)
+        {
+            Button entry = null;
+            entry = CreateEntry(name, chosen, () =>
+            {
+                string wanted = entry.Text;
+                Commit();
+                Select(wanted);
+            });
+            return entry;
+        }
+
+        // Only the two entries and the right side change; the page stays.
+        private void Select(string name)
+        {
+            var preset = LoadPresets().FirstOrDefault(item => SameName(item.Name, name));
+            split.SuspendLayout();
+            if (selectedEntry != null)
+                Highlight(selectedEntry, false);
+            var entry = list.Controls.OfType<Button>().FirstOrDefault(item => preset != null && SameName(item.Text, preset.Name));
+            selectedEntry = entry == null ? null : Highlight(entry, true);
+            selectedPreset = preset?.Name;
+            ShowDetail(preset);
+            split.ResumeLayout(true);
+        }
+
+        private Button Highlight(Button entry, bool chosen)
+        {
+            var replacement = CreatePresetEntry(entry.Text, chosen);
+            int index = list.Controls.GetChildIndex(entry);
+            list.Controls.Add(replacement);
+            list.Controls.SetChildIndex(replacement, index);
+            LibraryControls.Remove(entry);
+            return replacement;
+        }
+
+        private void ShowDetail(StreamPreset preset)
+        {
+            // What the fields of the old side still had to save is saved by now.
+            Pending.Clear();
+            if (detailPane != null)
+                LibraryControls.Remove(detailPane);
+            detailPane = preset == null ? CreateIntroduction() : CreateDetail(preset);
+            split.Controls.Add(detailPane, 1, 0);
         }
 
         private Button CreateEntry(string text, bool chosen, Action action)
@@ -149,8 +189,11 @@ namespace WViewer.UI.Controls
             }
 
             Done(Loc.S("Preset created: {0}", preset.Name));
-            selectedPreset = preset.Name;
-            Rebuild();
+            var entry = CreatePresetEntry(preset.Name, false);
+            int place = list.Controls.OfType<Button>().Count(item => string.Compare(item.Text, preset.Name, StringComparison.CurrentCulture) < 0);
+            list.Controls.Add(entry);
+            list.Controls.SetChildIndex(entry, Math.Min(place, list.Controls.Count - 2));
+            Select(preset.Name);
         }
 
         private Control CreateDetail(StreamPreset preset)
@@ -184,6 +227,7 @@ namespace WViewer.UI.Controls
             Pending.Add(rename);
 
             var layoutBox = CreateLayoutBox(preset.LayoutName);
+            Control views = null;
             layoutBox.SelectionChangeCommitted += (sender, args) =>
             {
                 string chosen = layoutBox.SelectedItem as string;
@@ -196,7 +240,19 @@ namespace WViewer.UI.Controls
                         while (stored.StreamUrls.Count < LayoutOf(chosen).CellCount)
                             stored.StreamUrls.Add("");
                     });
-                    Rebuild();
+                    // Only the views follow the layout.
+                    var stored = LoadPresets().FirstOrDefault(item => SameName(item.Name, current));
+                    if (stored == null)
+                        return;
+
+                    detail.SuspendLayout();
+                    Pending.RemoveRange(1, Pending.Count - 1);
+                    int index = detail.Controls.GetChildIndex(views);
+                    LibraryControls.Remove(views);
+                    views = CreateViewGrid(stored, () => current);
+                    detail.Controls.Add(views);
+                    detail.Controls.SetChildIndex(views, index);
+                    detail.ResumeLayout(true);
                 });
             };
 
@@ -207,7 +263,8 @@ namespace WViewer.UI.Controls
             head.MinimumSize = new Size(0, LibraryControls.ButtonSize);
             head.Margin = new Padding(0, 0, 0, 8);
             detail.Controls.Add(head);
-            detail.Controls.Add(CreateViewGrid(preset, () => current));
+            views = CreateViewGrid(preset, () => current);
+            detail.Controls.Add(views);
 
             var hint = LibraryControls.CreateText(Loc.S("Changes are saved automatically."));
             UIStyles.Colors.Follow(hint, () => hint.ForeColor = UIStyles.Colors.TextMuted);
@@ -316,8 +373,7 @@ namespace WViewer.UI.Controls
             TableLayoutPanel row = null;
             var delete = LibraryControls.TextButton(Loc.S("Delete preset"), () =>
                 LibraryControls.ConfirmDelete(row, Loc.S("Delete preset \"{0}\"?", presetName()),
-                    () => Later(() => Delete(presetName())),
-                    () => Later(Rebuild)));
+                    _ => Later(() => Delete(presetName())), Later));
 
             row = LibraryControls.CreateRow(new Control[] { buttons }, new[] { 100f }, delete);
             return row;
@@ -353,8 +409,10 @@ namespace WViewer.UI.Controls
 
             PresetChanged?.Invoke(name);
             Done(Loc.S("Preset deleted: {0}", name));
-            selectedPreset = null;
-            Rebuild();
+            if (selectedEntry != null)
+                LibraryControls.Remove(selectedEntry);
+            selectedEntry = null;
+            Select(list.Controls.OfType<Button>().Take(list.Controls.Count - 1).FirstOrDefault()?.Text);
         }
 
         private ComboBox CreateLayoutBox(string selected)

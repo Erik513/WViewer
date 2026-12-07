@@ -29,14 +29,14 @@ namespace WViewer.UI.Controls
         private readonly LinkCard linkCard;
         private bool usePlayerView;
         private string streamUrl;
-        private bool canSave;
+        private string savedUrl = string.Empty;
+        private readonly IStreamSiteService siteService;
         private string closedUrl;
 
         internal event EventHandler BrowserFocused;
         internal event KeyEventHandler BrowserKeyDown;
         internal event EventHandler BrowserStateChanged;
         internal event EventHandler AddressCompleted;
-        internal event EventHandler SettingsRequested;
         internal event Action<StreamSite, bool> ManageSiteRequested;
         internal event Action<string> PresetChosen;
 
@@ -60,19 +60,20 @@ namespace WViewer.UI.Controls
         internal void SetStartPage(System.Collections.Generic.IReadOnlyList<string> presets,
             System.Collections.Generic.IReadOnlyList<StreamLayoutOption> layouts) => linkCard.SetStartPage(presets, layouts);
 
-        /// <summary>Whether the window holds something that no preset has yet.</summary>
-        internal bool CanSave
+        /// <summary>The address the loaded preset has for this place; empty without one.</summary>
+        internal string SavedUrl
         {
-            get => canSave;
+            get => savedUrl;
             set
             {
-                if (canSave == value)
-                    return;
-
-                canSave = value;
+                savedUrl = value ?? string.Empty;
                 ApplyOverlayMode();
             }
         }
+
+        /// <summary>The link of this view is another one than the saved one: only then there is something to save.</summary>
+        internal bool CanSave => !UI.Controls.StreamControl.SameAddress(streamUrl, savedUrl) || StreamControl?.HasBrowsedAway == true;
+
         internal event Action<StreamPanel, Point> MoveDragged;
         internal event Action<StreamPanel, Point> MoveDropped;
 
@@ -96,6 +97,7 @@ namespace WViewer.UI.Controls
             Dock = DockStyle.Fill;
             UIStyles.Colors.Follow(this, ApplyBackground);
 
+            siteService = streamSiteService;
             linkCard = new LinkCard(urlValidator, streamSiteService);
             linkCard.AddressChosen += address =>
             {
@@ -140,7 +142,7 @@ namespace WViewer.UI.Controls
             }
         }
 
-        private bool IsEmpty => string.IsNullOrWhiteSpace(streamUrl);
+        internal bool IsEmpty => string.IsNullOrWhiteSpace(streamUrl);
 
         /// <summary>Hides the cell behind another one in fullscreen; its page stays loaded.</summary>
         internal void SetCovered(bool covered)
@@ -290,7 +292,7 @@ namespace WViewer.UI.Controls
                     StreamControl?.CanGoBack == true,
                     StreamControl?.CanGoForward == true,
                     IsEmpty ? string.Empty : WebsiteAddress.IsWebUri(current) ? current.AbsoluteUri : streamUrl,
-                    canSave);
+                    CanSave);
             }
 
             toolbar.SlideTo(mode == CellOverlayMode.Bar, animate: !IsEmpty);
@@ -312,9 +314,32 @@ namespace WViewer.UI.Controls
                 control.BringToFront();
         }
 
+        // The saved links, to put one into this view without leaving the bar.
+        private void ShowQuickLinks(Control button)
+        {
+            var menu = UIStyles.ContextMenuStrips.CreateStandard();
+            menu.ShowImageMargin = false;
+            foreach (var site in siteService?.LoadSites() ?? Array.Empty<StreamSite>())
+            {
+                string url = site.Url;
+                menu.Items.Add(site.Name.Replace("&", "&&"), null, (sender, args) =>
+                {
+                    CloseOverlay();
+                    ApplyAddress(url);
+                    AddressCompleted?.Invoke(this, EventArgs.Empty);
+                });
+            }
+
+            if (menu.Items.Count > 0)
+                menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(Loc.S("Manage quick links"), null, (sender, args) => ManageSiteRequested?.Invoke(null, false));
+            menu.Closed += (sender, args) => BeginInvoke(new Action(menu.Dispose));
+            menu.Show(button, new Point(0, button.Height));
+        }
+
         private void WireToolbar()
         {
-            toolbar.SettingsClicked += (sender, args) => SettingsRequested?.Invoke(this, EventArgs.Empty);
+            toolbar.QuickLinksClicked += ShowQuickLinks;
             toolbar.MoveClicked += (sender, args) => SwapClicked?.Invoke(this, EventArgs.Empty);
             cover.Click += (sender, args) => CoverClicked?.Invoke(this, EventArgs.Empty);
             toolbar.SaveClicked += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);

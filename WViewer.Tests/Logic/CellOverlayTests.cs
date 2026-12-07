@@ -44,7 +44,7 @@ namespace WViewer.Tests.Logic
             Assert.Equal(address, items.Address);
             Assert.Equal(link, items.Link);
             Assert.True(items.ButtonCount * CellToolbarItems.ButtonSlot <= width);
-            Assert.True(items.Settings && items.Reload && items.Fullscreen && items.Move);
+            Assert.True(items.Reload && items.Fullscreen && items.Move);
         }
 
         [Fact]

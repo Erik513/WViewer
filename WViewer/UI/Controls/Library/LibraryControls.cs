@@ -125,16 +125,29 @@ namespace WViewer.UI.Controls
             parent.Controls.SetChildIndex(replacement, index);
         }
 
-        internal static void ConfirmDelete(Control row, string question, Action delete, Action cancel)
+        /// <summary>Takes one control out of its container; the others stay as they are.</summary>
+        internal static void Remove(Control control)
+        {
+            control.Parent?.Controls.Remove(control);
+            SafeDispose.Run(control);
+        }
+
+        /// <summary>Asks in the place of <paramref name="row"/>; cancelling brings the row back.</summary>
+        internal static void ConfirmDelete(Control row, string question, Action<Control> delete, Action<Action> later)
         {
             var label = UIStyles.Labels.CreateStandard(question);
             label.AutoSize = false;
             label.Height = ButtonSize;
             label.TextAlign = ContentAlignment.MiddleLeft;
-            var yes = TextButton(Loc.S("Delete"), delete, primary: true);
-            var no = TextButton(Loc.S("Cancel"), cancel);
+            TableLayoutPanel confirm = null;
+            var yes = TextButton(Loc.S("Delete"), () => delete(confirm), primary: true);
+            var no = TextButton(Loc.S("Cancel"), () => later(() =>
+            {
+                Remove(confirm);
+                row.Visible = true;
+            }));
 
-            var confirm = CreateRow(new Control[] { label }, new[] { 100f }, yes, no);
+            confirm = CreateRow(new Control[] { label }, new[] { 100f }, yes, no);
             confirm.Margin = row.Margin;
             Replace(row, confirm);
             no.Focus();

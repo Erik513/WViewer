@@ -97,21 +97,19 @@ namespace WViewer.Logic.Services
     /// <summary>Which parts of the cell toolbar fit and make sense.</summary>
     internal struct CellToolbarItems
     {
-        public bool Settings, Save, Move, Back, Forward, Reload, Address, Link, Player, Fullscreen, Clear;
+        public bool QuickLinks, Save, Move, Back, Forward, Reload, Address, Link, Player, Fullscreen, Clear;
 
         internal const int ButtonSlot = 32;
         internal const int MinimumAddressWidth = 140;
 
         public int ButtonCount =>
-            (Settings ? 1 : 0) + (Save ? 1 : 0) + (Move ? 1 : 0) + (Back ? 1 : 0) + (Forward ? 1 : 0) + (Reload ? 1 : 0) +
+            (QuickLinks ? 1 : 0) + (Save ? 1 : 0) + (Move ? 1 : 0) + (Back ? 1 : 0) + (Forward ? 1 : 0) + (Reload ? 1 : 0) +
             (Link ? 1 : 0) + (Player ? 1 : 0) + (Fullscreen ? 1 : 0) + (Clear ? 1 : 0);
 
         public static CellToolbarItems For(int width, bool hasStream, bool hasPlayerMode, bool canMove, bool canSave = false)
         {
             var items = new CellToolbarItems
             {
-                // The settings belong to the window; there is no other place to reach them.
-                Settings = true,
                 Save = canSave,
                 Move = canMove,
                 Back = hasStream,
@@ -124,9 +122,11 @@ namespace WViewer.Logic.Services
             };
 
             // With enough room the address field replaces the link button.
-            if (width >= (items.ButtonCount - 1) * ButtonSlot + MinimumAddressWidth)
+            if (width >= items.ButtonCount * ButtonSlot + MinimumAddressWidth)
             {
                 items.Link = false;
+                // Next to the address; the link card of narrow views has the quick links itself.
+                items.QuickLinks = true;
                 items.Address = true;
             }
 

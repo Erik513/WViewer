@@ -116,7 +116,7 @@ namespace WViewer.UI.Forms
                 streamUrls[index] = fullscreenController.Panel.StreamUrl ?? string.Empty;
         }
 
-        // Offers saving while the window holds a page, and marks a preset that differs.
+        // Tells the views what is saved for them, and marks a preset that differs.
         private void UpdateSaveState()
         {
             if (streamLayoutPanel == null || isRestoringPreset)
@@ -135,11 +135,12 @@ namespace WViewer.UI.Forms
             isPresetModified = stored != null && (stored.LayoutName != currentLayoutName ||
                 !shown.SequenceEqual(Enumerable.Range(0, shown.Count)
                     .Select(slot => slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));
-            // Also unchanged: browsing inside a page is no change of the window, but can be saved.
-            bool canSave = isPresetModified || shown.Any(url => !string.IsNullOrWhiteSpace(url));
-
             foreach (var cell in Cells())
-                cell.CanSave = canSave;
+            {
+                int slot = cell.Tag is int index ? index : -1;
+                cell.SavedUrl = stored != null && slot >= 0 && slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] : string.Empty;
+            }
+            RefreshSettingsAddresses();
             UpdateWindowTitle();
         }
 
@@ -190,7 +191,9 @@ namespace WViewer.UI.Forms
 
         private void LoadPresetByName(string name, bool newWindow)
         {
+            // Loading shows the views: the pages and the settings make way.
             HideLibrary();
+            settingsSidebar?.Hide();
             var preset = FindPreset(name);
             if (preset == null)
                 return;

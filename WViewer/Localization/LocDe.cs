@@ -82,6 +82,10 @@ namespace WViewer.Localization
             ["Save as new preset"] = "Als neues Preset speichern",
             ["The changes of preset \"{0}\" are not saved. Close anyway?"] = "Die Änderungen am Preset „{0}“ sind nicht gespeichert. Trotzdem schließen?",
 
+            ["Manage quick links"] = "Schnellzugriffe verwalten",
+
+            ["Website {0}"] = "Website {0}",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

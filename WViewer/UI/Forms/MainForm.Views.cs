@@ -74,7 +74,6 @@ namespace WViewer.UI.Forms
             };
 
             streamPanel.UrlChanged += OnStreamUrlChanged;
-            streamPanel.SettingsRequested += (sender, args) => ToggleSettingsSidebar();
             streamPanel.ManageSiteRequested += ManageSites;
             streamPanel.PresetChosen += name => LoadPresetByName(name, false);
             streamPanel.LayoutChosen += ApplyLayoutSelection;

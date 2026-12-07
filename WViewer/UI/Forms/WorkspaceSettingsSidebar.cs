@@ -136,6 +136,7 @@ namespace WViewer.UI.Forms
 
             AddSection("Views");
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
+            CreateAddressRows();
             AddField("Current views", CreateSaveButton());
             AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"));
             AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"));
@@ -146,6 +147,51 @@ namespace WViewer.UI.Forms
         internal void SetEditable(bool editable) => Table.Enabled = editable;
 
         internal event EventHandler SaveRequested;
+        internal event Action<int, string> AddressSubmitted;
+
+        private readonly List<System.Windows.Forms.TextBox> addressFields = new List<System.Windows.Forms.TextBox>();
+        private readonly List<ErikwnkWFUI.Controls.PropertyRow> addressRows = new List<ErikwnkWFUI.Controls.PropertyRow>();
+
+        private void CreateAddressRows()
+        {
+            int count = supportedLayouts.Max(layout => layout.CellCount);
+            for (int index = 0; index < count; index++)
+            {
+                int slot = index;
+                var field = UIStyles.TextBoxes.CreateStandard("", Loc.S("Website {0}", slot + 1));
+                UIStyles.Localize(field, f =>
+                {
+                    ((ErikwnkWFUI.Controls.TextField)f).Placeholder = Loc.S("Website {0}", slot + 1);
+                    f.AccessibleName = Loc.S("Website {0}", slot + 1);
+                });
+                DroppedTextReader.EnableLinkDrop(field, text => AddressSubmitted?.Invoke(slot, text));
+                field.KeyDown += (sender, args) =>
+                {
+                    if (args.KeyCode != Keys.Enter)
+                        return;
+
+                    args.SuppressKeyPress = true;
+                    AddressSubmitted?.Invoke(slot, field.Text);
+                };
+
+                var row = Table.AddRow(() => Loc.S("Website {0}", slot + 1), field);
+                row.Visible = false;
+                addressFields.Add(field);
+                addressRows.Add(row);
+            }
+        }
+
+        /// <summary>One field per view; the one that is typed in is left alone.</summary>
+        internal void SetAddresses(IReadOnlyList<string> addresses)
+        {
+            for (int index = 0; index < addressRows.Count; index++)
+            {
+                addressRows[index].Visible = index < addresses.Count;
+                string address = index < addresses.Count ? addresses[index] ?? "" : "";
+                if (!addressFields[index].ContainsFocus && addressFields[index].Text != address)
+                    addressFields[index].Text = address;
+            }
+        }
 
         private Button CreateSaveButton()
         {

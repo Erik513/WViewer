@@ -137,6 +137,31 @@ namespace WViewer.UI.Forms
             UpdateWindowTitle();
             lblTitle.TitleTextAlign = ContentAlignment.MiddleCenter;
             lblTitle.Height = TOP_BAR_EXPANDED_HEIGHT;
+            CreateTitleSettingsButton();
+        }
+
+        // The library has no place for own buttons in its title bar: the gear is put next to the logo.
+        private void CreateTitleSettingsButton()
+        {
+            var button = UIStyles.Buttons.CreateSymbol(
+                UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Settings), Loc.S("Settings"), new Size(42, 30));
+            Loc.BindButtonToolTip(button, "Settings");
+            UIStyles.Localize(button, b => b.AccessibleName = Loc.S("Settings"));
+            button.FlatAppearance.BorderSize = 0;
+            UIStyles.Colors.Follow(button, () => button.BackColor = UIStyles.Colors.BackgroundBlack);
+            button.Click += (sender, args) => ToggleSettingsSidebar();
+
+            var bar = TitleBar;
+            void Place()
+            {
+                int width = LogicalToDeviceUnits(42);
+                button.Bounds = new Rectangle((bar.IconImage == null ? 0 : bar.Height) + LogicalToDeviceUnits(8), 0, width, bar.Height);
+                button.BringToFront();
+            }
+
+            bar.Controls.Add(button);
+            bar.SizeChanged += (sender, args) => Place();
+            Place();
         }
 
         private void UpdateWindowTitle()
@@ -208,24 +233,21 @@ namespace WViewer.UI.Forms
         /// <summary>The monitor to open on; null takes the one with the mouse.</summary>
         internal Screen OpenOn { get; set; }
 
-        // Only the size and the maximized state come back from the last run: a window always opens in the middle of
-        // the monitor the mouse is on.
+        // Only the size comes back from the last run: a window always opens not maximized, in the middle of the monitor
+        // the mouse is on.
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
 
             Rectangle area = (OpenOn ?? Screen.FromPoint(Cursor.Position)).WorkingArea;
-            // A maximized window can only be moved to another monitor while it is not.
-            bool maximized = WindowState == FormWindowState.Maximized;
-            if (maximized)
-                WindowState = FormWindowState.Normal;
+            // A window opened for a preset is usually moved to its place first: its title bar stays for that.
+            if (OpenOn != null)
+                keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
 
+            WindowState = FormWindowState.Normal;
             Location = new Point(
                 area.Left + Math.Max(0, (area.Width - Width) / 2),
                 area.Top + Math.Max(0, (area.Height - Height) / 2));
-
-            if (maximized)
-                WindowState = FormWindowState.Maximized;
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

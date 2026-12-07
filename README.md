@@ -17,14 +17,14 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address. The layout is
   picked from small grid pictures.
 - **Presets**: a layout together with all its addresses. A preset changes only when you press the save button
-  in a view panel (the window title shows `*` until then). The app starts empty and offers the saved presets next to the
+  that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts empty and offers the saved presets next to the
   quick links; the preset page shows each preset arranged like its views and loads it here or in a new window.
 - **Quick links**: your own list of sites (with favicons) for fast filling of a cell; drag to sort them
   (keyboard: Ctrl+Up/Down).
 - **Editing**: two buttons in the settings open a page over the view area, one for the presets and one for the quick
   links. Everything is edited in place; the window takes the changes over when the page is closed.
-- **View panel**: every view has a panel at its top edge (settings, navigation, address, player mode,
-  fullscreen, close). It stays on an empty view; over a page it slides in from a small handle. Click its swap button and then another view, or drag it there, to swap them; drag a link from your browser onto
+- **View panel**: every view has a panel at its top edge (navigation, address, quick links, player mode,
+  fullscreen, close; the settings are in the title bar). It stays on an empty view; over a page it slides in from a small handle. Click its swap button and then another view, or drag it there, to swap them; drag a link from your browser onto
   a view to open it there (the view is highlighted while you drag).
 - **Keys**: F5 reloads the view, F11 switches its fullscreen, Ctrl+L goes to its address, Escape leaves.
 - **Signing in**: sign-in popups of websites open as windows of their own and share the logins of the views.

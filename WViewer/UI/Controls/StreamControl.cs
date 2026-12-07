@@ -32,6 +32,16 @@ namespace WViewer.UI.Controls
         internal string VisitedAddress { get; private set; }
 
         internal void Adopt(string url) => currentUrl = url;
+
+        // Where the entered address ended up: sites add "www.", a language or the like on their own.
+        private string landedAddress;
+
+        /// <summary>The user has gone on to another page than the address of this view leads to.</summary>
+        internal bool HasBrowsedAway => VisitedAddress != null && landedAddress != null &&
+            !SameAddress(VisitedAddress, landedAddress) && !SameAddress(VisitedAddress, currentUrl);
+
+        internal static bool SameAddress(string left, string right) =>
+            string.Equals((left ?? string.Empty).TrimEnd('/'), (right ?? string.Empty).TrimEnd('/'), StringComparison.Ordinal);
         // Decided by the page that is shown, not by the address that was entered: sites like Twitch change their
         // page without a new address from us.
         public bool HasPlayerMode => isPlayerModeActive || TryResolveCurrentPlayer(out _);
@@ -267,6 +277,8 @@ namespace WViewer.UI.Controls
         private void WebView_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
             WViewer.Diagnostics.UiLog.WriteLine($"Navigation completed: {e.IsSuccess}");
+            if (e.IsSuccess && landedAddress == null && !isPlayerModeActive)
+                landedAddress = VisitedAddress;
             BrowserStateChanged?.Invoke(this, EventArgs.Empty);
 
             if (!e.IsSuccess || !autoOpenPlayerAfterNormalLoad)
@@ -305,6 +317,7 @@ namespace WViewer.UI.Controls
             int requestedNavigationVersion = ++navigationVersion;
             currentUrl = newUrl;
             VisitedAddress = null;
+            landedAddress = null;
             bool wasYouTube = isYouTubeUrl;
             isYouTubeUrl = youTubeUrlService.IsYouTubeUrl(newUrl);
             isPlayerModeActive = false;
