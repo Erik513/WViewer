@@ -237,7 +237,7 @@ namespace WViewer.UI.Forms
         /// <summary>The monitor to open on; null takes the one with the mouse.</summary>
         internal Screen OpenOn { get; set; }
 
-        // A window opens not maximized: where its preset had it, else in the middle of the monitor the mouse is on.
+        // A window opens not maximized, in the size of its preset, in the middle of the monitor the mouse is on.
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
@@ -246,10 +246,8 @@ namespace WViewer.UI.Forms
             // A new window is usually moved to its place first: its title bar stays for that.
             keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
 
-            if (ApplyWindowPlace(openAs))
-                return;
-
             WindowState = FormWindowState.Normal;
+            ApplyWindowSize(openAs, area);
             Location = new Point(
                 area.Left + Math.Max(0, (area.Width - Width) / 2),
                 area.Top + Math.Max(0, (area.Height - Height) / 2));

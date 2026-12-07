@@ -6,12 +6,28 @@ using WViewer.Logic.Models;
 
 namespace WViewer.UI.Forms
 {
-    // Place, size and the window switches belong to a preset. They are kept without asking: only layout and
+    // Size and the window switches belong to a preset. They are kept without asking: only layout and
     // websites count as changes of a preset.
     public partial class MainForm
     {
         // Applied when the window is shown first.
         private PresetWindow openAs;
+        // The size the window had when it was last neither maximized, fullscreen nor minimized.
+        private Size normalSize;
+
+        // Only this is ever kept: no window opens as large as a screen.
+        private bool IsNormal => WindowState == FormWindowState.Normal && !FullScreen && !CoversScreen(Size);
+
+        private static bool CoversScreen(Size size) => Screen.AllScreens.All(screen => Covers(size, screen.WorkingArea));
+
+        private static bool Covers(Size size, Rectangle area) => size.Width >= area.Width && size.Height >= area.Height;
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (Visible && IsNormal)
+                normalSize = Size;
+        }
 
         private void ApplyWindowSwitches(PresetWindow stored)
         {
@@ -26,43 +42,45 @@ namespace WViewer.UI.Forms
             settingsSidebar?.SetCoverTaskbar(stored.CoverTaskbar);
         }
 
-        // False where nothing is stored or it is on a monitor that is gone.
-        private bool ApplyWindowPlace(PresetWindow stored)
+        // The size only: where a window appears is decided by the monitor of the mouse. A maximized window stays so.
+        private void ApplyWindowSize(PresetWindow stored, Rectangle area)
         {
-            if (stored == null || stored.Width <= 0 || stored.Height <= 0)
-                return false;
+            if (stored == null || stored.Width <= 0 || stored.Height <= 0 || WindowState != FormWindowState.Normal || FullScreen)
+                return;
 
-            var bounds = new Rectangle(stored.X, stored.Y, stored.Width, stored.Height);
-            // Enough of the title bar to take hold of.
-            var title = new Rectangle(bounds.X, bounds.Y, bounds.Width, 32);
-            if (!Screen.AllScreens.Any(screen =>
-            {
-                var seen = Rectangle.Intersect(screen.WorkingArea, title);
-                return seen.Width >= 100 && seen.Height >= 16;
-            }))
-                return false;
-
-            WindowState = FormWindowState.Normal;
-            Bounds = bounds;
-            return true;
+            var size = new Size(Math.Min(stored.Width, area.Width), Math.Min(stored.Height, area.Height));
+            // From a larger monitor: still a window, not one that fills this one.
+            if (Covers(size, area))
+                size = new Size(area.Width * 9 / 10, area.Height * 9 / 10);
+            Size = size;
         }
 
         private PresetWindow CaptureWindow(PresetWindow before)
         {
-            // A fullscreen view says nothing about where the window belongs.
-            Rectangle bounds = FullScreen && before != null
-                ? new Rectangle(before.X, before.Y, before.Width, before.Height)
-                : WindowState == FormWindowState.Normal && !FullScreen ? Bounds : RestoreBounds;
+            Size size = IsNormal ? Size
+                : !normalSize.IsEmpty ? normalSize
+                : before != null ? new Size(before.Width, before.Height)
+                : Size.Empty;
             return new PresetWindow
             {
-                X = bounds.X,
-                Y = bounds.Y,
-                Width = bounds.Width,
-                Height = bounds.Height,
+                Width = size.Width,
+                Height = size.Height,
                 TopMost = TopMost,
                 HideTitleBar = hideTitleBar,
                 CoverTaskbar = maximizeCoversTaskbar
             };
+        }
+
+        // A window that was resized in place stays on its monitor.
+        private void KeepOnScreen()
+        {
+            if (!Visible || WindowState != FormWindowState.Normal)
+                return;
+
+            Rectangle area = Screen.FromControl(this).WorkingArea;
+            Location = new Point(
+                Math.Max(area.Left, Math.Min(Left, area.Right - Width)),
+                Math.Max(area.Top, Math.Min(Top, area.Bottom - Height)));
         }
 
         // Writes the window into the stored preset and leaves its layout and websites as they are.

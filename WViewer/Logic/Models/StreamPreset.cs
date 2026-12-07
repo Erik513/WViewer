@@ -4,12 +4,10 @@ using System.Xml.Serialization;
 
 namespace WViewer.Logic.Models
 {
-    /// <summary>Place and ways of a window, kept with its preset without asking.</summary>
+    /// <summary>Size and ways of a window, kept with its preset without asking.</summary>
     [Serializable]
     public class PresetWindow
     {
-        public int X { get; set; }
-        public int Y { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
         public bool TopMost { get; set; }

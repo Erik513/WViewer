@@ -93,7 +93,19 @@ namespace WViewer.Tests.Logic
 
             var stored = presets.LoadPresets().Single();
             Assert.Equal("1x2", stored.LayoutName);
-            Assert.Equal((40, 50, 900, 600), (stored.Window.X, stored.Window.Y, stored.Window.Width, stored.Window.Height));
+            Assert.Equal((900, 600), (stored.Window.Width, stored.Window.Height));
+        });
+
+        [Fact]
+        public void AWindowAsLargeAsTheScreenIsNotKept() => Run((presets, layouts, window) =>
+        {
+            window.Bounds = new System.Drawing.Rectangle(40, 50, 900, 600);
+            Call(window, "RememberWindow");
+
+            window.Size = new System.Drawing.Size(20000, 20000);
+            Call(window, "RememberWindow");
+
+            Assert.Equal(900, presets.LoadPresets().Single().Window.Width);
         });
 
         [Fact]
@@ -103,12 +115,12 @@ namespace WViewer.Tests.Logic
             try
             {
                 var preset = Preset("A", "1x2");
-                preset.Window = new PresetWindow { X = -1200, Width = 800, Height = 500, TopMost = true };
+                preset.Window = new PresetWindow { Width = 800, Height = 500, TopMost = true };
                 new WViewer.Data.Repositories.XmlPresetRepository(path).SavePresets(new[] { preset });
 
                 var window = new WViewer.Data.Repositories.XmlPresetRepository(path).LoadPresets().Single().Window;
 
-                Assert.Equal((-1200, 800, true), (window.X, window.Width, window.TopMost));
+                Assert.Equal((800, 500, true), (window.Width, window.Height, window.TopMost));
             }
             finally
             {

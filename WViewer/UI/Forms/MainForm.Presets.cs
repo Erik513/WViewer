@@ -218,7 +218,8 @@ namespace WViewer.UI.Forms
             RememberWindow();
             LoadPresetIntoWindow(preset);
             ApplyWindowSwitches(preset.Window);
-            ApplyWindowPlace(preset.Window);
+            ApplyWindowSize(preset.Window, Screen.FromControl(this).WorkingArea);
+            KeepOnScreen();
         }
 
         private void LoadPresetIntoWindow(StreamPreset preset, bool showToast = true)
