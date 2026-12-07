@@ -205,12 +205,27 @@ namespace WViewer.UI.Forms
             return false;
         }
 
-        // Only the size and the maximized state come back from the last run: a window always opens in the middle.
+        /// <summary>The monitor to open on; null takes the one with the mouse.</summary>
+        internal Screen OpenOn { get; set; }
+
+        // Only the size and the maximized state come back from the last run: a window always opens in the middle of
+        // the monitor the mouse is on.
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            if (WindowState == FormWindowState.Normal)
-                CenterToScreen();
+
+            Rectangle area = (OpenOn ?? Screen.FromPoint(Cursor.Position)).WorkingArea;
+            // A maximized window can only be moved to another monitor while it is not.
+            bool maximized = WindowState == FormWindowState.Maximized;
+            if (maximized)
+                WindowState = FormWindowState.Normal;
+
+            Location = new Point(
+                area.Left + Math.Max(0, (area.Width - Width) / 2),
+                area.Top + Math.Max(0, (area.Height - Height) / 2));
+
+            if (maximized)
+                WindowState = FormWindowState.Maximized;
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

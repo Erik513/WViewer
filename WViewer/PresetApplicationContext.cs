@@ -52,6 +52,8 @@ namespace WViewer
             // The remembered size is the one of the first window.
             form.RememberBoundsKey = null;
             form.TopMost = source.TopMost;
+            // On the monitor of the window it was asked for in.
+            form.OpenOn = Screen.FromControl(source);
             ShowWindow(form);
         }
 

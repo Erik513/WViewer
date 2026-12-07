@@ -1,8 +1,6 @@
 using System;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using ErikwnkWFUI.Forms;
 
 namespace WViewer.UI.Forms
 {
@@ -31,19 +29,6 @@ namespace WViewer.UI.Forms
 
             foreach (var dialog in Application.OpenForms.Cast<Form>().Where(f => f != this && f.Modal && !f.TopMost).ToList())
                 dialog.TopMost = true;
-
-            foreach (var toast in Application.OpenForms.OfType<ToastForm>().Where(f => f.Visible).ToList())
-            {
-                const int exStyle = -20, topMostStyle = 0x8, keepPlaceSizeAndFocus = 0x1 | 0x2 | 0x10;
-                if ((GetWindowLong(toast.Handle, exStyle) & topMostStyle) == 0)
-                    SetWindowPos(toast.Handle, new IntPtr(-1), 0, 0, 0, 0, keepPlaceSizeAndFocus);
-            }
         }
-
-        [DllImport("user32.dll")]
-        private static extern int GetWindowLong(IntPtr window, int index);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, int flags);
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.Web.WebView2.WinForms;
+﻿using WViewer.UI.Notifications;
+using Microsoft.Web.WebView2.WinForms;
 using WViewer.Localization;
 using Microsoft.Web.WebView2.Core;
 using ErikwnkWFUI;
@@ -290,6 +291,8 @@ namespace WViewer.UI.Controls
             lbl.Dock = DockStyle.Fill;
             lbl.TextAlign = ContentAlignment.MiddleCenter;
             this.Controls.Add(lbl);
+            // The text stays in the view, the toast says that something just happened.
+            ToastNotification.Show(message, FindForm(), ErikwnkWFUI.Forms.ToastIcon.Error);
         }
 
         public async void UpdateUrl(string newUrl, bool forceReload = false)
