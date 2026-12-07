@@ -53,7 +53,7 @@ namespace WViewer.UI.Forms
         private bool isRestoringPreset = false;
         private bool isPresetLoaded = false;
         private bool isUpdatingStreamLayout = false;
-        private bool isFormClosing = false;
+        private bool isPresetModified;
         // The stored loaded preset was edited: the window takes it over when the page closes and must not save over it.
         private bool activePresetStale;
 
@@ -139,8 +139,9 @@ namespace WViewer.UI.Forms
 
         private void UpdateWindowTitle()
         {
+            // The star: the window differs from the preset it shows.
             string title = isPresetLoaded && !string.IsNullOrWhiteSpace(activePresetName)
-                ? $"WViewer - {activePresetName}"
+                ? $"WViewer - {activePresetName}{(isPresetModified ? " *" : "")}"
                 : "WViewer";
 
             Text = title;
@@ -198,10 +199,8 @@ namespace WViewer.UI.Forms
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            isFormClosing = true;
             if (libraryOpen)
                 library.Commit();
-            SavePresetState(false);
             // The window position is remembered on closing: not the one of a fullscreen view.
             ExitStreamFullscreen();
             base.OnFormClosing(e);

@@ -20,7 +20,8 @@ namespace WViewer.UI.Controls
     {
         private const int MaximumWidth = 480;
         private const int MaximumHeight = 260;
-        private const int MaximumHeightWithPresets = 380;
+        private const int MaximumHeightOnStartPage = 360;
+        private const int MaximumHeightWithPresets = 460;
         private const int Inset = 12;
         private const int ActionSize = 32;
 
@@ -36,6 +37,9 @@ namespace WViewer.UI.Controls
         private bool tilesStale = true;
         private IReadOnlyList<string> presets = Array.Empty<string>();
         internal event Action<string> PresetChosen;
+        internal event Action<StreamLayoutOption> LayoutChosen;
+        // The layouts offered on the start page; none elsewhere.
+        private IReadOnlyList<StreamLayoutOption> layouts = Array.Empty<StreamLayoutOption>();
         private bool addressShown = true;
         private int topInset;
 
@@ -106,13 +110,17 @@ namespace WViewer.UI.Controls
             Arrange();
         }
 
-        /// <summary>The saved presets, offered above the quick links; empty offers none.</summary>
-        internal void SetPresets(IReadOnlyList<string> names)
+        /// <summary>
+        /// What the card offers as the start page of the window: an explanation, the saved presets and a few layouts.
+        /// Without layouts it is the card of an ordinary view.
+        /// </summary>
+        internal void SetStartPage(IReadOnlyList<string> names, IReadOnlyList<StreamLayoutOption> offered)
         {
-            if (presets.SequenceEqual(names))
+            if (presets.SequenceEqual(names) && layouts.SequenceEqual(offered))
                 return;
 
             presets = names.ToList();
+            layouts = offered.ToList();
             // Also while hidden: the card of a window that is not shown yet counts as hidden.
             ReloadTiles();
             Arrange();
@@ -142,7 +150,7 @@ namespace WViewer.UI.Controls
                 return;
 
             int width = Math.Max(0, Math.Min(MaximumWidth, Parent.ClientSize.Width - 16));
-            int height = Math.Max(0, Math.Min(presets.Count > 0 ? MaximumHeightWithPresets : MaximumHeight, Parent.ClientSize.Height - topInset - 16));
+            int height = Math.Max(0, Math.Min(presets.Count > 0 ? MaximumHeightWithPresets : layouts.Count > 0 ? MaximumHeightOnStartPage : MaximumHeight, Parent.ClientSize.Height - topInset - 16));
             SetBounds((Parent.ClientSize.Width - width) / 2, topInset + (Parent.ClientSize.Height - topInset - height) / 2, width, height);
 
             int right = width - Inset;
@@ -205,6 +213,9 @@ namespace WViewer.UI.Controls
                 control.Dispose();
             }
 
+            if (layouts.Count > 0)
+                AddHeading("Paste a link into the address bar or choose a site.");
+
             if (presets.Count > 0)
             {
                 AddHeading("Presets");
@@ -234,7 +245,22 @@ namespace WViewer.UI.Controls
                 tiles.Controls.Add(add);
             }
 
+            if (layouts.Count > 0)
+                AddLayouts();
+
             icons.BeginLoad(tiles, sites);
+        }
+
+        private void AddLayouts()
+        {
+            if (tiles.Controls.Count > 0)
+                tiles.SetFlowBreak(tiles.Controls[tiles.Controls.Count - 1], true);
+
+            AddHeading("Or show several websites side by side:");
+            var picker = new LayoutPicker(layouts, layouts.Count) { Selected = string.Empty, Margin = Padding.Empty };
+            // Choosing builds the cells anew: finish the click first.
+            picker.LayoutChosen += layout => BeginInvoke(new Action(() => LayoutChosen?.Invoke(layout)));
+            tiles.Controls.Add(picker);
         }
 
         private void AddHeading(string english)

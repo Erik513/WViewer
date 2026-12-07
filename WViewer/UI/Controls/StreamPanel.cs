@@ -29,6 +29,7 @@ namespace WViewer.UI.Controls
         private readonly LinkCard linkCard;
         private bool usePlayerView;
         private string streamUrl;
+        private bool canSave;
 
         internal event EventHandler BrowserFocused;
         internal event KeyEventHandler BrowserKeyDown;
@@ -38,7 +39,25 @@ namespace WViewer.UI.Controls
         internal event Action<StreamSite, bool> ManageSiteRequested;
         internal event Action<string> PresetChosen;
 
-        internal void SetStartPresets(System.Collections.Generic.IReadOnlyList<string> names) => linkCard.SetPresets(names);
+        internal event EventHandler SaveRequested;
+        internal event Action<StreamLayoutOption> LayoutChosen;
+
+        internal void SetStartPage(System.Collections.Generic.IReadOnlyList<string> presets,
+            System.Collections.Generic.IReadOnlyList<StreamLayoutOption> layouts) => linkCard.SetStartPage(presets, layouts);
+
+        /// <summary>Whether the window holds something that no preset has yet.</summary>
+        internal bool CanSave
+        {
+            get => canSave;
+            set
+            {
+                if (canSave == value)
+                    return;
+
+                canSave = value;
+                ApplyOverlayMode();
+            }
+        }
         internal event Action<StreamPanel, Point> MoveDragged;
         internal event Action<StreamPanel, Point> MoveDropped;
 
@@ -70,6 +89,7 @@ namespace WViewer.UI.Controls
             };
             linkCard.ManageSiteRequested += (site, delete) => ManageSiteRequested?.Invoke(site, delete);
             linkCard.PresetChosen += name => PresetChosen?.Invoke(name);
+            linkCard.LayoutChosen += layout => LayoutChosen?.Invoke(layout);
             linkCard.CloseRequested += (sender, args) => HideLinkCard();
 
             WireToolbar();
@@ -237,7 +257,8 @@ namespace WViewer.UI.Controls
                     CanMove,
                     StreamControl?.CanGoBack == true,
                     StreamControl?.CanGoForward == true,
-                    IsEmpty ? string.Empty : WebsiteAddress.IsWebUri(current) ? current.AbsoluteUri : streamUrl);
+                    IsEmpty ? string.Empty : WebsiteAddress.IsWebUri(current) ? current.AbsoluteUri : streamUrl,
+                    canSave);
             }
 
             toolbar.SlideTo(mode == CellOverlayMode.Bar, animate: !IsEmpty);
@@ -262,6 +283,7 @@ namespace WViewer.UI.Controls
         private void WireToolbar()
         {
             toolbar.SettingsClicked += (sender, args) => SettingsRequested?.Invoke(this, EventArgs.Empty);
+            toolbar.SaveClicked += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             toolbar.BackClicked += (sender, args) => StreamControl?.GoBack();
             toolbar.ForwardClicked += (sender, args) => StreamControl?.GoForward();
             toolbar.ReloadClicked += (sender, args) => StreamControl?.RefreshStream();

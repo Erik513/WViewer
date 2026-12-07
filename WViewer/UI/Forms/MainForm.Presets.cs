@@ -40,42 +40,68 @@ namespace WViewer.UI.Forms
             streamLayoutService.EnsureCapacity(streamUrls, rows * columns);
         }
 
-        private void SavePresetState(bool showToast = true)
+        // The window never changes a preset on its own; this is the save button of the view panels.
+        private void SaveWindowAsPreset()
         {
-            if (isRestoringPreset || activePresetStale || !isPresetLoaded || string.IsNullOrWhiteSpace(activePresetName) || presetService == null)
-                return;
-
-            if (fullscreenController.IsActive && fullscreenController.Panel != null)
-            {
-                streamLayoutService.EnsureCapacity(streamUrls, rows * columns);
-                int index = (fullscreenController.OriginalRow * columns) + fullscreenController.OriginalColumn;
-
-                if (index >= 0 && index < streamUrls.Count)
-                    streamUrls[index] = fullscreenController.Panel.StreamUrl ?? string.Empty;
-            }
-            else if (streamLayoutPanel != null)
-            {
-                UpdateStreamUrlsList();
-            }
-
+            CaptureViews();
+            bool isNew = !isPresetLoaded;
             var preset = new StreamPreset
             {
-                Name = activePresetName,
+                Name = isNew ? PresetsPage.FreeName(presetService) : activePresetName,
                 LayoutName = currentLayoutName,
-                StreamUrls = streamUrls
-                    .Select(url => url ?? string.Empty)
-                    .ToList()
+                StreamUrls = streamUrls.Take(rows * columns).Select(url => url ?? string.Empty).ToList()
             };
 
-            if (presetService.SavePreset(preset, out string errorMessage))
+            if (!presetService.SavePreset(preset, out string problem))
             {
-                if (showToast && !isFormClosing)
-                    ToastNotification.Show(Loc.S("Preset saved: {0}", activePresetName), this);
+                ToastNotification.Show(problem ?? Loc.S("The preset could not be saved."), this, ToastIcon.Error);
+                return;
             }
-            else if (showToast && !isFormClosing)
+
+            activePresetName = preset.Name;
+            isPresetLoaded = true;
+            UpdateSaveState();
+            ToastNotification.Show(Loc.S("Preset saved: {0}", activePresetName), this);
+
+            // A new preset is shown on its page, where it gets a name of its own.
+            if (isNew)
             {
-                ToastNotification.Show(errorMessage ?? Loc.S("The preset could not be saved."), this, ToastIcon.Error);
+                ShowSettingsSidebar();
+                ShowLibrary(LibraryPage.Presets);
             }
+        }
+
+        private void CaptureViews()
+        {
+            if (!fullscreenController.IsActive || fullscreenController.Panel == null)
+            {
+                UpdateStreamUrlsList();
+                return;
+            }
+
+            streamLayoutService.EnsureCapacity(streamUrls, rows * columns);
+            int index = (fullscreenController.OriginalRow * columns) + fullscreenController.OriginalColumn;
+            if (index >= 0 && index < streamUrls.Count)
+                streamUrls[index] = fullscreenController.Panel.StreamUrl ?? string.Empty;
+        }
+
+        // Offers saving while the window holds a page that is not stored like this.
+        private void UpdateSaveState()
+        {
+            if (streamLayoutPanel == null || isRestoringPreset)
+                return;
+
+            CaptureViews();
+            var shown = streamUrls.Take(rows * columns).ToList();
+            var stored = isPresetLoaded ? FindPreset(activePresetName) : null;
+            isPresetModified = stored != null && (stored.LayoutName != currentLayoutName ||
+                !shown.SequenceEqual(Enumerable.Range(0, shown.Count)
+                    .Select(slot => slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));
+            bool canSave = isPresetModified || (!isPresetLoaded && shown.Any(url => !string.IsNullOrWhiteSpace(url)));
+
+            foreach (var cell in Cells())
+                cell.CanSave = canSave;
+            UpdateWindowTitle();
         }
 
         private void ApplyPresetChanges()
@@ -94,7 +120,9 @@ namespace WViewer.UI.Forms
         private StreamPreset FindPreset(string name) => presetService.LoadPresets()
             .FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
 
-        // An empty window of one view offers the presets next to the quick links.
+        // An empty window of one view is the start page: presets and a few layouts next to the quick links.
+        private static readonly string[] StartLayouts = { "1x2", "2x1", "2x2", "3x3" };
+
         private void UpdateStartPage()
         {
             if (streamLayoutPanel == null)
@@ -106,8 +134,12 @@ namespace WViewer.UI.Forms
                 ? presetService.LoadPresets().Select(preset => preset.Name)
                     .Where(name => !string.IsNullOrWhiteSpace(name)).OrderBy(name => name).ToList()
                 : (IReadOnlyList<string>)Array.Empty<string>();
+            var layouts = start
+                ? streamLayoutService.SupportedLayouts.Where(layout => StartLayouts.Contains(layout.DisplayName)).ToList()
+                : new List<StreamLayoutOption>();
             foreach (var cell in cells)
-                cell.SetStartPresets(names);
+                cell.SetStartPage(names, layouts);
+            UpdateSaveState();
         }
 
         // Another window may have changed the presets.
@@ -153,6 +185,8 @@ namespace WViewer.UI.Forms
             {
                 isRestoringPreset = false;
             }
+
+            UpdateSaveState();
         }
 
         private void ReturnToStartupPage()
@@ -179,6 +213,8 @@ namespace WViewer.UI.Forms
             {
                 isRestoringPreset = false;
             }
+
+            UpdateSaveState();
         }
     }
 }

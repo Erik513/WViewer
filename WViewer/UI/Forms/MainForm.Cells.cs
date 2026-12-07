@@ -177,7 +177,7 @@ namespace WViewer.UI.Forms
 
             UpdateStreamUrlsList();
             RefreshSettingsFormState();
-            SavePresetState(false);
+            UpdateSaveState();
         }
     }
 }

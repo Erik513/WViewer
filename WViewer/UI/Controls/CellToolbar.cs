@@ -18,14 +18,14 @@ namespace WViewer.UI.Controls
         private const int Inset = 4;
         private const int SlideStep = 10;
 
-        private readonly Button settings, back, forward, reload, link, player, fullscreen, clear;
+        private readonly Button settings, save, back, forward, reload, link, player, fullscreen, clear;
         private readonly TextBox address;
         private bool dragging;
         private Point dragStart;
         private readonly Timer slide = new Timer { Interval = 15 };
         private bool slidIn;
 
-        internal event EventHandler SettingsClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
+        internal event EventHandler SettingsClicked, SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
         internal event Action<string> AddressSubmitted;
         internal event Action<Point> MoveDragged;
         internal event Action<Point> MoveDropped;
@@ -39,6 +39,7 @@ namespace WViewer.UI.Controls
             slide.Tick += (sender, args) => SlideOn();
 
             settings = Create(UIStyles.Symbols.Settings, "Settings", () => SettingsClicked?.Invoke(this, EventArgs.Empty));
+            save = Create(UIStyles.Symbols.Save, "Save as preset", () => SaveClicked?.Invoke(this, EventArgs.Empty));
             MoveGrip = Create(
 UIStyles.Symbols.Menu, "Drag to swap with another view", null);
             MoveGrip.Cursor = Cursors.SizeAll;
@@ -130,15 +131,16 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
 
         /// <summary>Sets what the panel shows and fits it to the width of the cell.</summary>
         internal void Arrange(int cellWidth, bool hasStream, bool hasPlayerMode, bool canMove,
-            bool canGoBack, bool canGoForward, string currentAddress)
+            bool canGoBack, bool canGoForward, string currentAddress, bool canSave = false)
         {
-            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, hasPlayerMode, canMove);
+            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, hasPlayerMode, canMove, canSave);
             ShowsAddress = items.Address;
             Left = 0;
             Width = cellWidth;
 
             int x = Inset;
             x = Place(settings, items.Settings, x);
+            x = Place(save, items.Save, x);
             x = Place(MoveGrip, items.Move, x);
             x = Place(back, items.Back, x);
             x = Place(forward, items.Forward, x);

@@ -77,6 +77,8 @@ namespace WViewer.UI.Forms
             streamPanel.SettingsRequested += (sender, args) => ToggleSettingsSidebar();
             streamPanel.ManageSiteRequested += ManageSites;
             streamPanel.PresetChosen += name => LoadPresetByName(name, false);
+            streamPanel.LayoutChosen += ApplyLayoutSelection;
+            streamPanel.SaveRequested += (sender, args) => SaveWindowAsPreset();
             streamPanel.MoveDragged += OnCellMoveDragged;
             streamPanel.MoveDropped += OnCellMoveDropped;
             streamPanel.BrowserFocused += (sender, args) =>
@@ -223,7 +225,6 @@ namespace WViewer.UI.Forms
             WViewer.Diagnostics.UiLog.WriteLine($"Stream URL geändert: {newUrl}");
 
             UpdateStreamUrlsList();
-            SavePresetState();
             UpdateStartPage();
         }
 
@@ -243,8 +244,6 @@ namespace WViewer.UI.Forms
             columns = dimensions.Columns;
 
             UpdateStreamLayout();
-
-            SavePresetState();
             RefreshSettingsFormState();
         }
 

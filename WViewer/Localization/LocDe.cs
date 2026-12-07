@@ -66,6 +66,10 @@ namespace WViewer.Localization
             ["A preset keeps a layout together with its websites. Create one with \"New preset\"."] = "Ein Preset merkt sich ein Layout mit seinen Websites. Lege mit „Neues Preset“ eines an.",
             ["Drag a link to sort the list."] = "Zum Sortieren einen Link ziehen.",
 
+            ["Save as preset"] = "Als Preset speichern",
+            ["Paste a link into the address bar or choose a site."] = "Link in die Adresszeile einfügen oder eine Seite wählen.",
+            ["Or show several websites side by side:"] = "Oder mehrere Websites nebeneinander zeigen:",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

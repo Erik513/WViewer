@@ -113,18 +113,23 @@ namespace WViewer.UI.Controls
             return text;
         }
 
-        private void CreateNewPreset()
+        /// <summary>The first "Preset n" that is not taken.</summary>
+        internal static string FreeName(IPresetService presets)
         {
-            Commit();
-            var names = LoadPresets().Select(item => item.Name).ToList();
+            var names = presets.LoadPresets().Select(item => item.Name).ToList();
             int number = 1;
             while (names.Any(name => SameName(name, Loc.S("Preset {0}", number))))
                 number++;
+            return Loc.S("Preset {0}", number);
+        }
 
+        private void CreateNewPreset()
+        {
+            Commit();
             var layout = LayoutOf(currentLayout);
             var preset = new StreamPreset
             {
-                Name = Loc.S("Preset {0}", number),
+                Name = FreeName(presetService),
                 LayoutName = layout.DisplayName,
                 StreamUrls = Enumerable.Range(0, layout.CellCount)
                     .Select(slot => slot < currentAddresses.Count ? currentAddresses[slot] ?? "" : "")
