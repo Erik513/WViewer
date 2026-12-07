@@ -90,6 +90,8 @@ namespace WViewer.Localization
 
             ["Empty view"] = "Leere Ansicht",
 
+            ["Open the front page"] = "Hauptseite öffnen",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

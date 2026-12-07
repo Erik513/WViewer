@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using WViewer.Localization;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
 
@@ -33,10 +34,16 @@ namespace WViewer.UI.Controls
         }
     }
 
-    /// <summary>The logo of the address in a text field, to stand next to it; hidden while there is none.</summary>
+    /// <summary>
+    /// The logo of the address in a text field, to stand next to it; hidden while there is none. A click asks for the
+    /// front page of its platform.
+    /// </summary>
     internal sealed class SiteLogo : Control
     {
         private readonly TextBox field;
+        private readonly ToolTip toolTip = ErikwnkWFUI.UIStyles.ToolTips.CreateToolTip();
+
+        internal event Action<string> HomeRequested;
 
         internal SiteLogo(TextBox field)
         {
@@ -46,6 +53,9 @@ namespace WViewer.UI.Controls
             SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                 ControlStyles.OptimizedDoubleBuffer, true);
             BackColor = Color.Transparent;
+            Cursor = Cursors.Hand;
+            AccessibleName = Loc.S("Open the front page");
+            Loc.BindToolTip(toolTip, this, "Open the front page");
             field.TextChanged += (sender, args) => Refit();
             SiteLogos.Loaded += Refit;
         }
@@ -63,6 +73,14 @@ namespace WViewer.UI.Controls
             Invalidate();
         }
 
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            string home = PageName.Home(field.Text);
+            if (home != null)
+                HomeRequested?.Invoke(home);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Image logo = SiteLogos.Find(field.Text, field);
@@ -73,7 +91,11 @@ namespace WViewer.UI.Controls
         protected override void Dispose(bool disposing)
         {
             if (disposing)
+            {
                 SiteLogos.Loaded -= Refit;
+                toolTip.Dispose();
+            }
+
             base.Dispose(disposing);
         }
     }

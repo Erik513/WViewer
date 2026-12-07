@@ -79,6 +79,7 @@ namespace WViewer.UI.Controls
             PlaceholderRefit.Apply(address);
             AddressHighlight.Apply(address);
             logo = new SiteLogo(address);
+            logo.HomeRequested += home => AddressSubmitted?.Invoke(home);
             Controls.Add(logo);
             // Disposing a TextBox asks for its window, even one that never had it (a panel that was never opened). Make
             // it now, on the UI thread, so that this cannot happen while the cell is being removed.
