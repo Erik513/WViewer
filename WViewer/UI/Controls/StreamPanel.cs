@@ -220,7 +220,21 @@ namespace WViewer.UI.Controls
         }
 
         /// <summary>The cover while a view to swap with is picked by click.</summary>
-        internal void ShowPickTarget(string caption) => cover.ShowCaption(caption);
+        // With the page named, as the cover hides it.
+        internal void ShowPickTarget(string caption)
+        {
+            if (IsEmpty)
+            {
+                cover.ShowCaption(caption, Loc.S("Empty view"));
+                return;
+            }
+
+            string address = StreamControl?.CurrentAddress is Uri page && WebsiteAddress.IsWebUri(page) ? page.AbsoluteUri : streamUrl;
+            string title = StreamControl?.PageTitle;
+            string name = PageName.From(address);
+            cover.ShowCaption(caption, string.IsNullOrWhiteSpace(title) ? new[] { name } : new[] { name, title });
+            cover.Logo = SiteLogos.Find(address, cover);
+        }
 
         internal void HideDropTarget() => cover.Visible = false;
 

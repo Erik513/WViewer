@@ -1,0 +1,80 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using WViewer.Logic.Models;
+using WViewer.Logic.Services;
+
+namespace WViewer.UI.Controls
+{
+    /// <summary>The logos of the platforms of addresses, loaded once for all windows.</summary>
+    internal static class SiteLogos
+    {
+        internal const int Size = 20;
+
+        private static readonly SiteIconProvider provider = new SiteIconProvider();
+
+        /// <summary>A logo has arrived.</summary>
+        internal static event Action Loaded
+        {
+            add => provider.Loaded += value;
+            remove => provider.Loaded -= value;
+        }
+
+        /// <summary>The logo, or null when there is none (yet); asking for it the first time loads it.</summary>
+        internal static Image Find(string address, Control view)
+        {
+            string home = PageName.Home(address);
+            if (home == null)
+                return null;
+
+            var site = new StreamSite(PageName.From(address), home);
+            provider.BeginLoad(view, new[] { site });
+            return provider.Find(site);
+        }
+    }
+
+    /// <summary>The logo of the address in a text field, to stand next to it; hidden while there is none.</summary>
+    internal sealed class SiteLogo : Control
+    {
+        private readonly TextBox field;
+
+        internal SiteLogo(TextBox field)
+        {
+            this.field = field;
+            Size = new Size(SiteLogos.Size, SiteLogos.Size);
+            Visible = false;
+            SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Color.Transparent;
+            field.TextChanged += (sender, args) => Refit();
+            SiteLogos.Loaded += Refit;
+        }
+
+        /// <summary>Whether there is a logo for what the field holds.</summary>
+        internal bool Found { get; private set; }
+
+        private void Refit()
+        {
+            if (IsDisposed || InvokeRequired)
+                return;
+
+            Found = SiteLogos.Find(field.Text, field) != null;
+            Visible = Found;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Image logo = SiteLogos.Find(field.Text, field);
+            if (logo != null)
+                e.Graphics.DrawImage(logo, ClientRectangle);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                SiteLogos.Loaded -= Refit;
+            base.Dispose(disposing);
+        }
+    }
+}

@@ -152,6 +152,20 @@ namespace WViewer.UI.Forms
         private readonly List<System.Windows.Forms.TextBox> addressFields = new List<System.Windows.Forms.TextBox>();
         private readonly List<ErikwnkWFUI.Controls.PropertyRow> addressRows = new List<ErikwnkWFUI.Controls.PropertyRow>();
 
+        // The field with the logo of its platform in front, once there is one.
+        private static Control WithLogo(System.Windows.Forms.TextBox field)
+        {
+            var line = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, Height = ControlHeight, BackColor = Color.Transparent, Margin = Padding.Empty };
+            line.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            line.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            var logo = new SiteLogo(field) { Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            field.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            field.Margin = Padding.Empty;
+            line.Controls.Add(logo, 0, 0);
+            line.Controls.Add(field, 1, 0);
+            return line;
+        }
+
         private void CreateAddressRows()
         {
             int count = supportedLayouts.Max(layout => layout.CellCount);
@@ -174,7 +188,8 @@ namespace WViewer.UI.Forms
                     AddressSubmitted?.Invoke(slot, field.Text);
                 };
 
-                var row = Table.AddRow(() => Loc.S("Website {0}", slot + 1), field);
+                AddressHighlight.Apply(field);
+                var row = Table.AddRow(() => Loc.S("Website {0}", slot + 1), WithLogo(field));
                 row.Visible = false;
                 addressFields.Add(field);
                 addressRows.Add(row);

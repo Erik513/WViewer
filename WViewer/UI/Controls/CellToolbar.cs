@@ -20,6 +20,7 @@ namespace WViewer.UI.Controls
 
         private readonly Button quickLinks, save, back, forward, reload, link, player, fullscreen, clear;
         private readonly TextBox address;
+        private readonly SiteLogo logo;
         private bool dragging;
         private Point dragStart;
         private readonly Timer slide = new Timer { Interval = 15 };
@@ -76,6 +77,9 @@ namespace WViewer.UI.Controls
             Controls.Add(address);
             LinkValidation.Watch(address);
             PlaceholderRefit.Apply(address);
+            AddressHighlight.Apply(address);
+            logo = new SiteLogo(address);
+            Controls.Add(logo);
             // Disposing a TextBox asks for its window, even one that never had it (a panel that was never opened). Make
             // it now, on the UI thread, so that this cannot happen while the cell is being removed.
             _ = address.Handle;
@@ -167,11 +171,14 @@ namespace WViewer.UI.Controls
                 * CellToolbarItems.ButtonSlot;
             int right = Math.Max(x, cellWidth - Inset - trailing + (CellToolbarItems.ButtonSlot - ButtonSize));
             address.Visible = items.Address;
+            logo.Visible = items.Address && logo.Found;
             if (items.Address)
             {
-                address.SetBounds(x, (Height - address.Height) / 2, Math.Max(0, right - x - 2), address.Height);
                 if (!address.ContainsFocus && shownAddress != currentAddress)
                     address.Text = shownAddress = currentAddress;
+                logo.Location = new Point(x + 2, (Height - logo.Height) / 2);
+                int start = logo.Found ? x + logo.Width + 8 : x;
+                address.SetBounds(start, (Height - address.Height) / 2, Math.Max(0, right - start - 2), address.Height);
             }
 
             right = Place(quickLinks, items.QuickLinks, right);

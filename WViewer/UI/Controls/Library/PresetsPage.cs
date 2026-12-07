@@ -292,6 +292,7 @@ namespace WViewer.UI.Controls
             LinkValidation.Watch(field, LinkValidation.IsWebsite);
             PlaceholderRefit.Apply(field);
 
+            Action name = null;
             Action store = () =>
             {
                 string typed = field.Text.Trim();
@@ -318,6 +319,7 @@ namespace WViewer.UI.Controls
                 });
                 saved = address;
                 field.Text = address;
+                name?.Invoke();
             };
             LibraryControls.OnEnter(field, store);
             field.Leave += (sender, args) => store();
@@ -335,8 +337,13 @@ namespace WViewer.UI.Controls
             cell.Padding = new Padding(8);
             UIStyles.Colors.Follow(cell, () => cell.BackColor = UIStyles.Colors.BackgroundDarkElevated);
 
-            var label = LibraryControls.CreateText(Loc.S("View {0}", slot + 1));
+            var label = LibraryControls.CreateText("");
             label.Margin = new Padding(0, 0, 0, 4);
+            label.UseMnemonic = false;
+            // The channel next to the number: long links all look alike.
+            name = () => label.Text = saved.Length == 0 ? Loc.S("View {0}", slot + 1)
+                : Loc.S("View {0}", slot + 1) + "  –  " + PageName.From(saved);
+            name();
             cell.Controls.Add(label);
 
             var buttons = sites.Count > 0 ? new Control[] { CreateSitePicker(sites, take) } : new Control[0];

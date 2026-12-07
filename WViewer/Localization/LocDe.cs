@@ -88,6 +88,8 @@ namespace WViewer.Localization
 
             ["Website {0}"] = "Website {0}",
 
+            ["Empty view"] = "Leere Ansicht",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

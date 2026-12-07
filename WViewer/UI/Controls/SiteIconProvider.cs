@@ -20,6 +20,11 @@ namespace WViewer.UI.Controls
     {
         private readonly Dictionary<string, Image> cache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
 
+        public event Action Loaded;
+
+        /// <summary>The downloaded icon; null while there is none.</summary>
+        public Image Find(StreamSite site) => cache.TryGetValue(GetKey(site), out Image icon) ? icon : null;
+
         public void BeginLoad(Control view, IEnumerable<StreamSite> sites)
         {
             foreach (StreamSite site in sites)
@@ -50,6 +55,8 @@ namespace WViewer.UI.Controls
             if (view.IsDisposed)
             {
                 icon?.Dispose();
+                // Asked for again by whoever needs it next.
+                cache.Remove(key);
                 return;
             }
 
@@ -58,6 +65,7 @@ namespace WViewer.UI.Controls
 
             cache[key] = icon;
             view.Invalidate(true);
+            Loaded?.Invoke();
         }
 
         private static Image TryLoadFavicon(string url)
