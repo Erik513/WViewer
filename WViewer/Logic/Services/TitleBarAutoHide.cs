@@ -8,7 +8,7 @@ namespace WViewer.Logic.Services
     internal sealed class TitleBarAutoHide
     {
         internal const int RevealZone = 6;
-        internal const int HideDelayMs = 1500;
+        internal const int HideDelayMs = 4000;
 
         private long lastNear;
 
