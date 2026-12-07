@@ -43,8 +43,13 @@ namespace WViewer
         {
             // "Skip this version": the library keeps it, a newer release asks again; the update button
             // of the settings sidebar always asks.
-            RememberSkippedVersion = true
+            RememberSkippedVersion = true,
+            // An update ends the program without a chance to ask then: the windows ask before the download.
+            BeforeUpdate = owner => SaveBeforeUpdate()
         };
+
+        internal static bool SaveBeforeUpdate() =>
+            Application.OpenForms.OfType<MainForm>().ToList().All(window => window.SaveOrDiscardChanges());
 
         // The most recent update check's result, or null - remembered so
         // CreateUpdateAvailableButtonIfAvailable can add a settings button

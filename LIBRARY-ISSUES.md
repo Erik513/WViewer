@@ -1,16 +1,36 @@
-# Issues found in ErikwnkWFUI / ErikwnkCore
+# Library issues: answer of the library (2026-12-08)
 
-Collected while working on WViewer. The section below is ready for `ErikwnkWFUI/docs/MIGRATION-FEEDBACK.md`
-(it replaces "Not migrated yet." under "### WViewer"). When an issue is fixed, remove its workaround and entry.
+For the WViewer session. Part 1 is fixed and committed in the libraries (ErikwnkWFUI `04160f3`, ErikwnkCore `6c158de`, local, not pushed; the
+`ProjectReference` picks them up). Part 2 is only noted in the library and **not fixed yet**: keep those workarounds.
 
-### WViewer
+Paths without a library prefix are relative to `WViewer/WViewer`.
 
-Migrated (.NET 8, `ProjectReference`, library UI). Found 2026-12-07 with library commit `b89941a`; paths are relative to `WViewer/WViewer`.
+## To do in WViewer, before 1.0.0 is released
 
-- **`TextField` placeholder is cut off after the box grows** (`UIStyles.TextBoxes.CreateStandard`; verified by measuring the shield region). Expected: the placeholder uses the whole width; got 38 px in a 356 px box. Trigger: create an empty field with a placeholder and let a `TableLayoutPanel` widen it (`UI/Controls/LibraryView.cs:233,631`). Likely cause (read, fix not tried): `TextField.InnerButton.cs` `ApplyInnerMargin()` calls `UpdateShield()` before `EM_SETMARGINS`. Workaround: `UI/Controls/PlaceholderRefit.cs` (used in `LibraryView`, `CellToolbar.cs:70`, `LinkCard.cs:79`; test `PlaceholderTests`).
-- **Dialogs open behind an owner with `TopMost = true`** (not verified). Expected: in front of the owner. Trigger: main window "always on top", then open a dialog; seen with `UIStyles.Forms.CreateOptionsStandard` + `FitToContent()` + `ShowDialog(owner)` (formerly in `UI/Controls/LinkCard.cs`, replaced since). Assumed cause: the handle exists before the owner is set. Toasts may be affected too. Workaround: `UI/Forms/MainForm.TopMost.cs` (raises modal forms and `ToastForm`s on `Application.Idle`).
-- **`InvalidOperationException` on disposing a `TextField` while the app runs, debugger attached** (not verified; may be WinForms, not reproducible in tests). Expected: no exception. Trigger: dispose a container with text fields (layout change `UI/Forms/MainForm.cs:757`; rebuilding a list `UI/Controls/LibraryView.cs:309`). Message: "Cross-thread operation not valid" (German runtime), although on the UI thread. Stack: `Control.get_Handle` <- `PInvoke.SHAutoComplete` <- `TextBox.Dispose` <- `TextField.Dispose` (`TextField.cs:241`) <- `Control.Dispose` of the container. Workaround: `UI/Controls/SafeDispose.cs` (switches `CheckForIllegalCrossThreadCalls` off for the call).
-- **`TextField` in a scrolling panel keeps a dark box at its right edge** (not verified; seen on screen only). Expected: rows scrolled into view are painted completely. Trigger: `PropertyTable` with text fields inside an `AutoScroll` panel, scroll up and down (`UI/Forms/SettingsSidebar.cs`; the sidebar has no text fields anymore). Assumed: the window of `TextField.Shield.cs` is not repainted. Workaround: `UI/Forms/SettingsSidebar.cs:51` (`scroll.Invalidate(true)` on every move).
-- **`ComboBox` reports a smaller `PreferredSize` than its height** (`UIStyles.ComboBoxes.CreateStandard`; measured: preferred 23 px, height 24 px; cause not verified, may be WinForms). Expected: both equal. Trigger: the box in an auto-sized `TableLayoutPanel` row is cut off at the bottom (`UI/Controls/Library/PresetsPage.cs`, `CreateDetail`). Workaround: minimum height for that row (test `LayoutBoxTests`).
-- **The update swap does not retry when the exe is still locked** (`ErikwnkCore/SelfUpdater.cs`, `BuildSwapScript`; verified 2026-12-08 by holding the target open for 5 s: it keeps the old file). Expected: the move is tried again for 10 s. Got: one try, then the old program is started. Cause: with `$ErrorActionPreference = 'SilentlyContinue'` a failed `Move-Item` does not reach `catch`, so `break` runs. Likely fix (not tried): `Move-Item ... -ErrorAction Stop`. No workaround in WViewer.
-- **`AppUpdater` ends the program with `Application.Exit()`, so a window cannot ask to save** (verified 2026-12-08 with a probe: a modal dialog in `FormClosing` makes `Application.Exit` throw "Collection was modified", WinForms behaviour). Expected: a hook before the program ends (or before the download) where the app can ask or save. Affects `UI/Forms/MainForm.cs`, `OnFormClosing`: unsaved preset changes are lost when updating.
+The updater is inside the shipped exe, so 1.0.0 has to be built with these commits.
+
+1. **Ask to save before an update.** Set `AppUpdater.BeforeUpdate` (a `Func<Form, bool>`) on the updater WViewer creates:
+   - it is called on the UI thread after the user chose "Update now" and before the download, with the owner window (can be null);
+   - ask to save the changed preset there; return `false` to stop the update (nothing is downloaded, no release page opens, the version is not
+     remembered as skipped, the result is `UpdateOutcome.Cancelled`, the update button asks again);
+   - it covers every way to the update, also the button of `VersionPanel` / `CreateUpdateAvailableButton`;
+   - save inside the hook: at the end of the update the program is closed with `Application.Exit()`, and a dialog in `FormClosing` does not work then.
+     Remove any attempt to ask there.
+2. **Nothing to change for the swap:** the helper script of ErikwnkCore now tries the move again for 10 s while the exe is still locked.
+3. Build and test, and check once that the hook runs (choose "Update now" with a changed preset, answer "cancel": the program stays open).
+
+## Still open in the library (keep the workarounds)
+
+| Issue | State | Workaround to keep |
+| --- | --- | --- |
+| `TextField` placeholder cut off after the box grows | verified | `UI/Controls/PlaceholderRefit.cs` |
+| Dialogs and toasts behind an owner with `TopMost = true` | not verified | `UI/Forms/MainForm.TopMost.cs`, `UI/Notifications/ToastNotification.cs` |
+| `InvalidOperationException` on disposing a `TextField` with the debugger attached | not verified, maybe WinForms | `UI/Controls/SafeDispose.cs` |
+| Dark box at the right edge of a `TextField` in a scrolling panel | not verified | `UI/Forms/SettingsSidebar.cs` |
+| `ComboBox.PreferredSize` smaller than its height | measured, cause unknown | minimum row height in `UI/Controls/Library/PresetsPage.cs` |
+| A failed update swap is silent (e.g. folder not writable) | read in the code | none; do not install WViewer into a folder without write access |
+
+## Reporting further issues
+
+Add them to `C:\Users\Kosta\source\repos\ErikwnkWFUI\docs\MIGRATION-FEEDBACK.md`, section "### WViewer" (what, how to trigger, file and line, workaround).
+Do not change code in ErikwnkWFUI or ErikwnkCore.

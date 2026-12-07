@@ -250,20 +250,28 @@ namespace WViewer.UI.Forms
                 area.Top + Math.Max(0, (area.Height - Height) / 2));
         }
 
+        /// <summary>Asks about unsaved changes before the window goes away; false when it has to stay.</summary>
+        internal bool SaveOrDiscardChanges()
+        {
+            HideLibrary();
+            if (!HasUnsavedChanges())
+                return true;
+
+            bool? save = ErrorNotification.AskToSave(
+                Loc.S("The changes of preset \"{0}\" are not saved.", activePresetName), this);
+            return save == false || (save == true && Store(activePresetName));
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             // Saves what is typed on a page and lets the window take its changes over before comparing.
             HideLibrary();
 
-            if (e.CloseReason == CloseReason.UserClosing && HasUnsavedChanges())
+            // Only here: when an update ends the program it has asked before, and a dialog would not work then.
+            if (e.CloseReason == CloseReason.UserClosing && !SaveOrDiscardChanges())
             {
-                bool? save = ErrorNotification.AskToSave(
-                    Loc.S("The changes of preset \"{0}\" are not saved.", activePresetName), this);
-                if (save == null || (save == true && !Store(activePresetName)))
-                {
-                    e.Cancel = true;
-                    return;
-                }
+                e.Cancel = true;
+                return;
             }
 
             // The window position is remembered on closing: not the one of a fullscreen view.
