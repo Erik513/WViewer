@@ -133,8 +133,8 @@ namespace WViewer.UI.Forms
                 activePresetName = string.Empty;
             }
             isPresetModified = stored != null && (stored.LayoutName != currentLayoutName ||
-                !shown.SequenceEqual(Enumerable.Range(0, shown.Count)
-                    .Select(slot => slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));
+                Enumerable.Range(0, shown.Count).Any(slot => !WebsiteAddress.SamePage(shown[slot],
+                    slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));
             foreach (var cell in Cells())
             {
                 int slot = cell.Tag is int index ? index : -1;

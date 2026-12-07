@@ -78,8 +78,7 @@ namespace WViewer.UI.Controls
             LinkValidation.Watch(address);
             PlaceholderRefit.Apply(address);
             AddressHighlight.Apply(address);
-            logo = new SiteLogo(address);
-            logo.HomeRequested += home => AddressSubmitted?.Invoke(home);
+            logo = new SiteLogo(address, home => AddressSubmitted?.Invoke(home));
             Controls.Add(logo);
             // Disposing a TextBox asks for its window, even one that never had it (a panel that was never opened). Make
             // it now, on the UI thread, so that this cannot happen while the cell is being removed.
@@ -149,12 +148,15 @@ namespace WViewer.UI.Controls
             var shape = (cellWidth, hasStream, canMove);
             if (Hold && Visible && arranged == shape)
             {
+                // Nothing left to save: the button only goes grey, so that no other one moves under the pointer.
+                save.Enabled = canSave;
                 back.Enabled = canGoBack;
                 forward.Enabled = canGoForward;
                 return;
             }
 
             arranged = shape;
+            save.Enabled = true;
             var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, hasPlayerMode, canMove, canSave);
             ShowsAddress = items.Address;
             Left = 0;

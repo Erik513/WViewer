@@ -81,7 +81,21 @@ namespace WViewer.UI.Forms
             RefreshSettingsAddresses();
         }
 
-        private void RefreshSettingsAddresses() => settingsSidebar?.SetAddresses(streamUrls.Take(rows * columns).ToList());
+        // What is to be seen in the views, as their panels show it.
+        private void RefreshSettingsAddresses()
+        {
+            if (settingsSidebar == null || streamLayoutPanel == null)
+                return;
+
+            var addresses = streamUrls.Take(rows * columns).ToList();
+            foreach (var cell in Cells())
+            {
+                if (cell.Tag is int slot && slot >= 0 && slot < addresses.Count)
+                    addresses[slot] = cell.ShownAddress;
+            }
+
+            settingsSidebar.SetAddresses(addresses);
+        }
 
         private void SetViewAddress(int slot, string input)
         {

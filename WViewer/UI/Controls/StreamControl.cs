@@ -31,7 +31,11 @@ namespace WViewer.UI.Controls
         /// <summary>The page the browser shows outside the player, once it has got there; else null.</summary>
         internal string VisitedAddress { get; private set; }
 
-        internal void Adopt(string url) => currentUrl = url;
+        internal void Adopt(string url)
+        {
+            currentUrl = url;
+            ResolveNavigationTargets(url);
+        }
 
         // Where the entered address ended up: sites add "www.", a language or the like on their own.
         private string landedAddress;
@@ -40,8 +44,7 @@ namespace WViewer.UI.Controls
         internal bool HasBrowsedAway => VisitedAddress != null && landedAddress != null &&
             !SameAddress(VisitedAddress, landedAddress) && !SameAddress(VisitedAddress, currentUrl);
 
-        internal static bool SameAddress(string left, string right) =>
-            string.Equals((left ?? string.Empty).TrimEnd('/'), (right ?? string.Empty).TrimEnd('/'), StringComparison.Ordinal);
+        internal static bool SameAddress(string left, string right) => Logic.Services.WebsiteAddress.SamePage(left, right);
         // Decided by the page that is shown, not by the address that was entered: sites like Twitch change their
         // page without a new address from us.
         public bool HasPlayerMode => isPlayerModeActive || TryResolveCurrentPlayer(out _);

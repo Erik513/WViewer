@@ -73,7 +73,8 @@ namespace WViewer.UI.Controls
         }
 
         /// <summary>The link of this view is another one than the saved one: only then there is something to save.</summary>
-        internal bool CanSave => !UI.Controls.StreamControl.SameAddress(streamUrl, savedUrl) || StreamControl?.HasBrowsedAway == true;
+        internal bool CanSave => !UI.Controls.StreamControl.SameAddress(ShownAddress, savedUrl) &&
+            (!UI.Controls.StreamControl.SameAddress(streamUrl, savedUrl) || StreamControl?.HasBrowsedAway == true);
 
         internal event Action<StreamPanel, Point> MoveDragged;
         internal event Action<StreamPanel, Point> MoveDropped;
@@ -181,8 +182,15 @@ namespace WViewer.UI.Controls
             }
         }
 
+        /// <summary>The page that is to be seen now, also after browsing on from the entered link.</summary>
+        internal string ShownAddress => IsEmpty ? string.Empty
+            : StreamControl?.CurrentAddress is Uri page && WebsiteAddress.IsWebUri(page) ? page.AbsoluteUri : streamUrl;
+
         internal void ApplyAddress(string address)
         {
+            // The link of this view once more, after browsing elsewhere: it is wanted back.
+            if (address == streamUrl && StreamControl != null && !UI.Controls.StreamControl.SameAddress(ShownAddress, address))
+                StreamControl.UpdateUrl(address, true);
             StreamUrl = address;
             if (!string.IsNullOrWhiteSpace(streamUrl))
                 linkCard.Visible = false;
@@ -298,7 +306,6 @@ namespace WViewer.UI.Controls
             var mode = IsEmpty ? CellOverlayMode.Bar : overlayState.Mode;
             if (mode == CellOverlayMode.Bar)
             {
-                Uri current = StreamControl?.CurrentAddress;
                 toolbar.Arrange(
                     ClientSize.Width,
                     !IsEmpty,
@@ -306,7 +313,7 @@ namespace WViewer.UI.Controls
                     CanMove,
                     StreamControl?.CanGoBack == true,
                     StreamControl?.CanGoForward == true,
-                    IsEmpty ? string.Empty : WebsiteAddress.IsWebUri(current) ? current.AbsoluteUri : streamUrl,
+                    ShownAddress,
                     CanSave);
             }
 
@@ -423,7 +430,11 @@ namespace WViewer.UI.Controls
                     var control = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver, usePlayerView) { Dock = DockStyle.Fill };
                     control.BrowserFocused += (sender, args) => BrowserFocused?.Invoke(this, args);
                     control.BrowserKeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
-                    control.BrowserStateChanged += (sender, args) => BrowserStateChanged?.Invoke(this, args);
+                    control.BrowserStateChanged += (sender, args) =>
+                    {
+                        TakeBackSavedAddress();
+                        BrowserStateChanged?.Invoke(this, args);
+                    };
                     StreamControl = control;
                     Controls.Add(control);
                 }
@@ -437,6 +448,18 @@ namespace WViewer.UI.Controls
             if (!IsEmpty)
                 overlayState.Close();
             ApplyOverlayMode();
+        }
+
+        // Browsed back to the saved page: the view shows what is saved again, also if another link was entered before.
+        private void TakeBackSavedAddress()
+        {
+            string visited = StreamControl?.VisitedAddress;
+            if (visited == null || savedUrl.Length == 0 || streamUrl == savedUrl || !UI.Controls.StreamControl.SameAddress(visited, savedUrl))
+                return;
+
+            streamUrl = savedUrl;
+            StreamControl.Adopt(savedUrl);
+            UrlChanged?.Invoke(this, streamUrl);
         }
 
         private void ApplyBackground()
