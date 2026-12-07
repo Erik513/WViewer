@@ -1,0 +1,357 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using ErikwnkWFUI;
+using WViewer.Localization;
+using WViewer.Logic.Interfaces;
+using WViewer.Logic.Models;
+using WViewer.Logic.Services;
+using Button = System.Windows.Forms.Button;
+using ComboBox = System.Windows.Forms.ComboBox;
+
+namespace WViewer.UI.Controls
+{
+    /// <summary>
+    /// The presets on the left, the chosen one on the right: its name, its layout and one field per view, placed as
+    /// the views are in the window. A field is saved with Enter or when it loses the focus.
+    /// </summary>
+    internal sealed class PresetsPage : LibraryPageControl
+    {
+        private const int ListWidth = 180;
+
+        private readonly IPresetService presetService;
+        private readonly IStreamSiteService siteService;
+        private readonly IReadOnlyList<StreamLayoutOption> layouts;
+
+        private string selectedPreset;
+        private string currentLayout;
+        private IReadOnlyList<string> currentAddresses = Array.Empty<string>();
+
+        internal event Action<string, bool> LoadRequested;
+        internal event Action<string> PresetChanged;
+        internal event Action<string, string> PresetRenamed;
+
+        internal PresetsPage(IPresetService presetService, IStreamSiteService siteService, IReadOnlyList<StreamLayoutOption> layouts)
+        {
+            this.presetService = presetService;
+            this.siteService = siteService;
+            this.layouts = layouts;
+        }
+
+        /// <summary>What the window shows; taken over by the next build.</summary>
+        internal void Show(string active, string layout, IReadOnlyList<string> addresses)
+        {
+            selectedPreset = active;
+            currentLayout = layout;
+            currentAddresses = addresses.ToList();
+        }
+
+        private List<StreamPreset> LoadPresets() => (presetService?.LoadPresets() ?? Array.Empty<StreamPreset>())
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .OrderBy(item => item.Name)
+            .ToList();
+
+        private static bool SameName(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        private StreamLayoutOption LayoutOf(string name) =>
+            layouts.FirstOrDefault(layout => layout.DisplayName == name) ?? layouts[0];
+
+        protected override void Build()
+        {
+            var all = LoadPresets();
+            var selected = all.FirstOrDefault(item => SameName(item.Name, selectedPreset)) ?? all.FirstOrDefault();
+            selectedPreset = selected?.Name;
+
+            var split = LibraryControls.CreateTable();
+            split.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ListWidth));
+            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            split.ColumnCount = 2;
+            split.Controls.Add(CreateList(all, selected), 0, 0);
+            split.Controls.Add(selected == null ? CreateIntroduction() : CreateDetail(selected), 1, 0);
+            Controls.Add(split);
+        }
+
+        private Control CreateList(IEnumerable<StreamPreset> all, StreamPreset selected)
+        {
+            var list = LibraryControls.CreateTable(100f);
+            list.Margin = new Padding(0, 0, 16, 0);
+            foreach (var preset in all)
+            {
+                string name = preset.Name;
+                list.Controls.Add(CreateEntry(name, preset == selected, () =>
+                {
+                    Commit();
+                    selectedPreset = name;
+                    Rebuild();
+                }));
+            }
+
+            var add = CreateEntry("+  " + Loc.S("New preset"), false, CreateNewPreset);
+            add.Margin = new Padding(0, 8, 0, 0);
+            list.Controls.Add(add);
+            return list;
+        }
+
+        private Button CreateEntry(string text, bool chosen, Action action)
+        {
+            var entry = chosen ? UIStyles.Buttons.CreatePrimary(text) : UIStyles.Buttons.CreateStandard(text);
+            entry.Height = LibraryControls.ButtonSize;
+            entry.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            entry.TextAlign = ContentAlignment.MiddleLeft;
+            entry.AutoEllipsis = true;
+            entry.Margin = new Padding(0, 0, 0, 4);
+            entry.Click += (sender, args) => Later(action);
+            return entry;
+        }
+
+        private static Control CreateIntroduction()
+        {
+            var text = LibraryControls.CreateText(Loc.S("A preset keeps a layout together with its websites. Create one with \"New preset\"."));
+            text.MaximumSize = new Size(420, 0);
+            return text;
+        }
+
+        private void CreateNewPreset()
+        {
+            Commit();
+            var names = LoadPresets().Select(item => item.Name).ToList();
+            int number = 1;
+            while (names.Any(name => SameName(name, Loc.S("Preset {0}", number))))
+                number++;
+
+            var layout = LayoutOf(currentLayout);
+            var preset = new StreamPreset
+            {
+                Name = Loc.S("Preset {0}", number),
+                LayoutName = layout.DisplayName,
+                StreamUrls = Enumerable.Range(0, layout.CellCount)
+                    .Select(slot => slot < currentAddresses.Count ? currentAddresses[slot] ?? "" : "")
+                    .ToList()
+            };
+
+            if (!presetService.SavePreset(preset, out string problem))
+            {
+                Fail(problem);
+                return;
+            }
+
+            Done(Loc.S("Preset created: {0}", preset.Name));
+            selectedPreset = preset.Name;
+            Rebuild();
+        }
+
+        private Control CreateDetail(StreamPreset preset)
+        {
+            string current = preset.Name;
+            var detail = LibraryControls.CreateTable(100f);
+
+            var name = LibraryControls.CreateField(current, "Preset name");
+            Action rename = () =>
+            {
+                string wanted = name.Text.Trim();
+                if (wanted == current)
+                    return;
+
+                if (!presetService.RenamePreset(current, wanted, out string problem))
+                {
+                    Fail(problem);
+                    name.Text = current;
+                    return;
+                }
+
+                PresetRenamed?.Invoke(current, wanted);
+                current = selectedPreset = wanted;
+                Done(Loc.S("Preset renamed: {0}", wanted));
+                // The list shows the old name.
+                Later(Rebuild);
+            };
+            LibraryControls.OnEnter(name, rename);
+            name.Leave += (sender, args) => rename();
+            Pending.Add(rename);
+
+            var layoutBox = CreateLayoutBox(preset.LayoutName);
+            layoutBox.SelectionChangeCommitted += (sender, args) =>
+            {
+                string chosen = layoutBox.SelectedItem as string;
+                Later(() =>
+                {
+                    Commit();
+                    Change(current, stored =>
+                    {
+                        stored.LayoutName = chosen;
+                        while (stored.StreamUrls.Count < LayoutOf(chosen).CellCount)
+                            stored.StreamUrls.Add("");
+                    });
+                    Rebuild();
+                });
+            };
+
+            var head = LibraryControls.CreateRow(new Control[] { name, layoutBox }, new[] { 100f, 0f });
+            head.ColumnStyles[1] = new ColumnStyle(SizeType.AutoSize);
+            layoutBox.Anchor = AnchorStyles.Left;
+            head.Margin = new Padding(0, 0, 0, 8);
+            detail.Controls.Add(head);
+            detail.Controls.Add(CreateViewGrid(preset, () => current));
+
+            var hint = LibraryControls.CreateText(Loc.S("Changes are saved automatically."));
+            UIStyles.Colors.Follow(hint, () => hint.ForeColor = UIStyles.Colors.TextMuted);
+            hint.Margin = new Padding(0, 4, 0, 12);
+            detail.Controls.Add(hint);
+            detail.Controls.Add(CreateActions(() => current));
+            return detail;
+        }
+
+        private Control CreateViewGrid(StreamPreset preset, Func<string> presetName)
+        {
+            var layout = LayoutOf(preset.LayoutName);
+            var grid = LibraryControls.CreateTable(Enumerable.Repeat(100f / layout.Columns, layout.Columns).ToArray());
+            var sites = siteService?.LoadSites() ?? Array.Empty<StreamSite>();
+            for (int slot = 0; slot < layout.CellCount; slot++)
+                grid.Controls.Add(CreateViewCell(preset, slot, presetName, sites), slot % layout.Columns, slot / layout.Columns);
+            return grid;
+        }
+
+        private Control CreateViewCell(StreamPreset preset, int slot, Func<string> presetName, IReadOnlyList<StreamSite> sites)
+        {
+            string saved = slot < preset.StreamUrls.Count ? preset.StreamUrls[slot] : "";
+            var field = UIStyles.TextBoxes.CreateStandard(saved, "https://example.com/");
+            field.AccessibleName = Loc.S("View {0}", slot + 1);
+            LinkValidation.Watch(field, LinkValidation.IsWebsite);
+            PlaceholderRefit.Apply(field);
+
+            Action store = () =>
+            {
+                string typed = field.Text.Trim();
+                if (typed == saved)
+                    return;
+
+                string address = "";
+                if (typed.Length > 0)
+                {
+                    if (!WebsiteAddress.TryParse(typed, out Uri uri))
+                    {
+                        Fail(Loc.S("Enter a valid HTTP or HTTPS address."));
+                        return;
+                    }
+
+                    address = uri.AbsoluteUri;
+                }
+
+                Change(presetName(), stored =>
+                {
+                    while (stored.StreamUrls.Count <= slot)
+                        stored.StreamUrls.Add("");
+                    stored.StreamUrls[slot] = address;
+                });
+                saved = address;
+                field.Text = address;
+            };
+            LibraryControls.OnEnter(field, store);
+            field.Leave += (sender, args) => store();
+            Pending.Add(store);
+            Action<string> take = address =>
+            {
+                field.Text = address;
+                store();
+            };
+            DroppedTextReader.EnableLinkDrop(field, take);
+
+            var cell = LibraryControls.CreateTable(100f);
+            cell.Dock = DockStyle.Fill;
+            cell.Margin = new Padding(0, 0, 6, 6);
+            cell.Padding = new Padding(8);
+            UIStyles.Colors.Follow(cell, () => cell.BackColor = UIStyles.Colors.BackgroundDarkElevated);
+
+            var label = LibraryControls.CreateText(Loc.S("View {0}", slot + 1));
+            label.Margin = new Padding(0, 0, 0, 4);
+            cell.Controls.Add(label);
+
+            var buttons = sites.Count > 0 ? new Control[] { CreateSitePicker(sites, take) } : new Control[0];
+            var row = LibraryControls.CreateRow(new Control[] { field }, new[] { 100f }, buttons);
+            row.Margin = Padding.Empty;
+            cell.Controls.Add(row);
+            return cell;
+        }
+
+        private static Button CreateSitePicker(IReadOnlyList<StreamSite> sites, Action<string> take)
+        {
+            var menu = UIStyles.ContextMenuStrips.CreateStandard();
+            menu.ShowImageMargin = false;
+            foreach (var site in sites)
+                menu.Items.Add(site.Name, null, (sender, args) => take(site.Url));
+
+            Button picker = null;
+            picker = LibraryControls.Symbol(UIStyles.Buttons.Presets.Down, "Insert quick link",
+                () => menu.Show(picker, new Point(0, picker.Height)));
+            picker.Disposed += (sender, args) => menu.Dispose();
+            return picker;
+        }
+
+        private Control CreateActions(Func<string> presetName)
+        {
+            var buttons = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, Margin = Padding.Empty };
+            buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Load"),
+                () => Later(() => LoadRequested?.Invoke(presetName(), false)), primary: true));
+            // An empty window can just take the preset.
+            if (currentAddresses.Any(address => !string.IsNullOrWhiteSpace(address)))
+                buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Load in a new window"),
+                    () => Later(() => LoadRequested?.Invoke(presetName(), true))));
+
+            TableLayoutPanel row = null;
+            var delete = LibraryControls.TextButton(Loc.S("Delete preset"), () =>
+                LibraryControls.ConfirmDelete(row, Loc.S("Delete preset \"{0}\"?", presetName()),
+                    () => Later(() => Delete(presetName())),
+                    () => Later(Rebuild)));
+
+            row = LibraryControls.CreateRow(new Control[] { buttons }, new[] { 100f }, delete);
+            return row;
+        }
+
+        private void Change(string name, Action<StreamPreset> change)
+        {
+            var preset = LoadPresets().FirstOrDefault(item => SameName(item.Name, name));
+            if (preset == null)
+            {
+                Fail(Loc.S("The selected preset no longer exists."));
+                return;
+            }
+
+            change(preset);
+            if (!presetService.SavePreset(preset, out string problem))
+            {
+                Fail(problem);
+                return;
+            }
+
+            PresetChanged?.Invoke(preset.Name);
+            Done(Loc.S("Preset saved: {0}", preset.Name));
+        }
+
+        private void Delete(string name)
+        {
+            Pending.Clear();
+            if (!presetService.DeletePreset(name))
+            {
+                Fail(Loc.S("The preset could not be deleted."));
+                return;
+            }
+
+            PresetChanged?.Invoke(name);
+            Done(Loc.S("Preset deleted: {0}", name));
+            selectedPreset = null;
+            Rebuild();
+        }
+
+        private ComboBox CreateLayoutBox(string selected)
+        {
+            var box = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
+            box.Items.AddRange(layouts.Select(layout => (object)layout.DisplayName).ToArray());
+            box.SelectedItem = selected;
+            box.Width = 90;
+            UIStyles.Localize(box, c => c.AccessibleName = Loc.S("Multiview layout"));
+            return box;
+        }
+    }
+}

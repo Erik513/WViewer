@@ -85,6 +85,13 @@ namespace WViewer.Localization
             ["Preset name cannot be empty."] = "Der Name des Presets darf nicht leer sein.",
             ["The selected preset no longer exists."] = "Das gewählte Preset existiert nicht mehr.",
 
+            ["View {0}"] = "Ansicht {0}",
+            ["Insert quick link"] = "Schnellzugriff einfügen",
+            ["Load"] = "Laden",
+            ["Changes are saved automatically."] = "Änderungen werden automatisch gespeichert.",
+            ["A preset keeps a layout together with its websites. Create one with \"New preset\"."] = "Ein Preset merkt sich ein Layout mit seinen Websites. Lege mit „Neues Preset“ eines an.",
+            ["Drag a link to sort the list."] = "Zum Sortieren einen Link ziehen.",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",
