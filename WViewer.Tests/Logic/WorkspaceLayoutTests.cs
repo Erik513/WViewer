@@ -31,7 +31,7 @@ namespace WViewer.Tests.Logic
                     {
                         var applyLayout = type.GetMethod("ApplyLayoutSelection", BindingFlags.Instance | BindingFlags.NonPublic);
                         var showSettings = type.GetMethod("ShowSettingsSidebar", BindingFlags.Instance | BindingFlags.NonPublic);
-                        showSettings.Invoke(form, new object[] { false });
+                        showSettings.Invoke(form, null);
                         Assert.DoesNotContain(Descendants(form).OfType<Button>(), button =>
                             button.AccessibleName == "Toggle browser controls");
                         foreach (var name in new[] { "1x1", "2x2", "4x4", "1x2", "1x1" })
@@ -41,8 +41,6 @@ namespace WViewer.Tests.Logic
                             var panels = Descendants(form).OfType<StreamPanel>().OrderBy(panel => (int)panel.Tag).ToList();
                             Assert.Equal(Enumerable.Range(0, layout.CellCount), panels.Select(panel => (int)panel.Tag));
                             Assert.All(panels, panel => Assert.Empty(panel.StreamUrl));
-                            var sidebar = Descendants(form).OfType<WViewer.UI.Forms.WorkspaceSettingsSidebar>().Single();
-                            Assert.Equal(layout.CellCount, sidebar.VisibleStreamAddressCount);
                             if (panels.Count > 1)
                             {
                                 // Swapping two cells moves the controls, so their pages stay loaded.

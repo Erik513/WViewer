@@ -68,11 +68,10 @@ namespace WViewer.Tests.Logic
         [Fact]
         public void TheSettingsScrollWhenTheyAreHigherThanThePanel() => OnUiThread(() =>
         {
-            using (var host = new Form { ClientSize = new Size(900, 360) })
+            using (var host = new Form { ClientSize = new Size(900, 200) })
             {
                 var sidebar = new WorkspaceSettingsSidebar(new StreamLayoutService().SupportedLayouts);
                 host.Controls.Add(sidebar);
-                sidebar.SetStreamAddresses(new string[16], 16);
                 host.CreateControl();
                 sidebar.PerformLayout();
 

@@ -88,6 +88,21 @@ namespace WViewer.Logic.Services
             return streamSiteRepository.SaveSites(NormalizeSites(sites));
         }
 
+        public bool MoveSite(string url, int offset)
+        {
+            string normalizedUrl = NormalizeUrl(url);
+            var sites = LoadSites().ToList();
+            int from = sites.FindIndex(item => string.Equals(item.Url, normalizedUrl, StringComparison.OrdinalIgnoreCase));
+            int to = from + offset;
+            if (from < 0 || to < 0 || to >= sites.Count || to == from)
+                return false;
+
+            var site = sites[from];
+            sites.RemoveAt(from);
+            sites.Insert(to, site);
+            return streamSiteRepository.SaveSites(sites);
+        }
+
         private IEnumerable<StreamSite> NormalizeSites(IEnumerable<StreamSite> sites)
         {
             return (sites ?? Enumerable.Empty<StreamSite>())
@@ -100,7 +115,6 @@ namespace WViewer.Logic.Services
                 .Where(site => !IsRetiredDefaultSite(site))
                 .GroupBy(site => site.Url, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
-                .OrderBy(site => site.Name)
                 .ToList();
         }
 

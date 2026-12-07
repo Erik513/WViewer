@@ -1,4 +1,5 @@
 ﻿using System;
+using WViewer.Logic.Models;
 using System.Drawing;
 using System.Windows.Forms;
 using ErikwnkWFUI;
@@ -34,6 +35,10 @@ namespace WViewer.UI.Controls
         internal event EventHandler BrowserStateChanged;
         internal event EventHandler AddressCompleted;
         internal event EventHandler SettingsRequested;
+        internal event Action<StreamSite, bool> ManageSiteRequested;
+        internal event Action<string> PresetChosen;
+
+        internal void SetStartPresets(System.Collections.Generic.IReadOnlyList<string> names) => linkCard.SetPresets(names);
         internal event Action<StreamPanel, Point> MoveDragged;
         internal event Action<StreamPanel, Point> MoveDropped;
 
@@ -63,6 +68,8 @@ namespace WViewer.UI.Controls
                 ApplyAddress(address);
                 AddressCompleted?.Invoke(this, EventArgs.Empty);
             };
+            linkCard.ManageSiteRequested += (site, delete) => ManageSiteRequested?.Invoke(site, delete);
+            linkCard.PresetChosen += name => PresetChosen?.Invoke(name);
             linkCard.CloseRequested += (sender, args) => HideLinkCard();
 
             WireToolbar();

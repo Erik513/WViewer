@@ -7,7 +7,10 @@ namespace WViewer.Data.Repositories
     /// <summary>What "fullscreen" of a view fills.</summary>
     internal enum FullscreenTarget
     {
+        /// <summary>The whole screen, over the taskbar.</summary>
         Screen,
+
+        /// <summary>Only the window.</summary>
         Window
     }
 
@@ -22,27 +25,46 @@ namespace WViewer.Data.Repositories
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WViewer", "view-settings.txt");
         }
 
-        internal FullscreenTarget LoadFullscreenTarget()
+        // One value per line: the fullscreen target, whether the title bar hides itself, whether maximizing covers the taskbar.
+        internal FullscreenTarget LoadFullscreenTarget() =>
+            Enum.TryParse(ReadLine(0), true, out FullscreenTarget target) ? target : FullscreenTarget.Screen;
+
+        internal bool LoadHideTitleBar() => bool.TryParse(ReadLine(1), out bool hide) && hide;
+
+        internal bool LoadMaximizeCoversTaskbar() => bool.TryParse(ReadLine(2), out bool covers) && covers;
+
+        internal void SaveFullscreenTarget(FullscreenTarget target) =>
+            Save(target, LoadHideTitleBar(), LoadMaximizeCoversTaskbar());
+
+        internal void SaveHideTitleBar(bool hide) =>
+            Save(LoadFullscreenTarget(), hide, LoadMaximizeCoversTaskbar());
+
+        internal void SaveMaximizeCoversTaskbar(bool covers) =>
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), covers);
+
+        private string ReadLine(int index)
         {
             try
             {
-                return File.Exists(path) && Enum.TryParse(File.ReadAllText(path).Trim(), true, out FullscreenTarget target)
-                    ? target
-                    : FullscreenTarget.Screen;
+                if (!File.Exists(path))
+                    return string.Empty;
+
+                string[] lines = File.ReadAllLines(path);
+                return index < lines.Length ? lines[index].Trim() : string.Empty;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 UiLog.LogError("Could not read the view settings", ex);
-                return FullscreenTarget.Screen;
+                return string.Empty;
             }
         }
 
-        internal void SaveFullscreenTarget(FullscreenTarget target)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar)
         {
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllText(path, target.ToString());
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString() });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

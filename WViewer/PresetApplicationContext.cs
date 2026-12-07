@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using WViewer.Data.Interfaces;
+using WViewer.Logic.Models;
 using WViewer.UI.Forms;
 
 namespace WViewer
@@ -22,7 +23,7 @@ namespace WViewer
 
             foreach (var form in formList)
             {
-                form.WebsiteWindowRequested += ShowWindow;
+                Watch(form);
             }
 
             if (formList.Count > 0)
@@ -36,6 +37,24 @@ namespace WViewer
 
             if (openFormCount == 0)
                 ExitThread();
+        }
+
+        private void Watch(MainForm form)
+        {
+            form.WebsiteWindowRequested += ShowWindow;
+            form.PresetWindowRequested += ShowPresetWindow;
+        }
+
+        private void ShowPresetWindow(MainForm source, StreamPreset preset)
+        {
+            var form = CompositionRoot.CreateMainForm(preset);
+            Watch(form);
+            // The remembered position is the one of the first window: a further one opens a bit beside its source.
+            form.RememberBoundsKey = null;
+            form.StartPosition = FormStartPosition.Manual;
+            form.Location = new System.Drawing.Point(source.Left + 32, source.Top + 32);
+            form.TopMost = source.TopMost;
+            ShowWindow(form);
         }
 
         private void ShowWindow(Form form)

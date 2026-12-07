@@ -21,6 +21,17 @@ namespace WViewer.UI.Controls
             return window != IntPtr.Zero && (window == control.Handle || IsChild(control.Handle, window));
         }
 
+        /// <summary>True when the window under the point belongs to this program (a dialog, a menu).</summary>
+        internal static bool IsOverOwnProcess(Point screen)
+        {
+            IntPtr window = WindowFromPoint(screen);
+            if (window == IntPtr.Zero)
+                return false;
+
+            GetWindowThreadProcessId(window, out int process);
+            return process == Environment.ProcessId;
+        }
+
         internal static bool IsPrimaryButtonDown()
         {
             const int swapButtons = 23, leftButton = 1, rightButton = 2;
@@ -30,6 +41,9 @@ namespace WViewer.UI.Controls
 
         [DllImport("user32.dll")]
         private static extern IntPtr WindowFromPoint(Point point);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowThreadProcessId(IntPtr window, out int process);
 
         [DllImport("user32.dll")]
         private static extern bool IsChild(IntPtr parent, IntPtr child);

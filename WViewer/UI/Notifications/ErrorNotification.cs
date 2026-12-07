@@ -58,19 +58,22 @@ namespace WViewer.UI.Notifications
             return result == DialogResult.Yes;
         }
 
+        // A toast over the window it concerns; without any window yet only a message box can be seen.
         private static void ShowCustomMessage(
             string message,
             string title,
             MessageBoxIcon icon,
             Control parent)
         {
-            MessageBox.Show(
-                message,
-                title,
-                MessageBoxButtons.OK,
-                icon,
-                parent?.FindForm(),
-                size: FormSize.Medium);
+            Form owner = parent?.FindForm() ?? (Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null);
+            if (owner == null || !owner.Visible)
+            {
+                MessageBox.Show(message, title, MessageBoxButtons.OK, icon, owner, size: FormSize.Medium);
+                return;
+            }
+
+            ToastNotification.Show(message, owner,
+                icon == MessageBoxIcon.Error ? ToastIcon.Error : icon == MessageBoxIcon.Warning ? ToastIcon.Warning : ToastIcon.Info);
         }
     }
 }

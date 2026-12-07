@@ -28,6 +28,11 @@ namespace WViewer.UI.Forms
         internal event Action<Form> WebsiteWindowRequested;
 #pragma warning restore CS0067
         private WorkspaceSettingsSidebar settingsSidebar;
+        private LibraryView library;
+        internal event Action<MainForm, StreamPreset> PresetWindowRequested;
+        private bool libraryOpen;
+        // The stored loaded preset was edited: the window takes it over when the page closes and must not save over it.
+        private bool activePresetStale;
         private Panel workspace;
         private Panel workspaceContent;
         private TableLayoutPanel streamLayoutPanel;
@@ -97,6 +102,8 @@ namespace WViewer.UI.Forms
             LoadPresetState(preset ?? StreamPreset.CreateEmptyStartupPreset());
             isPresetLoaded = !string.IsNullOrWhiteSpace(activePresetName);
             fullscreenTarget = viewSettings.LoadFullscreenTarget();
+            hideTitleBar = viewSettings.LoadHideTitleBar();
+            maximizeCoversTaskbar = viewSettings.LoadMaximizeCoversTaskbar();
             CreateIntegratedUI();
             Shown += (sender, args) =>
             {
@@ -131,7 +138,7 @@ namespace WViewer.UI.Forms
 
         private void SavePresetState(bool showToast = true)
         {
-            if (isRestoringPreset || !isPresetLoaded || string.IsNullOrWhiteSpace(activePresetName) || presetService == null)
+            if (isRestoringPreset || activePresetStale || !isPresetLoaded || string.IsNullOrWhiteSpace(activePresetName) || presetService == null)
                 return;
 
             if (fullscreenController.IsActive && fullscreenController.Panel != null)
@@ -163,7 +170,7 @@ namespace WViewer.UI.Forms
             }
             else if (showToast && !isFormClosing)
             {
-                ShowInfoMessage(errorMessage ?? Loc.S("The preset could not be saved."), Loc.S("Save preset"));
+                ToastNotification.Show(errorMessage ?? Loc.S("The preset could not be saved."), this, ToastIcon.Error);
             }
         }
 
@@ -255,20 +262,20 @@ namespace WViewer.UI.Forms
             ShowSettingsSidebar();
         }
 
-        private void ShowSettingsSidebar(bool focusPresets = false)
+        private void ShowSettingsSidebar()
         {
             if (settingsSidebar == null)
             {
                 settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts);
-                settingsSidebar.NonePresetSelected += (sender, args) => ReturnToStartupPage();
-                settingsSidebar.CreatePresetRequested += (sender, args) => CreateNewPresetFromUserInput();
-                settingsSidebar.PresetSelected += SettingsForm_PresetSelected;
-                settingsSidebar.RenamePresetRequested += SettingsForm_RenamePresetRequested;
-                settingsSidebar.DeletePresetRequested += SettingsForm_DeletePresetRequested;
+                settingsSidebar.EditRequested += ToggleLibrary;
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
                 settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
                 settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
                 settingsSidebar.SetFullscreenTarget(fullscreenTarget);
+                settingsSidebar.SetHideTitleBar(hideTitleBar);
+                settingsSidebar.HideTitleBarChanged += SetHideTitleBar;
+                settingsSidebar.SetCoverTaskbar(maximizeCoversTaskbar);
+                settingsSidebar.CoverTaskbarChanged += SetMaximizeCoversTaskbar;
                 settingsSidebar.FullscreenTargetChanged += target =>
                 {
                     fullscreenTarget = target;
@@ -276,31 +283,151 @@ namespace WViewer.UI.Forms
                     // A view that is in fullscreen stays so and changes over to the new kind at once.
                     FullScreen = fullscreenController.IsActive && target == FullscreenTarget.Screen;
                 };
-                settingsSidebar.StreamAddressSubmitted += (slot, input) =>
-                {
-                    if (TrySetPanelAddress(slot, input))
-                        settingsSidebar.SetStreamAddress(slot, GetPanelBySlot(slot)?.StreamUrl);
-                };
                 workspace.Controls.Add(settingsSidebar);
+                CreateLibrary();
             }
 
             RefreshSettingsFormState();
             CompositionRoot.ShowPendingUpdate(settingsSidebar.VersionBar);
 
             settingsSidebar.Show();
-            if (focusPresets)
-                settingsSidebar.FocusPresets();
+        }
+
+        private void ToggleLibrary(LibraryPage page)
+        {
+            if (libraryOpen && library.Page == page)
+                HideLibrary();
+            else
+                ShowLibrary(page);
+        }
+
+        private void ShowLibrary(LibraryPage page)
+        {
+            libraryOpen = true;
+            library.ShowPage(page);
+            ReloadLibrary();
+            library.Show();
+            library.BringToFront();
+            settingsSidebar.SetEditable(false);
+        }
+
+        private void ReloadLibrary()
+        {
+            UpdateStreamUrlsList();
+            library.Reload(isPresetLoaded ? activePresetName : null, currentLayoutName,
+                streamUrls.Take(rows * columns).ToList());
+        }
+
+        private void HideLibrary()
+        {
+            if (!libraryOpen)
+                return;
+
+            library.Commit();
+            libraryOpen = false;
+            library.Hide();
+            settingsSidebar.SetEditable(true);
+            ApplyPresetChanges();
+            UpdateStartPage();
+        }
+
+        private void ApplyPresetChanges()
+        {
+            if (!activePresetStale)
+                return;
+
+            activePresetStale = false;
+            var preset = FindPreset(activePresetName);
+            if (preset == null)
+                ReturnToStartupPage();
+            else
+                LoadPresetIntoWindow(preset, false);
+        }
+
+        private StreamPreset FindPreset(string name) => presetService.LoadPresets()
+            .FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        // An empty window of one view offers the presets next to the quick links.
+        private void UpdateStartPage()
+        {
+            if (streamLayoutPanel == null)
+                return;
+
+            var cells = Cells();
+            bool start = cells.Length == 1 && string.IsNullOrWhiteSpace(cells[0].StreamUrl);
+            IReadOnlyList<string> names = start
+                ? presetService.LoadPresets().Select(preset => preset.Name)
+                    .Where(name => !string.IsNullOrWhiteSpace(name)).OrderBy(name => name).ToList()
+                : (IReadOnlyList<string>)Array.Empty<string>();
+            foreach (var cell in cells)
+                cell.SetStartPresets(names);
+        }
+
+        // Another window may have changed the presets.
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            UpdateStartPage();
+        }
+
+        private void LoadPresetByName(string name, bool newWindow)
+        {
+            HideLibrary();
+            var preset = FindPreset(name);
+            if (preset == null)
+                return;
+
+            if (newWindow)
+                PresetWindowRequested?.Invoke(this, preset);
+            else
+                LoadPresetIntoWindow(preset);
+        }
+
+        private void CreateLibrary()
+        {
+            library = new LibraryView(presetService, streamSiteService, streamLayoutService.SupportedLayouts) { Visible = false };
+            library.CloseRequested += (sender, args) => HideLibrary();
+            library.LoadRequested += LoadPresetByName;
+            library.PresetChanged += name =>
+            {
+                if (isPresetLoaded && string.Equals(activePresetName, name, StringComparison.OrdinalIgnoreCase))
+                    activePresetStale = true;
+            };
+            library.PresetRenamed += (oldName, newName) =>
+            {
+                if (isPresetLoaded && string.Equals(activePresetName, oldName, StringComparison.OrdinalIgnoreCase))
+                {
+                    activePresetName = newName;
+                    UpdateWindowTitle();
+                }
+            };
+            workspaceContent.Controls.Add(library);
+        }
+
+        private void ManageSites(StreamSite site, bool delete)
+        {
+            ShowSettingsSidebar();
+            ShowLibrary(LibraryPage.QuickLinks);
+            library.FocusSite(site, delete);
         }
 
         private void HideSettingsSidebar()
         {
             settingsSidebar.Hide();
+            HideLibrary();
             GetActivePanel()?.StreamControl?.FocusBrowser();
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == Keys.Escape && settingsSidebar?.ContainsFocus == true)
+            // Escape closes the editing page first, then the settings.
+            if (keyData == Keys.Escape && libraryOpen)
+            {
+                HideLibrary();
+                return true;
+            }
+
+            if (keyData == Keys.Escape && (settingsSidebar?.ContainsFocus == true || library?.ContainsFocus == true))
             {
                 HideSettingsSidebar();
                 return true;
@@ -343,25 +470,8 @@ namespace WViewer.UI.Forms
             if (settingsSidebar == null)
                 return;
 
-            settingsSidebar.SetPresets(presetService.LoadPresets(), activePresetName, isPresetLoaded);
             settingsSidebar.SetSelectedLayout(currentLayoutName);
             settingsSidebar.SetTopMost(TopMost);
-            settingsSidebar.SetStreamAddresses(streamUrls, rows * columns);
-        }
-
-        private void SettingsForm_PresetSelected(string selectedPresetName)
-        {
-            if (isRestoringPreset || string.IsNullOrWhiteSpace(selectedPresetName))
-                return;
-
-            var preset = presetService
-                .LoadPresets()
-                .FirstOrDefault(item => string.Equals(item.Name, selectedPresetName, StringComparison.OrdinalIgnoreCase));
-
-            if (preset == null)
-                return;
-
-            LoadPresetIntoWindow(preset);
         }
 
         private void SettingsForm_LayoutSelected(StreamLayoutOption layout)
@@ -370,79 +480,6 @@ namespace WViewer.UI.Forms
                 return;
 
             ApplyLayoutSelection(layout);
-        }
-
-        private void SettingsForm_RenamePresetRequested(string presetName)
-        {
-            if (string.IsNullOrWhiteSpace(presetName))
-                return;
-
-            string newName = PromptForPresetName(Loc.S("Rename preset"), Loc.S("Preset name"), presetName, Loc.S("Rename"));
-            if (string.IsNullOrWhiteSpace(newName))
-            {
-                RefreshSettingsFormState();
-                return;
-            }
-
-            newName = newName.Trim();
-            if (IsReservedPresetName(newName))
-            {
-                ShowInfoMessage(Loc.S("This preset name is reserved."), Loc.S("Invalid name"));
-                RefreshSettingsFormState();
-                return;
-            }
-
-            if (!presetService.RenamePreset(presetName, newName, out string errorMessage))
-            {
-                ShowInfoMessage(errorMessage ?? Loc.S("The preset could not be renamed."), Loc.S("Rename preset"));
-                RefreshSettingsFormState();
-                return;
-            }
-
-            if (string.Equals(activePresetName, presetName, StringComparison.OrdinalIgnoreCase))
-            {
-                activePresetName = newName;
-                UpdateWindowTitle();
-            }
-
-            RefreshSettingsFormState();
-            ToastNotification.Show(Loc.S("Preset renamed: {0}", newName), this);
-        }
-
-        private void SettingsForm_DeletePresetRequested(string presetName)
-        {
-            if (string.IsNullOrWhiteSpace(presetName))
-                return;
-
-            var result = ErikwnkWFUI.Forms.MessageBox.Show(
-                Loc.S("Delete preset \"{0}\"?", presetName),
-                Loc.S("Delete preset"),
-                ErikwnkWFUI.Forms.MessageBoxButtons.YesNo,
-                ErikwnkWFUI.Forms.MessageBoxIcon.Warning,
-                this,
-                size: ErikwnkWFUI.Forms.FormSize.Small);
-
-            if (result != DialogResult.Yes)
-            {
-                RefreshSettingsFormState();
-                return;
-            }
-
-            bool deletedActivePreset = string.Equals(activePresetName, presetName, StringComparison.OrdinalIgnoreCase);
-
-            if (!presetService.DeletePreset(presetName))
-            {
-                ShowInfoMessage(Loc.S("The preset could not be deleted."), Loc.S("Delete preset"));
-                RefreshSettingsFormState();
-                return;
-            }
-
-            ToastNotification.Show(Loc.S("Preset deleted: {0}", presetName), this);
-
-            if (deletedActivePreset)
-                ReturnToStartupPage(false, false);
-            else
-                RefreshSettingsFormState();
         }
 
         private void LoadPresetIntoWindow(StreamPreset preset, bool showToast = true)
@@ -492,7 +529,7 @@ namespace WViewer.UI.Forms
                 RefreshSettingsFormState();
 
                 if (showToast)
-                    ToastNotification.Show(Loc.S("No preset selected"), this);
+                    ToastNotification.Show(Loc.S("No preset selected"), this, ToastIcon.Info);
             }
             finally
             {
@@ -500,91 +537,6 @@ namespace WViewer.UI.Forms
             }
         }
 
-
-        private void CreateNewPresetFromUserInput()
-        {
-            string presetName = PromptForPresetName(Loc.S("New preset"), Loc.S("Preset name"), string.Empty, Loc.S("Create"));
-            if (string.IsNullOrWhiteSpace(presetName))
-            {
-                RefreshSettingsFormState();
-                return;
-            }
-
-            presetName = presetName.Trim();
-
-            if (IsReservedPresetName(presetName))
-            {
-                ShowInfoMessage(Loc.S("This preset name is reserved."), Loc.S("Invalid name"));
-                RefreshSettingsFormState();
-                return;
-            }
-
-            if (presetService.LoadPresets().Any(item => string.Equals(item.Name, presetName, StringComparison.OrdinalIgnoreCase)))
-            {
-                ShowInfoMessage(Loc.S("A preset with this name already exists."), Loc.S("Preset exists"));
-                RefreshSettingsFormState();
-                return;
-            }
-
-            var preset = new StreamPreset
-            {
-                Name = presetName,
-                LayoutName = currentLayoutName,
-                StreamUrls = new List<string>(streamUrls)
-            };
-
-            if (!streamLayoutService.TryGetLayout(preset.LayoutName, out var layout))
-            {
-                layout = streamLayoutService.SupportedLayouts.First();
-                preset.LayoutName = layout.DisplayName;
-            }
-
-            streamLayoutService.EnsureCapacity(preset.StreamUrls, layout.Rows * layout.Columns);
-
-            if (!presetService.SavePreset(preset, out string errorMessage))
-            {
-                ShowInfoMessage(errorMessage ?? Loc.S("The preset could not be created."), Loc.S("Create preset"));
-                RefreshSettingsFormState();
-                return;
-            }
-
-            ToastNotification.Show(Loc.S("Preset created: {0}", presetName), this);
-
-            RefreshSettingsFormState();
-            LoadPresetIntoWindow(preset, false);
-        }
-
-        private string PromptForPresetName(string title, string labelText, string initialName, string acceptText)
-        {
-            using (var dialog = UIStyles.Forms.CreateInputStandard(labelText, title, initialName ?? string.Empty, placeholder: Loc.S("Preset name")))
-            {
-                dialog.OkButtonText = acceptText;
-                dialog.TrimValue = true;
-                dialog.Validator = name => IsReservedPresetName(name) ? Loc.S("This preset name is reserved.") : null;
-
-                return dialog.ShowDialog(this) == DialogResult.OK
-                    ? dialog.Value
-                    : string.Empty;
-            }
-        }
-
-        private static bool IsReservedPresetName(string presetName)
-        {
-            // The names the sidebar shows for "no preset" in either language.
-            return new[] { WorkspaceSettingsSidebar.NonePresetText, WorkspaceSettingsSidebar.CreatePresetText, "Keine", "Neues Preset..." }
-                .Any(reserved => string.Equals(presetName, reserved, StringComparison.OrdinalIgnoreCase));
-        }
-
-        private void ShowInfoMessage(string message, string title)
-        {
-            ErikwnkWFUI.Forms.MessageBox.Show(
-                message,
-                title,
-                ErikwnkWFUI.Forms.MessageBoxButtons.OK,
-                ErikwnkWFUI.Forms.MessageBoxIcon.Info,
-                this,
-                size: ErikwnkWFUI.Forms.FormSize.Small);
-        }
 
         private void CreateStreamLayoutArea()
         {
@@ -628,6 +580,8 @@ namespace WViewer.UI.Forms
 
             streamPanel.UrlChanged += OnStreamUrlChanged;
             streamPanel.SettingsRequested += (sender, args) => ToggleSettingsSidebar();
+            streamPanel.ManageSiteRequested += ManageSites;
+            streamPanel.PresetChosen += name => LoadPresetByName(name, false);
             streamPanel.MoveDragged += OnCellMoveDragged;
             streamPanel.MoveDropped += OnCellMoveDropped;
             streamPanel.BrowserFocused += (sender, args) =>
@@ -731,9 +685,10 @@ namespace WViewer.UI.Forms
             }
 
             foreach (var panel in panelsToDispose)
-                panel.Dispose();
+                SafeDispose.Run(panel);
             if (activeStreamPanel?.Parent != streamLayoutPanel)
                 activeStreamPanel = null;
+            UpdateStartPage();
         }
         private void UpdateStreamUrlsList()
         {
@@ -772,9 +727,8 @@ namespace WViewer.UI.Forms
             WViewer.Diagnostics.UiLog.WriteLine($"Stream URL geändert: {newUrl}");
 
             UpdateStreamUrlsList();
-            if (sender is StreamPanel changed && changed.Tag is int slot)
-                settingsSidebar?.SetStreamAddress(slot, newUrl);
             SavePresetState();
+            UpdateStartPage();
         }
         // ========== 5. LAYOUT MANAGEMENT ==========
         internal void ApplyLayoutSelection(StreamLayoutOption dimensions)
@@ -794,8 +748,8 @@ namespace WViewer.UI.Forms
 
             UpdateStreamLayout();
 
-            RefreshSettingsFormState();
             SavePresetState();
+            RefreshSettingsFormState();
         }
 
         // ========== 6. FULLSCREEN METHODS ==========
@@ -833,7 +787,11 @@ namespace WViewer.UI.Forms
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             isFormClosing = true;
+            if (libraryOpen)
+                library.Commit();
             SavePresetState(false);
+            // The window position is remembered on closing: not the one of a fullscreen view.
+            ExitStreamFullscreen();
             base.OnFormClosing(e);
         }
 

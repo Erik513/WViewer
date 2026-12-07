@@ -1,0 +1,13 @@
+# Issues found in ErikwnkWFUI / ErikwnkCore
+
+Collected while working on WViewer. The section below is ready for `ErikwnkWFUI/docs/MIGRATION-FEEDBACK.md`
+(it replaces "Not migrated yet." under "### WViewer"). When an issue is fixed, remove its workaround and entry.
+
+### WViewer
+
+Migrated (.NET 8, `ProjectReference`, library UI). Found 2026-12-07 with library commit `b89941a`; paths are relative to `WViewer/WViewer`.
+
+- **`TextField` placeholder is cut off after the box grows** (`UIStyles.TextBoxes.CreateStandard`; verified by measuring the shield region). Expected: the placeholder uses the whole width; got 38 px in a 356 px box. Trigger: create an empty field with a placeholder and let a `TableLayoutPanel` widen it (`UI/Controls/LibraryView.cs:233,631`). Likely cause (read, fix not tried): `TextField.InnerButton.cs` `ApplyInnerMargin()` calls `UpdateShield()` before `EM_SETMARGINS`. Workaround: `UI/Controls/PlaceholderRefit.cs` (used in `LibraryView`, `CellToolbar.cs:70`, `LinkCard.cs:79`; test `PlaceholderTests`).
+- **Dialogs open behind an owner with `TopMost = true`** (not verified). Expected: in front of the owner. Trigger: main window "always on top", then open a dialog; seen with `UIStyles.Forms.CreateOptionsStandard` + `FitToContent()` + `ShowDialog(owner)` (formerly in `UI/Controls/LinkCard.cs`, replaced since). Assumed cause: the handle exists before the owner is set. Toasts may be affected too. Workaround: `UI/Forms/MainForm.TopMost.cs` (raises modal forms and `ToastForm`s on `Application.Idle`).
+- **`InvalidOperationException` on disposing a `TextField` while the app runs, debugger attached** (not verified; may be WinForms, not reproducible in tests). Expected: no exception. Trigger: dispose a container with text fields (layout change `UI/Forms/MainForm.cs:757`; rebuilding a list `UI/Controls/LibraryView.cs:309`). Message: "Cross-thread operation not valid" (German runtime), although on the UI thread. Stack: `Control.get_Handle` <- `PInvoke.SHAutoComplete` <- `TextBox.Dispose` <- `TextField.Dispose` (`TextField.cs:241`) <- `Control.Dispose` of the container. Workaround: `UI/Controls/SafeDispose.cs` (switches `CheckForIllegalCrossThreadCalls` off for the call).
+- **`TextField` in a scrolling panel keeps a dark box at its right edge** (not verified; seen on screen only). Expected: rows scrolled into view are painted completely. Trigger: `PropertyTable` with text fields inside an `AutoScroll` panel, scroll up and down (`UI/Forms/SettingsSidebar.cs`; the sidebar has no text fields anymore). Assumed: the window of `TextField.Shield.cs` is not repainted. Workaround: `UI/Forms/SettingsSidebar.cs:51` (`scroll.Invalidate(true)` on every move).

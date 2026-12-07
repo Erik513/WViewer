@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using WViewer.Logic.Services;
 using WViewer.UI.Controls;
 
 namespace WViewer.UI.Forms
@@ -16,6 +17,7 @@ namespace WViewer.UI.Forms
         private Point lastPointer;
         private bool buttonWasDown;
         private bool dragFromOutside;
+        private bool draggingIn;
         private long buttonReleasedAt;
         private Point dragOrigin;
 
@@ -34,6 +36,7 @@ namespace WViewer.UI.Forms
                 return;
 
             Point pointer = Cursor.Position;
+            UpdateTitleBar(pointer);
             bool moved = pointer != lastPointer;
             lastPointer = pointer;
 
@@ -41,7 +44,9 @@ namespace WViewer.UI.Forms
             if (down && !buttonWasDown)
             {
                 // A drag that starts in another program is the only one that can bring a link from outside.
-                dragFromOutside = !PointerProbe.IsOver(this, pointer);
+                // Our own dialogs and menus are windows of their own, but not outside.
+                dragFromOutside = !PointerProbe.IsOver(this, pointer) && !PointerProbe.IsOverOwnProcess(pointer);
+                draggingIn = false;
                 dragOrigin = pointer;
             }
             else if (!down)
@@ -60,9 +65,11 @@ namespace WViewer.UI.Forms
             }
             buttonWasDown = down;
 
-            bool draggingIn = dragFromOutside &&
+            // Only movement with the button held is a drag: moving on after a click elsewhere is not.
+            if (down && dragFromOutside &&
                 (Math.Abs(pointer.X - dragOrigin.X) > SystemInformation.DragSize.Width ||
-                 Math.Abs(pointer.Y - dragOrigin.Y) > SystemInformation.DragSize.Height);
+                 Math.Abs(pointer.Y - dragOrigin.Y) > SystemInformation.DragSize.Height))
+                draggingIn = true;
 
             foreach (var cell in Cells())
             {
@@ -70,10 +77,10 @@ namespace WViewer.UI.Forms
                     continue;
 
                 bool over = PointerProbe.IsOver(cell, pointer);
-                if (dragFromOutside)
+                if (dragFromOutside && draggingIn)
                 {
                     cell.CloseOverlay();
-                    if (draggingIn && over)
+                    if (over)
                         cell.ShowDropTarget();
                     else
                         cell.HideDropTarget();
@@ -88,6 +95,28 @@ namespace WViewer.UI.Forms
         }
 
         private bool isSwapping;
+        private bool hideTitleBar;
+        private readonly TitleBarAutoHide titleBarAutoHide = new TitleBarAutoHide();
+
+        private void UpdateTitleBar(Point pointer)
+        {
+            // In fullscreen there is no title bar at all; a held button (moving or resizing the window) changes nothing.
+            if (!hideTitleBar || FullScreen || PointerProbe.IsPrimaryButtonDown())
+                return;
+
+            int? fromTop = PointerProbe.IsOver(this, pointer) ? pointer.Y - Top : (int?)null;
+            bool show = titleBarAutoHide.Update(fromTop, TitleBar.Height, Environment.TickCount64);
+            if (TitleBar.Visible != show)
+                TitleBar.Visible = show;
+        }
+
+        private void SetHideTitleBar(bool hide)
+        {
+            hideTitleBar = hide;
+            viewSettings.SaveHideTitleBar(hide);
+            if (!hide && !FullScreen)
+                TitleBar.Visible = true;
+        }
 
         private StreamPanel CellAt(Point screen) => Cells()
             .FirstOrDefault(cell => cell.Visible && cell.RectangleToScreen(cell.ClientRectangle).Contains(screen));

@@ -55,6 +55,7 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
             clear = Create(UIStyles.Symbols.Close, "Close page", () => ClearClicked?.Invoke(this, EventArgs.Empty));
 
             address = UIStyles.TextBoxes.CreateStandard("", Loc.S("Website address"));
+            UIStyles.Localize(address, a => ((ErikwnkWFUI.Controls.TextField)a).Placeholder = Loc.S("Website address"));
             address.KeyDown += (sender, args) =>
             {
                 if (args.KeyCode != Keys.Enter)
@@ -65,6 +66,8 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
             };
             DroppedTextReader.EnableLinkDrop(address, text => AddressSubmitted?.Invoke(text));
             Controls.Add(address);
+            LinkValidation.Watch(address);
+            PlaceholderRefit.Apply(address);
             // Disposing a TextBox asks for its window, even one that never had it (a panel that was never opened). Make
             // it now, on the UI thread, so that this cannot happen while the cell is being removed.
             _ = address.Handle;
@@ -141,21 +144,22 @@ UIStyles.Symbols.Menu, "Drag to swap with another view", null);
             x = Place(forward, items.Forward, x);
             x = Place(reload, items.Reload, x);
 
-            int trailing = ((items.Player ? 1 : 0) + (items.Fullscreen ? 1 : 0) + (items.Clear ? 1 : 0)) * CellToolbarItems.ButtonSlot;
+            // The right group ends at the edge of the cell, with fullscreen always the last button.
+            int trailing = ((items.Link ? 1 : 0) + (items.Player ? 1 : 0) + (items.Clear ? 1 : 0) + (items.Fullscreen ? 1 : 0))
+                * CellToolbarItems.ButtonSlot;
+            int right = Math.Max(x, cellWidth - Inset - trailing + (CellToolbarItems.ButtonSlot - ButtonSize));
             address.Visible = items.Address;
             if (items.Address)
             {
-                int fieldWidth = Math.Max(0, cellWidth - Inset - trailing - x - 2);
-                address.SetBounds(x, (Height - address.Height) / 2, fieldWidth, address.Height);
+                address.SetBounds(x, (Height - address.Height) / 2, Math.Max(0, right - x - 2), address.Height);
                 if (!address.ContainsFocus && address.Text != currentAddress)
                     address.Text = currentAddress;
-                x += fieldWidth + 2;
             }
 
-            x = Place(link, items.Link, x);
-            x = Place(player, items.Player, x);
-            x = Place(fullscreen, items.Fullscreen, x);
-            Place(clear, items.Clear, x);
+            right = Place(link, items.Link, right);
+            right = Place(player, items.Player, right);
+            right = Place(clear, items.Clear, right);
+            Place(fullscreen, items.Fullscreen, right);
 
             back.Enabled = canGoBack;
             forward.Enabled = canGoForward;

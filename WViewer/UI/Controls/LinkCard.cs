@@ -19,6 +19,7 @@ namespace WViewer.UI.Controls
     {
         private const int MaximumWidth = 480;
         private const int MaximumHeight = 260;
+        private const int MaximumHeightWithPresets = 380;
         private const int Inset = 12;
         private const int ActionSize = 32;
 
@@ -38,11 +39,17 @@ namespace WViewer.UI.Controls
         private readonly FlowLayoutPanel tiles;
 
         private bool tilesStale = true;
+        private IReadOnlyList<string> presets = Array.Empty<string>();
+        internal event Action<string> PresetChosen;
         private bool addressShown = true;
         private int topInset;
 
         internal event Action<string> AddressChosen;
         internal event EventHandler CloseRequested;
+        /// <summary>Quick links are edited in the settings; null asks for a new one, true to delete the given one.</summary>
+        internal event Action<StreamSite, bool> ManageSiteRequested;
+
+        internal static void NotifySitesChanged() => SitesChanged?.Invoke(null, EventArgs.Empty);
 
         internal LinkCard(IUrlValidator urlValidator, IStreamSiteService siteService)
         {
@@ -52,7 +59,11 @@ namespace WViewer.UI.Controls
             UIStyles.Colors.Follow(this, () => BackColor = UIStyles.Colors.BackgroundDark);
 
             address = UIStyles.TextBoxes.CreateStandard("", Loc.S("Paste or enter a link"));
-            UIStyles.Localize(address, a => a.AccessibleName = Loc.S("Website address"));
+            UIStyles.Localize(address, a =>
+            {
+                a.AccessibleName = Loc.S("Website address");
+                ((ErikwnkWFUI.Controls.TextField)a).Placeholder = Loc.S("Paste or enter a link");
+            });
             address.KeyDown += (sender, args) =>
             {
                 if (args.KeyCode == Keys.Enter)
@@ -67,6 +78,8 @@ namespace WViewer.UI.Controls
                 }
             };
             DroppedTextReader.EnableLinkDrop(address, Submit, allowFiles: true);
+            LinkValidation.Watch(address);
+            PlaceholderRefit.Apply(address);
 
             open = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Forward), "Open", () => Submit(address.Text));
             close = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Close), "Close",
@@ -98,6 +111,18 @@ namespace WViewer.UI.Controls
             Arrange();
         }
 
+        /// <summary>The saved presets, offered above the quick links; empty offers none.</summary>
+        internal void SetPresets(IReadOnlyList<string> names)
+        {
+            if (presets.SequenceEqual(names))
+                return;
+
+            presets = names.ToList();
+            // Also while hidden: the card of a window that is not shown yet counts as hidden.
+            ReloadTiles();
+            Arrange();
+        }
+
         internal void ShowFor(string currentAddress, bool closable)
         {
             address.Text = currentAddress ?? string.Empty;
@@ -122,7 +147,7 @@ namespace WViewer.UI.Controls
                 return;
 
             int width = Math.Max(0, Math.Min(MaximumWidth, Parent.ClientSize.Width - 16));
-            int height = Math.Max(0, Math.Min(MaximumHeight, Parent.ClientSize.Height - topInset - 16));
+            int height = Math.Max(0, Math.Min(presets.Count > 0 ? MaximumHeightWithPresets : MaximumHeight, Parent.ClientSize.Height - topInset - 16));
             SetBounds((Parent.ClientSize.Width - width) / 2, topInset + (Parent.ClientSize.Height - topInset - height) / 2, width, height);
 
             int right = width - Inset;
@@ -185,18 +210,46 @@ namespace WViewer.UI.Controls
                 control.Dispose();
             }
 
+            if (presets.Count > 0)
+            {
+                AddHeading("Presets");
+                foreach (string name in presets)
+                {
+                    var tile = UIStyles.Buttons.CreatePrimary(name);
+                    tile.Size = new Size(132, ActionSize);
+                    tile.Margin = new Padding(0, 0, 6, 6);
+                    tile.AutoEllipsis = true;
+                    // Loading builds these tiles anew: finish the click first.
+                    tile.Click += (sender, args) => BeginInvoke(new Action(() => PresetChosen?.Invoke(name)));
+                    tiles.Controls.Add(tile);
+                }
+
+                tiles.SetFlowBreak(tiles.Controls[tiles.Controls.Count - 1], true);
+                AddHeading("Quick links");
+            }
+
             var sites = LoadSites();
             foreach (var site in sites)
                 tiles.Controls.Add(CreateTile(site));
 
             if (siteService != null)
             {
-                var add = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Add), "Add site", () => EditSite(null));
+                var add = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Add), "Add site", () => RequestManage(null, false));
                 add.Margin = new Padding(0, 0, 6, 6);
                 tiles.Controls.Add(add);
             }
 
             icons.BeginLoad(tiles, sites);
+        }
+
+        private void AddHeading(string english)
+        {
+            var heading = UIStyles.Labels.CreateStandard(Loc.S(english));
+            UIStyles.Localize(heading, l => l.Text = Loc.S(english));
+            heading.AutoSize = true;
+            heading.Margin = new Padding(0, 4, 0, 4);
+            tiles.Controls.Add(heading);
+            tiles.SetFlowBreak(heading, true);
         }
 
         private Button CreateTile(StreamSite site)
@@ -213,84 +266,17 @@ namespace WViewer.UI.Controls
             {
                 var menu = UIStyles.ContextMenuStrips.CreateStandard();
                 menu.ShowImageMargin = false;
-                menu.Items.Add(Loc.S("Edit selected site"), null, (sender, args) => EditSite(site));
-                menu.Items.Add(Loc.S("Delete selected site"), null, (sender, args) => DeleteSite(site));
+                menu.Items.Add(Loc.S("Edit selected site"), null, (sender, args) => RequestManage(site, false));
+                menu.Items.Add(Loc.S("Delete selected site"), null, (sender, args) => RequestManage(site, true));
                 tile.ContextMenuStrip = menu;
             }
 
             return tile;
         }
 
-        private void EditSite(StreamSite existing)
-        {
-            // The click comes from a control that reloading disposes: finish the event first.
-            BeginInvoke(new Action(() =>
-            {
-                var site = PromptForSite(existing);
-                if (site == null)
-                    return;
-
-                if (!siteService.SaveSite(site, existing?.Url ?? string.Empty, out string errorMessage))
-                {
-                    ErrorNotification.ShowWarning(errorMessage, Loc.S("Site not saved"), this);
-                    return;
-                }
-
-                if (existing != null)
-                    icons.Remove(existing);
-                SitesChanged?.Invoke(this, EventArgs.Empty);
-            }));
-        }
-
-        private void DeleteSite(StreamSite site)
-        {
-            BeginInvoke(new Action(() =>
-            {
-                if (!ErrorNotification.ShowConfirmation(Loc.S("Delete site \"{0}\"?", site.Name), Loc.S("Delete site"), this))
-                    return;
-
-                if (!siteService.DeleteSite(site.Url))
-                {
-                    ErrorNotification.ShowWarning(Loc.S("The selected site could not be deleted."), Loc.S("Delete site"), this);
-                    return;
-                }
-
-                icons.Remove(site);
-                SitesChanged?.Invoke(this, EventArgs.Empty);
-            }));
-        }
-
-        private StreamSite PromptForSite(StreamSite existing)
-        {
-            using (var dialog = UIStyles.Forms.CreateOptionsStandard(Loc.S(existing != null ? "Edit site" : "Add site")))
-            using (var nameBox = UIStyles.TextBoxes.CreateStandard(existing?.Name ?? string.Empty, Loc.S("Site name")))
-            using (var urlBox = UIStyles.TextBoxes.CreateStandard(existing?.Url ?? string.Empty, "https://example.com/"))
-            {
-                dialog.StartPosition = FormStartPosition.CenterParent;
-                dialog.SaveButtonText = Loc.S(existing != null ? "Save" : "Add");
-
-                DroppedTextReader.EnableLinkDrop(urlBox, dropped =>
-                {
-                    var validation = urlValidator.ValidateAndRepairUrl(dropped, true);
-                    urlBox.Text = validation.IsValid ? validation.RepairedUrl : dropped;
-                    if (string.IsNullOrWhiteSpace(nameBox.Text))
-                        nameBox.Text = urlBox.Text;
-                }, allowFiles: true);
-
-                dialog.PropertyTable.AddRow(Loc.S("Name"), nameBox);
-                dialog.PropertyTable.AddRow(Loc.S("URL"), urlBox);
-                dialog.FitToContent();
-                dialog.Shown += (sender, args) =>
-                {
-                    nameBox.Focus();
-                    nameBox.SelectAll();
-                };
-
-                return dialog.ShowDialog(FindForm()) == DialogResult.OK
-                    ? new StreamSite(nameBox.Text.Trim(), urlBox.Text.Trim())
-                    : null;
-            }
-        }
+        // Opening the settings reloads these tiles: finish the click first.
+        private void RequestManage(StreamSite site, bool delete) =>
+            BeginInvoke(new Action(() => ManageSiteRequested?.Invoke(site, delete)));
 
         private void OnSitesChanged(object sender, EventArgs e)
         {

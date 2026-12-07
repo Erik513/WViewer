@@ -16,8 +16,11 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 
 - **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address. The layout is
   picked from small grid pictures.
-- **Presets**: save, rename and delete a layout together with all its addresses; "None" returns to the start page.
-- **Quick links**: your own list of sites (with favicons) for fast filling of a cell.
+- **Presets**: a layout together with all its addresses. The app starts empty and offers the saved presets next to the
+  quick links; the preset page shows what each one holds and loads it here or in a new window.
+- **Quick links**: your own list of sites (with favicons), in your order, for fast filling of a cell.
+- **Editing**: two buttons in the settings open a page over the view area, one for the presets and one for the quick
+  links. Everything is edited in place; the window takes the changes over when the page is closed.
 - **View panel**: every view has a panel at its top edge (settings, navigation, address, player mode,
   fullscreen, close). It stays on an empty view; over a page it slides in from a small handle. Drag its grip onto another view to swap them; drag a link from your browser onto
   a view to open it there (the view is highlighted while you drag).
@@ -26,6 +29,8 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
   views stay loaded behind it.
 - **Appearance**: dark (default) or light theme and language (English default, German), and the
   position and size of the main window are remembered.
+- **Title bar**: can hide itself, so that the window is nothing but the views; it returns at the top edge.
+- **Maximize**: the maximized app window ends at the taskbar or covers it (choose in the settings).
 - **One instance**: starting WViewer a second time brings the running window to the front.
 - **Updates**: WViewer checks GitHub for a newer release at start; you can update with one click or skip a version.
 
