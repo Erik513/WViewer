@@ -30,7 +30,7 @@ namespace WViewer.UI.Controls
         internal IReadOnlyList<QuickLinkRow> Rows =>
             list?.Controls.OfType<QuickLinkRow>().ToList() ?? new List<QuickLinkRow>();
 
-        internal override void Empty()
+        protected override void Empty()
         {
             base.Empty();
             list = null;
@@ -62,14 +62,39 @@ namespace WViewer.UI.Controls
 
             Controls.Add(CreateNewRow());
             list = LibraryControls.CreateTable(100f);
-            foreach (var site in siteService.LoadSites())
-                list.Controls.Add(CreateRow(site));
             Controls.Add(list);
 
             var hint = LibraryControls.CreateText(Loc.S("Drag a link to sort the list."));
             UIStyles.Colors.Follow(hint, () => hint.ForeColor = UIStyles.Colors.TextMuted);
             hint.Margin = new Padding(0, 8, 0, 0);
             Controls.Add(hint);
+        }
+
+        // Rows of links that are still there stay; an open editor or question is closed.
+        protected override void Fill()
+        {
+            if (list == null)
+                return;
+
+            Pending.Clear();
+            var kept = Rows.ToList();
+            foreach (var other in list.Controls.Cast<Control>().Where(item => !(item is QuickLinkRow)).ToList())
+                LibraryControls.Remove(other);
+
+            var sites = siteService.LoadSites();
+            for (int index = 0; index < sites.Count; index++)
+            {
+                var row = kept.FirstOrDefault(item => item.Site.Url == sites[index].Url && item.Site.Name == sites[index].Name);
+                if (row != null)
+                    kept.Remove(row);
+                else
+                    list.Controls.Add(row = CreateRow(sites[index]));
+                row.Visible = true;
+                list.Controls.SetChildIndex(row, index);
+            }
+
+            foreach (var gone in kept)
+                LibraryControls.Remove(gone);
         }
 
         private Control CreateNewRow()
@@ -214,7 +239,7 @@ namespace WViewer.UI.Controls
             if (!siteService.MoveSite(row.Site.Url, offset))
             {
                 Fail(Loc.S("The site could not be saved."));
-                Later(Rebuild);
+                Later(Reload);
                 return;
             }
 

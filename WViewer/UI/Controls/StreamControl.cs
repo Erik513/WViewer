@@ -55,6 +55,8 @@ namespace WViewer.UI.Controls
         internal event EventHandler BrowserStateChanged;
         internal bool UsePlayerView { get; set; } = true;
         internal Uri CurrentAddress => webView?.Source;
+        /// <summary>The browser of this view is still being set up.</summary>
+        internal bool IsStarting => webView != null && webView.CoreWebView2 == null;
         internal string PageTitle => webView?.CoreWebView2?.DocumentTitle;
         internal bool CanGoBack => webView?.CanGoBack == true;
         internal bool CanGoForward => webView?.CanGoForward == true;

@@ -7,7 +7,10 @@ using WViewer.UI.Notifications;
 
 namespace WViewer.UI.Controls
 {
-    /// <summary>One page of the library: a table that is built anew from what is stored.</summary>
+    /// <summary>
+    /// One page of the library: a table that is built once and then only filled with what is stored. Only another
+    /// language builds it anew.
+    /// </summary>
     internal abstract class LibraryPageControl : TableLayoutPanel
     {
         protected LibraryPageControl()
@@ -24,22 +27,59 @@ namespace WViewer.UI.Controls
                 action();
         }
 
-        internal void Rebuild()
+        private string builtFor;
+
+        /// <summary>Shows what is stored now.</summary>
+        internal void Reload() => Quietly(() =>
         {
-            Pending.Clear();
+            string language = Localization.Loc.S("Delete preset");
+            if (builtFor != language)
+            {
+                Empty();
+                Build();
+                builtFor = language;
+            }
+
+            Fill();
+        });
+
+        // Changes of several controls appear at once.
+        protected void Quietly(Action change)
+        {
+            bool drawn = IsHandleCreated && Visible;
+            if (drawn)
+                SendMessage(Handle, SetRedraw, IntPtr.Zero, IntPtr.Zero);
             SuspendLayout();
-            LibraryControls.Clear(this);
-            Build();
-            ResumeLayout(true);
+            try
+            {
+                change();
+            }
+            finally
+            {
+                ResumeLayout(true);
+                if (drawn)
+                {
+                    SendMessage(Handle, SetRedraw, new IntPtr(1), IntPtr.Zero);
+                    Parent?.Invalidate(true);
+                }
+            }
         }
 
-        internal virtual void Empty()
+        private const int SetRedraw = 0x000B;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+        protected virtual void Empty()
         {
+            builtFor = null;
             Pending.Clear();
             LibraryControls.Clear(this);
         }
 
         protected abstract void Build();
+
+        protected abstract void Fill();
 
         // Rebuilding disposes the control whose event is running: finish the event first.
         protected void Later(Action action)

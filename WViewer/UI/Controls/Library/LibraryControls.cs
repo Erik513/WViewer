@@ -133,7 +133,7 @@ namespace WViewer.UI.Controls
         }
 
         /// <summary>Asks in the place of <paramref name="row"/>; cancelling brings the row back.</summary>
-        internal static void ConfirmDelete(Control row, string question, Action<Control> delete, Action<Action> later)
+        internal static Control ConfirmDelete(Control row, string question, Action<Control> delete, Action<Action> later)
         {
             var label = UIStyles.Labels.CreateStandard(question);
             label.AutoSize = false;
@@ -151,6 +151,7 @@ namespace WViewer.UI.Controls
             confirm.Margin = row.Margin;
             Replace(row, confirm);
             no.Focus();
+            return confirm;
         }
     }
 }

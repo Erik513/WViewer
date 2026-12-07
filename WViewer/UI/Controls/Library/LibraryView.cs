@@ -87,15 +87,13 @@ namespace WViewer.UI.Controls
         }
 
         /// <summary>
-        /// Builds the shown page. The loaded preset <paramref name="active"/> is selected; a new preset starts with
+        /// Fills the shown page. The loaded preset <paramref name="active"/> is selected; a new preset starts with
         /// what the window shows.
         /// </summary>
         internal void Reload(string active, string layout, IReadOnlyList<string> addresses)
         {
-            presets.Empty();
-            Sites.Empty();
             presets.Show(active, layout, addresses);
-            Current.Rebuild();
+            Current.Reload();
         }
 
         /// <summary>Saves what was typed and not confirmed yet.</summary>

@@ -34,16 +34,16 @@ namespace WViewer.Tests.Logic
                         host.Show();
                         view.Reload("A", "1x1", new[] { "" });
                         Application.DoEvents();
-                        var first = Button(view, "A").Parent;
+                        var first = Button(view, "A").Parent.Parent;
 
                         Button(view, "B").PerformClick();
                         Application.DoEvents();
-                        Assert.Same(first, Button(view, "B").Parent);
-                        Assert.Same(first, Button(view, "A").Parent);
+                        Assert.Same(first, Button(view, "B").Parent.Parent);
+                        Assert.Same(first, Button(view, "A").Parent.Parent);
 
                         Button(view, "+  New preset").PerformClick();
                         Application.DoEvents();
-                        Assert.Same(first, Button(view, "Preset 1").Parent);
+                        Assert.Same(first, Button(view, "Preset 1").Parent.Parent);
 
                         Button(view, "Delete preset").PerformClick();
                         Button(view, "Cancel").PerformClick();
@@ -55,7 +55,13 @@ namespace WViewer.Tests.Logic
                         Application.DoEvents();
                         Assert.Equal(2, presets.LoadPresets().Count());
                         Assert.Null(Find(view).OfType<Button>().FirstOrDefault(button => button.Text == "Preset 1"));
-                        Assert.Same(first, Button(view, "A").Parent);
+                        Assert.Same(first, Button(view, "A").Parent.Parent);
+
+                        var field = Find(view).OfType<TextBox>().First(box => box.Visible);
+                        view.Reload("B", "1x1", new[] { "" });
+                        Application.DoEvents();
+                        Assert.Same(field, Find(view).OfType<TextBox>().First(box => box.Visible));
+                        Assert.Equal("B", field.Text);
                     }
                 }
                 catch (Exception ex) { failure = ex; }
@@ -126,7 +132,7 @@ namespace WViewer.Tests.Logic
         }
 
         private static Button Button(Control root, string text) =>
-            Find(root).OfType<Button>().Single(button => button.Text == text);
+            Find(root).OfType<Button>().Single(button => button.Text == text && button.Visible);
 
         private static IEnumerable<Control> Find(Control root) =>
             root.Controls.Cast<Control>().SelectMany(child => new[] { child }.Concat(Find(child)));

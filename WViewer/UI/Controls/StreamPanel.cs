@@ -24,9 +24,14 @@ namespace WViewer.UI.Controls
         private readonly IPlayerUrlResolver playerUrlResolver;
         private readonly CellOverlayState overlayState = new CellOverlayState();
         private readonly CellHandle handle = new CellHandle();
-        private readonly CellToolbar toolbar = new CellToolbar();
+        // The bar and the card are built when first needed: a view with a page starts with its browser alone.
+        private CellToolbar toolbarInstance;
         private readonly DropCover cover = new DropCover();
-        private readonly LinkCard linkCard;
+        private LinkCard linkCardInstance;
+        private readonly IUrlValidator cardValidator;
+        private System.Collections.Generic.IReadOnlyList<string> startPresets = Array.Empty<string>();
+        private System.Collections.Generic.IReadOnlyList<StreamLayoutOption> startLayouts = Array.Empty<StreamLayoutOption>();
+        private bool built;
         private bool usePlayerView;
         private string streamUrl;
         private string savedUrl = string.Empty;
@@ -59,7 +64,12 @@ namespace WViewer.UI.Controls
         internal event Action<StreamLayoutOption> LayoutChosen;
 
         internal void SetStartPage(System.Collections.Generic.IReadOnlyList<string> presets,
-            System.Collections.Generic.IReadOnlyList<StreamLayoutOption> layouts) => linkCard.SetStartPage(presets, layouts);
+            System.Collections.Generic.IReadOnlyList<StreamLayoutOption> layouts)
+        {
+            startPresets = presets;
+            startLayouts = layouts;
+            linkCardInstance?.SetStartPage(presets, layouts);
+        }
 
         /// <summary>The address the loaded preset has for this place; empty without one.</summary>
         internal string SavedUrl
@@ -100,18 +110,8 @@ namespace WViewer.UI.Controls
             UIStyles.Colors.Follow(this, ApplyBackground);
 
             siteService = streamSiteService;
-            linkCard = new LinkCard(urlValidator, streamSiteService);
-            linkCard.AddressChosen += address =>
-            {
-                ApplyAddress(address);
-                AddressCompleted?.Invoke(this, EventArgs.Empty);
-            };
-            linkCard.ManageSiteRequested += (site, delete) => ManageSiteRequested?.Invoke(site, delete);
-            linkCard.PresetChosen += name => PresetChosen?.Invoke(name);
-            linkCard.LayoutChosen += layout => LayoutChosen?.Invoke(layout);
-            linkCard.CloseRequested += (sender, args) => HideLinkCard();
-
-            WireToolbar();
+            cardValidator = urlValidator;
+            WireCover();
             handle.Click += (sender, args) =>
             {
                 overlayState.Open(Environment.TickCount64);
@@ -119,14 +119,53 @@ namespace WViewer.UI.Controls
             };
 
             Controls.Add(handle);
-            Controls.Add(toolbar);
-            Controls.Add(linkCard);
             Controls.Add(cover);
 
             UpdateDisplay();
+            built = true;
+            ApplyOverlayMode();
         }
 
         public StreamControl StreamControl { get; private set; }
+
+        private CellToolbar toolbar => toolbarInstance ?? CreateToolbar();
+
+        private LinkCard linkCard => linkCardInstance ?? CreateLinkCard();
+
+        private CellToolbar CreateToolbar()
+        {
+            toolbarInstance = new CellToolbar();
+            WireToolbar();
+            AddPart(toolbarInstance);
+            return toolbarInstance;
+        }
+
+        private LinkCard CreateLinkCard()
+        {
+            linkCardInstance = new LinkCard(cardValidator, siteService);
+            linkCardInstance.AddressChosen += address =>
+            {
+                ApplyAddress(address);
+                AddressCompleted?.Invoke(this, EventArgs.Empty);
+            };
+            linkCardInstance.ManageSiteRequested += (site, delete) => ManageSiteRequested?.Invoke(site, delete);
+            linkCardInstance.PresetChosen += name => PresetChosen?.Invoke(name);
+            linkCardInstance.LayoutChosen += layout => LayoutChosen?.Invoke(layout);
+            linkCardInstance.CloseRequested += (sender, args) => HideLinkCard();
+            AddPart(linkCardInstance);
+            linkCardInstance.SetClosedPage(closedUrl);
+            linkCardInstance.SetStartPage(startPresets, startLayouts);
+            return linkCardInstance;
+        }
+
+        // The cover of a drop or a swap stays on top of what is added later.
+        private void AddPart(Control part)
+        {
+            Controls.Add(part);
+            part.BringToFront();
+            if (cover.Visible)
+                cover.BringToFront();
+        }
 
         public bool HasPlayerMode => StreamControl?.HasPlayerMode ?? false;
 
@@ -176,7 +215,7 @@ namespace WViewer.UI.Controls
                 // A closed page can be brought back.
                 closedUrl = value.Length == 0 ? streamUrl : null;
                 streamUrl = value;
-                linkCard.SetClosedPage(closedUrl);
+                linkCardInstance?.SetClosedPage(closedUrl);
                 UpdateDisplay();
                 UrlChanged?.Invoke(this, streamUrl);
             }
@@ -193,7 +232,7 @@ namespace WViewer.UI.Controls
                 StreamControl.UpdateUrl(address, true);
             StreamUrl = address;
             if (!string.IsNullOrWhiteSpace(streamUrl))
-                linkCard.Visible = false;
+                linkCardInstance?.Hide();
         }
 
         public bool AcceptDroppedData(IDataObject data)
@@ -256,10 +295,12 @@ namespace WViewer.UI.Controls
         {
             Point point = PointToClient(screen);
             // Also over a tooltip of the bar, which is a window of its own.
-            bool onBar = toolbar.Visible && toolbar.Bounds.Contains(point) && (pointerOver || PointerProbe.IsOverOwnProcess(screen));
-            IsToolbarBusy = toolbar.Visible && (toolbar.IsBusy || menuOpen);
+            bool barShown = toolbarInstance?.Visible == true;
+            bool onBar = barShown && toolbarInstance.Bounds.Contains(point) && (pointerOver || PointerProbe.IsOverOwnProcess(screen));
+            IsToolbarBusy = barShown && (toolbarInstance.IsBusy || menuOpen);
             IsToolbarInUse = IsToolbarBusy || onBar;
-            toolbar.Hold = IsToolbarInUse;
+            if (toolbarInstance != null)
+                toolbarInstance.Hold = IsToolbarInUse;
             var pointer = new CellPointer
             {
                 InCell = pointerOver,
@@ -269,13 +310,14 @@ namespace WViewer.UI.Controls
                 Locked = IsToolbarBusy
             };
 
-            if (!IsEmpty)
+            // Over a page that is not there yet there is nothing to operate.
+            if (!IsEmpty && StreamControl?.IsStarting != true)
                 overlayState.Update(pointer, Environment.TickCount64);
 
             ApplyOverlayMode();
         }
 
-        internal void CancelMove() => toolbar.CancelDrag();
+        internal void CancelMove() => toolbarInstance?.CancelDrag();
 
         internal void CloseOverlay()
         {
@@ -317,8 +359,9 @@ namespace WViewer.UI.Controls
                     CanSave);
             }
 
-            toolbar.SlideTo(mode == CellOverlayMode.Bar, animate: !IsEmpty);
-            if (IsEmpty && linkCard.Visible)
+            if (mode == CellOverlayMode.Bar || toolbarInstance != null)
+                toolbar.SlideTo(mode == CellOverlayMode.Bar, animate: !IsEmpty);
+            if (IsEmpty && linkCardInstance?.Visible == true)
                 linkCard.FitBelow(toolbar.Height, toolbar.ShowsAddress);
 
             if (mode == CellOverlayMode.Handle)
@@ -367,7 +410,6 @@ namespace WViewer.UI.Controls
         {
             toolbar.QuickLinksClicked += ShowQuickLinks;
             toolbar.MoveClicked += (sender, args) => SwapClicked?.Invoke(this, EventArgs.Empty);
-            cover.Click += (sender, args) => CoverClicked?.Invoke(this, EventArgs.Empty);
             toolbar.SaveClicked += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             toolbar.BackClicked += (sender, args) => StreamControl?.GoBack();
             toolbar.ForwardClicked += (sender, args) => StreamControl?.GoForward();
@@ -398,7 +440,11 @@ namespace WViewer.UI.Controls
             };
             toolbar.MoveDragged += screen => MoveDragged?.Invoke(this, screen);
             toolbar.MoveDropped += screen => MoveDropped?.Invoke(this, screen);
+        }
 
+        private void WireCover()
+        {
+            cover.Click += (sender, args) => CoverClicked?.Invoke(this, EventArgs.Empty);
             cover.DragEnter += Cover_DragOver;
             cover.DragOver += Cover_DragOver;
             cover.DragDrop += (sender, args) =>
@@ -424,7 +470,7 @@ namespace WViewer.UI.Controls
             }
             else
             {
-                linkCard.Visible = false;
+                linkCardInstance?.Hide();
                 if (StreamControl == null)
                 {
                     var control = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver, usePlayerView) { Dock = DockStyle.Fill };
@@ -482,12 +528,13 @@ namespace WViewer.UI.Controls
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (toolbar == null || linkCard == null)
+            // Nothing to arrange while the view is being set up or taken down.
+            if (!built || IsDisposed || Disposing)
                 return;
 
             ApplyOverlayMode();
-            if (linkCard.Visible)
-                linkCard.Arrange();
+            if (linkCardInstance?.Visible == true)
+                linkCardInstance.Arrange();
         }
 
         protected override void Dispose(bool disposing)
