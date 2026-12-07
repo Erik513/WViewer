@@ -40,7 +40,12 @@ namespace WViewer.UI.Forms
                 settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsNewPreset();
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
                 settingsSidebar.AddressSubmitted += SetViewAddress;
-                settingsSidebar.TopMostChanged += topMost => TopMost = topMost;
+                settingsSidebar.TopMostChanged += topMost =>
+                {
+                    TopMost = topMost;
+                    RememberWindow();
+                };
+                settingsSidebar.SetTopMost(TopMost);
                 settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
                 settingsSidebar.SetFullscreenTarget(fullscreenTarget);
                 settingsSidebar.SetHideTitleBar(hideTitleBar);
@@ -49,10 +54,8 @@ namespace WViewer.UI.Forms
                 settingsSidebar.CoverTaskbarChanged += SetMaximizeCoversTaskbar;
                 settingsSidebar.FullscreenTargetChanged += target =>
                 {
-                    fullscreenTarget = target;
+                    SetFullscreenTarget(target);
                     viewSettings.SaveFullscreenTarget(target);
-                    // A view that is in fullscreen stays so and changes over to the new kind at once.
-                    FullScreen = fullscreenController.IsActive && target == FullscreenTarget.Screen;
                 };
                 workspace.Controls.Add(settingsSidebar);
                 CreateLibrary();
@@ -132,6 +135,10 @@ namespace WViewer.UI.Forms
 
         private void ShowLibrary(LibraryPage page)
         {
+            // The pages edit what all windows share: open in one window at a time. What was typed there is saved first.
+            foreach (var other in OtherWindows().Where(window => !window.InvokeRequired))
+                other.HideLibrary();
+
             libraryOpen = true;
             library.ShowPage(page);
             ReloadLibrary();

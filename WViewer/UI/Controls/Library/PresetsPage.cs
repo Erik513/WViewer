@@ -59,6 +59,12 @@ namespace WViewer.UI.Controls
             currentAddresses = addresses.ToList();
         }
 
+        internal void Follow(string oldName, string newName)
+        {
+            if (selectedPreset != null && SameName(selectedPreset, oldName))
+                selectedPreset = newName;
+        }
+
         private List<StreamPreset> LoadPresets() => (presetService?.LoadPresets() ?? Array.Empty<StreamPreset>())
             .Where(item => !string.IsNullOrWhiteSpace(item.Name))
             .OrderBy(item => item.Name)

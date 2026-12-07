@@ -193,8 +193,17 @@ namespace WViewer.UI.Forms
 
         private void SetHideTitleBar(bool hide)
         {
+            ApplyHideTitleBar(hide);
+            // With a preset it belongs to that preset, else it is the setting of all other windows.
+            if (isPresetLoaded)
+                RememberWindow();
+            else
+                viewSettings.SaveHideTitleBar(hide);
+        }
+
+        private void ApplyHideTitleBar(bool hide)
+        {
             hideTitleBar = hide;
-            viewSettings.SaveHideTitleBar(hide);
             if (!hide && !FullScreen)
                 TitleBar.Visible = true;
         }

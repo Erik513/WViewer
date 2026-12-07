@@ -92,6 +92,8 @@ namespace WViewer.Localization
 
             ["Open the front page"] = "Hauptseite öffnen",
 
+            ["Preset is already open: {0}"] = "Preset ist bereits geöffnet: {0}",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

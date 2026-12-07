@@ -96,6 +96,14 @@ namespace WViewer.UI.Controls
             Current.Reload();
         }
 
+        /// <summary>The presets were changed elsewhere: the shown page follows and keeps its selection.</summary>
+        internal void PresetsChanged(string oldName, string newName)
+        {
+            presets.Follow(oldName, newName);
+            if (Page == LibraryPage.Presets)
+                presets.Reload();
+        }
+
         /// <summary>Saves what was typed and not confirmed yet.</summary>
         internal void Commit() => Current.Commit();
 

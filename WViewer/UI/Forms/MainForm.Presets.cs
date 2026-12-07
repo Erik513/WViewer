@@ -86,7 +86,8 @@ namespace WViewer.UI.Forms
             {
                 Name = name,
                 LayoutName = currentLayoutName,
-                StreamUrls = streamUrls.Take(rows * columns).Select(url => url ?? string.Empty).ToList()
+                StreamUrls = streamUrls.Take(rows * columns).Select(url => url ?? string.Empty).ToList(),
+                Window = CaptureWindow(FindPreset(name)?.Window)
             };
 
             if (!presetService.SavePreset(preset, out string problem))
@@ -198,6 +199,9 @@ namespace WViewer.UI.Forms
 
         private void LoadPresetByName(string name, bool newWindow)
         {
+            if (ShowWindowOf(name))
+                return;
+
             // Loading shows the views: the pages and the settings make way.
             HideLibrary();
             settingsSidebar?.Hide();
@@ -206,9 +210,15 @@ namespace WViewer.UI.Forms
                 return;
 
             if (newWindow)
+            {
                 PresetWindowRequested?.Invoke(this, preset);
-            else
-                LoadPresetIntoWindow(preset);
+                return;
+            }
+
+            RememberWindow();
+            LoadPresetIntoWindow(preset);
+            ApplyWindowSwitches(preset.Window);
+            ApplyWindowPlace(preset.Window);
         }
 
         private void LoadPresetIntoWindow(StreamPreset preset, bool showToast = true)
@@ -252,6 +262,7 @@ namespace WViewer.UI.Forms
                 LoadPresetState(StreamPreset.CreateEmptyStartupPreset());
                 isPresetLoaded = false;
                 activePresetName = string.Empty;
+                OnViewSettingsChanged();
                 UpdateStreamLayout();
                 UpdateWindowTitle();
                 RefreshSettingsFormState();

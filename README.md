@@ -20,6 +20,8 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
   that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts with the preset that was open last and asks to save its changes on closing; without one it
   starts empty and offers the saved presets next to the
   quick links; the preset page shows each preset arranged like its views and loads it here or in a new window.
+  A preset also keeps the place and size of its window, "always on top", the hiding title bar and covering the
+  taskbar - without asking. An open preset cannot be loaded a second time.
 - **Quick links**: your own list of sites (with favicons) for fast filling of a cell; drag to sort them
   (keyboard: Ctrl+Up/Down).
 - **Editing**: two buttons in the settings open a page over the view area, one for the presets and one for the quick

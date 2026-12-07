@@ -77,7 +77,7 @@ namespace WViewer.UI.Forms
             : base(CreateFormOptions())
         {
             this.streamLayoutService = streamLayoutService;
-            this.presetService = presetService;
+            this.presetService = new WindowPresets(presetService);
             this.urlValidator = urlValidator;
             this.youTubeUrlService = youTubeUrlService;
             this.playerUrlResolver = playerUrlResolver;
@@ -99,6 +99,9 @@ namespace WViewer.UI.Forms
             hideTitleBar = viewSettings.LoadHideTitleBar();
             maximizeCoversTaskbar = viewSettings.LoadMaximizeCoversTaskbar();
             CreateIntegratedUI();
+            FollowOtherWindows();
+            openAs = preset?.Window;
+            ApplyWindowSwitches(openAs);
             Shown += (sender, args) =>
             {
                 if (IsLayoutOneByOne() && string.IsNullOrWhiteSpace(GetPanelBySlot(0)?.StreamUrl))
@@ -234,8 +237,7 @@ namespace WViewer.UI.Forms
         /// <summary>The monitor to open on; null takes the one with the mouse.</summary>
         internal Screen OpenOn { get; set; }
 
-        // Only the size comes back from the last run: a window always opens not maximized, in the middle of the monitor
-        // the mouse is on.
+        // A window opens not maximized: where its preset had it, else in the middle of the monitor the mouse is on.
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
@@ -243,6 +245,9 @@ namespace WViewer.UI.Forms
             Rectangle area = (OpenOn ?? Screen.FromPoint(Cursor.Position)).WorkingArea;
             // A new window is usually moved to its place first: its title bar stays for that.
             keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
+
+            if (ApplyWindowPlace(openAs))
+                return;
 
             WindowState = FormWindowState.Normal;
             Location = new Point(
@@ -282,6 +287,7 @@ namespace WViewer.UI.Forms
         // The next start shows the preset of the window that was closed last.
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            RememberWindow();
             viewSettings.SaveLastPreset(isPresetLoaded ? activePresetName : string.Empty);
             base.OnFormClosed(e);
         }

@@ -4,6 +4,19 @@ using System.Xml.Serialization;
 
 namespace WViewer.Logic.Models
 {
+    /// <summary>Place and ways of a window, kept with its preset without asking.</summary>
+    [Serializable]
+    public class PresetWindow
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public bool TopMost { get; set; }
+        public bool HideTitleBar { get; set; }
+        public bool CoverTaskbar { get; set; }
+    }
+
     [Serializable]
     public class StreamPreset
     {
@@ -20,6 +33,9 @@ namespace WViewer.Logic.Models
         [XmlArray("StreamUrls")]
         [XmlArrayItem("Url")]
         public List<string> StreamUrls { get; set; }
+
+        /// <summary>How the window of this preset was last; null for one that was never in a window.</summary>
+        public PresetWindow Window { get; set; }
 
         public static StreamPreset CreateDefault()
         {

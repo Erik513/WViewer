@@ -1,4 +1,5 @@
 using WViewer.Localization;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using WViewer.Data.Interfaces;
@@ -20,6 +21,8 @@ namespace WViewer.Logic.Services
             this.presetRepository = presetRepository;
             this.streamLayoutService = streamLayoutService;
         }
+
+        public event Action<string, string> Changed;
 
         public IReadOnlyList<StreamPreset> LoadPresets()
         {
@@ -54,6 +57,7 @@ namespace WViewer.Logic.Services
                 return false;
             }
 
+            Changed?.Invoke(normalizedPreset.Name, normalizedPreset.Name);
             return true;
         }
 
@@ -107,6 +111,7 @@ namespace WViewer.Logic.Services
                 return false;
             }
 
+            Changed?.Invoke(currentName, newName);
             return true;
         }
 
@@ -123,10 +128,11 @@ namespace WViewer.Logic.Services
             int removedCount = presets.RemoveAll(item =>
                 string.Equals(item.Name, presetName.Trim(), System.StringComparison.OrdinalIgnoreCase));
 
-            if (removedCount <= 0)
+            if (removedCount <= 0 || !presetRepository.SavePresets(presets))
                 return false;
 
-            return presetRepository.SavePresets(presets);
+            Changed?.Invoke(presetName.Trim(), null);
+            return true;
         }
 
         private StreamPreset NormalizePreset(StreamPreset preset)
@@ -145,6 +151,7 @@ namespace WViewer.Logic.Services
             {
                 Name = string.IsNullOrWhiteSpace(preset.Name) ? DefaultPresetName : preset.Name,
                 LayoutName = layoutName,
+                Window = preset.Window,
                 StreamUrls = (preset.StreamUrls ?? new List<string>())
                     .Select(url => url ?? string.Empty)
                     .ToList()

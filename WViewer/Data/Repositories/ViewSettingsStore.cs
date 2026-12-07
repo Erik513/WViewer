@@ -19,6 +19,9 @@ namespace WViewer.Data.Repositories
     {
         private readonly string path;
 
+        /// <summary>One of the settings that all windows share was changed.</summary>
+        internal static event Action Changed;
+
         internal ViewSettingsStore(string path = null)
         {
             this.path = path ?? Path.Combine(
@@ -39,14 +42,23 @@ namespace WViewer.Data.Repositories
         internal void SaveLastPreset(string name) =>
             Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), name ?? string.Empty);
 
-        internal void SaveFullscreenTarget(FullscreenTarget target) =>
+        internal void SaveFullscreenTarget(FullscreenTarget target)
+        {
             Save(target, LoadHideTitleBar(), LoadMaximizeCoversTaskbar());
+            Changed?.Invoke();
+        }
 
-        internal void SaveHideTitleBar(bool hide) =>
+        internal void SaveHideTitleBar(bool hide)
+        {
             Save(LoadFullscreenTarget(), hide, LoadMaximizeCoversTaskbar());
+            Changed?.Invoke();
+        }
 
-        internal void SaveMaximizeCoversTaskbar(bool covers) =>
+        internal void SaveMaximizeCoversTaskbar(bool covers)
+        {
             Save(LoadFullscreenTarget(), LoadHideTitleBar(), covers);
+            Changed?.Invoke();
+        }
 
         private string ReadLine(int index)
         {

@@ -14,8 +14,16 @@ namespace WViewer.UI.Forms
 
         private void SetMaximizeCoversTaskbar(bool covers)
         {
+            ApplyMaximizeCoversTaskbar(covers);
+            if (isPresetLoaded)
+                RememberWindow();
+            else
+                viewSettings.SaveMaximizeCoversTaskbar(covers);
+        }
+
+        private void ApplyMaximizeCoversTaskbar(bool covers)
+        {
             maximizeCoversTaskbar = covers;
-            viewSettings.SaveMaximizeCoversTaskbar(covers);
 
             // Windows asks for the size only while maximizing: a window that is maximized already does it once more.
             if (WindowState == FormWindowState.Maximized && !FullScreen)
