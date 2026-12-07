@@ -130,7 +130,9 @@ namespace WViewer.UI.Forms
 
             try
             {
-                streamLayoutPanel.Controls.Clear();
+                // Only the views that are too many leave; the others stay in place, so that their pages play on.
+                foreach (var panel in panelsToPreserve.Skip(totalCells))
+                    streamLayoutPanel.Controls.Remove(panel);
                 streamLayoutPanel.RowStyles.Clear();
                 streamLayoutPanel.ColumnStyles.Clear();
 
@@ -165,7 +167,10 @@ namespace WViewer.UI.Forms
                         }
 
                         streamPanel.Tag = panelIndex;
-                        streamLayoutPanel.Controls.Add(streamPanel, c, r);
+                        if (streamPanel.Parent == streamLayoutPanel)
+                            streamLayoutPanel.SetCellPosition(streamPanel, new TableLayoutPanelCellPosition(c, r));
+                        else
+                            streamLayoutPanel.Controls.Add(streamPanel, c, r);
                         panelIndex++;
                     }
                 }

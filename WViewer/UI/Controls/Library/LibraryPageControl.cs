@@ -43,32 +43,7 @@ namespace WViewer.UI.Controls
             Fill();
         });
 
-        // Changes of several controls appear at once.
-        protected void Quietly(Action change)
-        {
-            bool drawn = IsHandleCreated && Visible;
-            if (drawn)
-                SendMessage(Handle, SetRedraw, IntPtr.Zero, IntPtr.Zero);
-            SuspendLayout();
-            try
-            {
-                change();
-            }
-            finally
-            {
-                ResumeLayout(true);
-                if (drawn)
-                {
-                    SendMessage(Handle, SetRedraw, new IntPtr(1), IntPtr.Zero);
-                    Parent?.Invalidate(true);
-                }
-            }
-        }
-
-        private const int SetRedraw = 0x000B;
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+        protected void Quietly(Action change) => QuietChange.Run(this, change);
 
         protected virtual void Empty()
         {

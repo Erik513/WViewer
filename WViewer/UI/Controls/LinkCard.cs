@@ -215,88 +215,131 @@ namespace WViewer.UI.Controls
             }
         }
 
+        // Tiles stay as long as what they stand for does; only new ones are made and vanished ones removed.
         private void ReloadTiles()
         {
             tilesStale = false;
-            var old = tiles.Controls.Cast<Control>().ToList();
-            tiles.Controls.Clear();
-            foreach (var control in old)
-            {
-                control.ContextMenuStrip?.Dispose();
-                control.Dispose();
-            }
+            var wanted = new List<(string Key, Func<Control> Create, bool Break)>();
 
             if (!string.IsNullOrWhiteSpace(closedPage))
-                AddReopen(closedPage);
+            {
+                string url = closedPage;
+                wanted.Add((Loc.S("Undo close: {0}", url), () => CreateReopen(url), true));
+            }
 
             if (layouts.Count > 0)
-                AddHeading("Paste a link into the address bar or choose a site.");
+                wanted.Add(Heading("Paste a link into the address bar or choose a site."));
 
             if (presets.Count > 0)
             {
-                AddHeading("Presets");
-                foreach (string name in presets)
+                wanted.Add(Heading("Presets"));
+                for (int index = 0; index < presets.Count; index++)
                 {
-                    var tile = UIStyles.Buttons.CreatePrimary(name);
-                    tile.Size = new Size(132, ActionSize);
-                    tile.Margin = new Padding(0, 0, 6, 6);
-                    tile.AutoEllipsis = true;
-                    // Loading builds these tiles anew: finish the click first.
-                    tile.Click += (sender, args) => BeginInvoke(new Action(() => PresetChosen?.Invoke(name)));
-                    tiles.Controls.Add(tile);
+                    string name = presets[index];
+                    wanted.Add(("preset " + name, () => CreatePresetTile(name), index == presets.Count - 1));
                 }
 
-                tiles.SetFlowBreak(tiles.Controls[tiles.Controls.Count - 1], true);
-                AddHeading("Quick links");
+                wanted.Add(Heading("Quick links"));
             }
 
             var sites = LoadSites();
             foreach (var site in sites)
-                tiles.Controls.Add(CreateTile(site));
-
-            if (siteService != null)
             {
-                var add = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Add), "Add site", () => RequestManage(null, false));
-                add.Margin = new Padding(0, 0, 6, 6);
-                tiles.Controls.Add(add);
+                var item = site;
+                // With the language: the menu of the tile is in it.
+                wanted.Add(("site " + item.Url + " " + item.Name + " " + Loc.S("Edit selected site"), () => CreateTile(item), false));
             }
 
+            if (siteService != null)
+                wanted.Add(("add", CreateAddTile, false));
+
             if (layouts.Count > 0)
-                AddLayouts();
+            {
+                if (wanted.Count > 0)
+                {
+                    var last = wanted[wanted.Count - 1];
+                    wanted[wanted.Count - 1] = (last.Key, last.Create, true);
+                }
+
+                wanted.Add(Heading("Or show several websites side by side:"));
+                var offered = layouts;
+                wanted.Add(("layouts " + string.Join(" ", offered.Select(layout => layout.DisplayName)), () => CreateLayouts(offered), false));
+            }
+
+            QuietChange.Run(tiles, () =>
+            {
+                var old = tiles.Controls.Cast<Control>().ToList();
+                for (int index = 0; index < wanted.Count; index++)
+                {
+                    var tile = old.FirstOrDefault(control => control.Name == wanted[index].Key);
+                    if (tile != null)
+                        old.Remove(tile);
+                    else
+                    {
+                        tile = wanted[index].Create();
+                        tile.Name = wanted[index].Key;
+                        tiles.Controls.Add(tile);
+                    }
+
+                    tiles.Controls.SetChildIndex(tile, index);
+                    tiles.SetFlowBreak(tile, wanted[index].Break);
+                }
+
+                foreach (var control in old)
+                {
+                    tiles.Controls.Remove(control);
+                    control.ContextMenuStrip?.Dispose();
+                    control.Dispose();
+                }
+            });
 
             icons.BeginLoad(tiles, sites);
         }
 
-        private void AddReopen(string url)
+        private (string, Func<Control>, bool) Heading(string english) => ("heading " + english, () => CreateHeading(english), true);
+
+        private Control CreatePresetTile(string name)
+        {
+            var tile = UIStyles.Buttons.CreatePrimary(name);
+            tile.Size = new Size(132, ActionSize);
+            tile.Margin = new Padding(0, 0, 6, 6);
+            tile.AutoEllipsis = true;
+            // Loading changes these tiles: finish the click first.
+            tile.Click += (sender, args) => BeginInvoke(new Action(() => PresetChosen?.Invoke(name)));
+            return tile;
+        }
+
+        private Control CreateAddTile()
+        {
+            var add = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Add), "Add site", () => RequestManage(null, false));
+            add.Margin = new Padding(0, 0, 6, 6);
+            return add;
+        }
+
+        private Control CreateReopen(string url)
         {
             var reopen = UIStyles.Buttons.CreateStandard(Loc.S("Undo close: {0}", url), url, new Size(400, ActionSize));
             reopen.AutoEllipsis = true;
             reopen.Margin = new Padding(0, 0, 0, 8);
             reopen.Click += (sender, args) => BeginInvoke(new Action(() => Submit(url)));
-            tiles.Controls.Add(reopen);
-            tiles.SetFlowBreak(reopen, true);
+            return reopen;
         }
 
-        private void AddLayouts()
+        private Control CreateLayouts(IReadOnlyList<StreamLayoutOption> offered)
         {
-            if (tiles.Controls.Count > 0)
-                tiles.SetFlowBreak(tiles.Controls[tiles.Controls.Count - 1], true);
-
-            AddHeading("Or show several websites side by side:");
-            var picker = new LayoutPicker(layouts, layouts.Count) { Selected = string.Empty, Margin = Padding.Empty };
+            var picker = new LayoutPicker(offered, offered.Count) { Selected = string.Empty, Margin = Padding.Empty };
             // Choosing builds the cells anew: finish the click first.
             picker.LayoutChosen += layout => BeginInvoke(new Action(() => LayoutChosen?.Invoke(layout)));
-            tiles.Controls.Add(picker);
+            return picker;
         }
 
-        private void AddHeading(string english)
+        private Control CreateHeading(string english)
         {
             var heading = UIStyles.Labels.CreateStandard(Loc.S(english));
             UIStyles.Localize(heading, l => l.Text = Loc.S(english));
             heading.AutoSize = true;
             heading.Margin = new Padding(0, 4, 0, 4);
-            tiles.Controls.Add(heading);
-            tiles.SetFlowBreak(heading, true);
+            return heading;
         }
 
         private Button CreateTile(StreamSite site)

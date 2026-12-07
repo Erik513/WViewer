@@ -166,6 +166,8 @@ namespace WViewer.UI.Forms
             return line;
         }
 
+        private int shownRows;
+
         private void CreateAddressRows()
         {
             int count = supportedLayouts.Max(layout => layout.CellCount);
@@ -199,9 +201,19 @@ namespace WViewer.UI.Forms
         /// <summary>One field per view; the one that is typed in is left alone.</summary>
         internal void SetAddresses(IReadOnlyList<string> addresses)
         {
+            // Only another number of views moves the rows.
+            if (addresses.Count != shownRows)
+            {
+                shownRows = addresses.Count;
+                QuietChange.Run(Table, () =>
+                {
+                    for (int index = 0; index < addressRows.Count; index++)
+                        addressRows[index].Visible = index < addresses.Count;
+                });
+            }
+
             for (int index = 0; index < addressRows.Count; index++)
             {
-                addressRows[index].Visible = index < addresses.Count;
                 string address = index < addresses.Count ? addresses[index] ?? "" : "";
                 if (!addressFields[index].ContainsFocus && addressFields[index].Text != address)
                     addressFields[index].Text = address;
