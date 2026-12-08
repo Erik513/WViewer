@@ -23,6 +23,7 @@ namespace WViewer.UI.Forms
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbCoverTaskbar;
         private readonly ToggleSwitch cbTopMost;
         private readonly ToggleSwitch cbPlayer;
+        private readonly ToggleSwitch cbAds;
         private readonly ToolTip toolTip;
         private bool isUpdating;
         public event Action<StreamLayoutOption> LayoutSelected;
@@ -32,6 +33,19 @@ namespace WViewer.UI.Forms
         internal event Action<bool> HideTitleBarChanged;
         internal event Action<bool> CoverTaskbarChanged;
         internal event Action<bool> PlayerFullscreenChanged;
+        internal event Action<bool> AdBlockerChanged;
+        internal event Action AddOnsRequested;
+
+        /// <summary>Off while the ad blocker is being loaded.</summary>
+        internal void SetAdBlockerBusy(bool busy) => cbAds.Enabled = !busy;
+
+        internal void SetAdBlocker(bool block)
+        {
+            bool wasUpdating = isUpdating;
+            isUpdating = true;
+            cbAds.Checked = block;
+            isUpdating = wasUpdating;
+        }
 
         internal void SetPlayerFullscreen(bool show)
         {
@@ -124,6 +138,36 @@ namespace WViewer.UI.Forms
                     PlayerFullscreenChanged?.Invoke(cbPlayer.Checked);
             };
             AddField("Player fullscreen", cbPlayer);
+
+            cbAds = UIStyles.ToggleSwitches.CreateStandard(
+                false,
+                Loc.S("Ads and their popups are blocked (uBlock Origin Lite)"),
+                Loc.S("Ads are not blocked"));
+            UIStyles.Localize(cbAds, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("Ads and their popups are blocked (uBlock Origin Lite)");
+                t.ToolTipTextUnchecked = Loc.S("Ads are not blocked");
+                t.AccessibleName = Loc.S("Block ads");
+            });
+            cbAds.Size = new Size(44, 24);
+            cbAds.Anchor = AnchorStyles.Left;
+            cbAds.CheckedChanged += (sender, args) =>
+            {
+                if (!isUpdating)
+                    AdBlockerChanged?.Invoke(cbAds.Checked);
+            };
+            AddField("Block ads", cbAds);
+
+            var addOns = UIStyles.Buttons.CreateStandard(Loc.S("Open"));
+            addOns.Size = new Size(140, ControlHeight);
+            addOns.Anchor = AnchorStyles.Left;
+            UIStyles.Localize(addOns, b =>
+            {
+                b.Text = Loc.S("Open");
+                b.AccessibleName = Loc.S("Browser add-ons");
+            });
+            addOns.Click += (sender, args) => AddOnsRequested?.Invoke();
+            AddField("Browser add-ons", addOns);
 
             cbHideTitleBar = UIStyles.ToggleSwitches.CreateStandard(
                 false,

@@ -41,6 +41,7 @@ namespace WViewer.UI.Controls
         internal event KeyEventHandler BrowserKeyDown;
         internal event EventHandler BrowserStateChanged;
         internal Uri CurrentAddress => webView?.Source;
+        internal CoreWebView2Profile Profile => webView?.CoreWebView2?.Profile;
         /// <summary>The browser of this view is still being set up.</summary>
         internal bool IsStarting => webView != null && webView.CoreWebView2 == null;
         internal string PageTitle => webView?.CoreWebView2?.DocumentTitle;

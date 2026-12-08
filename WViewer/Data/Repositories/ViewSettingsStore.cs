@@ -29,7 +29,7 @@ namespace WViewer.Data.Repositories
         }
 
         // One value per line: the fullscreen target, whether the title bar hides itself, whether maximizing covers the taskbar,
-        // the preset of the window that was closed last, whether players are put into fullscreen.
+        // the preset of the window that was closed last, whether players are put into fullscreen, whether ads are blocked.
         internal FullscreenTarget LoadFullscreenTarget() =>
             Enum.TryParse(ReadLine(0), true, out FullscreenTarget target) ? target : FullscreenTarget.Screen;
 
@@ -38,6 +38,14 @@ namespace WViewer.Data.Repositories
         internal bool LoadMaximizeCoversTaskbar() => bool.TryParse(ReadLine(2), out bool covers) && covers;
 
         internal string LoadLastPreset() => ReadLine(3);
+
+        internal bool LoadAdBlocker() => bool.TryParse(ReadLine(5), out bool block) && block;
+
+        internal void SaveAdBlocker(bool block)
+        {
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), adBlocker: block);
+            Changed?.Invoke();
+        }
 
         internal bool LoadPlayerFullscreen() => !bool.TryParse(ReadLine(4), out bool show) || show;
 
@@ -85,14 +93,15 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null)
         {
             lastPreset = lastPreset ?? LoadLastPreset();
             bool player = playerFullscreen ?? LoadPlayerFullscreen();
+            bool block = adBlocker ?? LoadAdBlocker();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString() });
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString() });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

@@ -36,6 +36,8 @@ namespace WViewer.UI.Controls
                 throw new ObjectDisposedException(nameof(browser));
 
             await browser.EnsureCoreWebView2Async(sharedEnvironment);
+            // Before the first page, so that it is blocked from the start.
+            await AdBlocker.PrepareAsync(browser.CoreWebView2.Profile);
         }
 
         private static async Task<CoreWebView2Environment> CreateEnvironmentAsync()

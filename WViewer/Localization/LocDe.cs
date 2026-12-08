@@ -98,6 +98,15 @@ namespace WViewer.Localization
             ["Players of streams and videos fill their view (Esc leads back to the page)"] = "Player von Streams und Videos füllen ihre Ansicht (Esc führt zurück zur Seite)",
             ["Pages are shown as they are"] = "Seiten werden normal angezeigt",
 
+            ["Block ads"] = "Werbung blockieren",
+            ["Ads and their popups are blocked (uBlock Origin Lite)"] = "Werbung und ihre Popups werden blockiert (uBlock Origin Lite)",
+            ["Ads are not blocked"] = "Werbung wird nicht blockiert",
+            ["WViewer downloads the free add-on uBlock Origin Lite (about 9 MB, GPL-3.0) from its page on GitHub and keeps it up to date. Continue?"] = "WViewer lädt die kostenlose Erweiterung uBlock Origin Lite (ca. 9 MB, GPL-3.0) von ihrer GitHub-Seite herunter und hält sie aktuell. Fortfahren?",
+            ["Loading the ad blocker..."] = "Werbeblocker wird geladen...",
+            ["The ad blocker could not be downloaded."] = "Der Werbeblocker konnte nicht heruntergeladen werden.",
+
+            ["Open a website first, then the add-ons can be managed."] = "Öffne zuerst eine Website, dann lassen sich die Erweiterungen verwalten.",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

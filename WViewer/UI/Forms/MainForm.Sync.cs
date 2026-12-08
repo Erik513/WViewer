@@ -108,6 +108,8 @@ namespace WViewer.UI.Forms
             if (IsDisposed || InvokeRequired)
                 return;
 
+            settingsSidebar?.SetAdBlocker(viewSettings.LoadAdBlocker());
+
             var target = viewSettings.LoadFullscreenTarget();
             if (target != fullscreenTarget)
             {

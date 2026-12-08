@@ -66,6 +66,10 @@ namespace WViewer.UI.Forms
                     items.Items.Clear();
                     foreach (var extension in extensions)
                     {
+                        // Parts of the browser itself (PDF viewer, clipboard) are not the user's to remove.
+                        if (extension.Name.StartsWith("Microsoft ", StringComparison.Ordinal))
+                            continue;
+
                         int index = items.Items.Add(new AddOn(extension));
                         if (extension.Id == selectedId)
                             items.SelectedIndex = index;
