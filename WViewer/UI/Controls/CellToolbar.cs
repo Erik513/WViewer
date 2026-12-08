@@ -18,7 +18,7 @@ namespace WViewer.UI.Controls
         private const int Inset = 4;
         private const int SlideStep = 10;
 
-        private readonly Button quickLinks, save, back, forward, reload, link, player, fullscreen, clear;
+        private readonly Button quickLinks, save, back, forward, reload, link, fullscreen, clear;
         private readonly TextBox address;
         private readonly SiteLogo logo;
         private bool dragging;
@@ -32,7 +32,7 @@ namespace WViewer.UI.Controls
         internal bool Hold { get; set; }
 
         internal event Action<Control> QuickLinksClicked;
-        internal event EventHandler SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, PlayerClicked, FullscreenClicked, ClearClicked;
+        internal event EventHandler SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, FullscreenClicked, ClearClicked;
         internal event Action<string> AddressSubmitted;
         internal event EventHandler MoveClicked;
         internal event Action<Point> MoveDragged;
@@ -59,7 +59,6 @@ namespace WViewer.UI.Controls
             forward = Create(UIStyles.Symbols.Forward, "Forward", () => ForwardClicked?.Invoke(this, EventArgs.Empty));
             reload = Create(UIStyles.Symbols.Refresh, "Reload (F5)", () => ReloadClicked?.Invoke(this, EventArgs.Empty));
             link = Create(UIStyles.Symbols.Link, "Link and quick links", () => LinkClicked?.Invoke(this, EventArgs.Empty));
-            player = Create(UIStyles.Symbols.Play, "Toggle player mode", () => PlayerClicked?.Invoke(this, EventArgs.Empty));
             fullscreen = Create(UIStyles.Symbols.Fullscreen, "Fullscreen (F11)", () => FullscreenClicked?.Invoke(this, EventArgs.Empty));
             clear = Create(UIStyles.Symbols.Close, "Close page", () => ClearClicked?.Invoke(this, EventArgs.Empty));
 
@@ -141,7 +140,7 @@ namespace WViewer.UI.Controls
         }
 
         /// <summary>Sets what the panel shows and fits it to the width of the cell.</summary>
-        internal void Arrange(int cellWidth, bool hasStream, bool hasPlayerMode, bool canMove,
+        internal void Arrange(int cellWidth, bool hasStream, bool canMove,
             bool canGoBack, bool canGoForward, string currentAddress, bool canSave = false)
         {
             // What a click of the user changes (page or none, size of the cell) is shown at once, the rest later.
@@ -161,7 +160,7 @@ namespace WViewer.UI.Controls
 
             arranged = shape;
             save.Enabled = true;
-            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, hasPlayerMode, canMove, canSave);
+            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, canMove, canSave);
             ShowsAddress = items.Address;
             Left = 0;
             Width = cellWidth;
@@ -174,7 +173,7 @@ namespace WViewer.UI.Controls
             x = Place(reload, items.Reload, x);
 
             // The right group ends at the edge of the cell, with fullscreen always the last button.
-            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Player ? 1 : 0) + (items.Clear ? 1 : 0) + (items.Fullscreen ? 1 : 0))
+            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Clear ? 1 : 0) + (items.Fullscreen ? 1 : 0))
                 * CellToolbarItems.ButtonSlot;
             int right = Math.Max(x, cellWidth - Inset - trailing + (CellToolbarItems.ButtonSlot - ButtonSize));
             address.Visible = items.Address;
@@ -189,7 +188,6 @@ namespace WViewer.UI.Controls
 
             right = Place(quickLinks, items.QuickLinks, right);
             right = Place(link, items.Link, right);
-            right = Place(player, items.Player, right);
             right = Place(clear, items.Clear, right);
             Place(fullscreen, items.Fullscreen, right);
 

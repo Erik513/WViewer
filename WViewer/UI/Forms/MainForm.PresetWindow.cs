@@ -29,6 +29,29 @@ namespace WViewer.UI.Forms
                 normalSize = Size;
         }
 
+        /// <summary>Players of streams and videos are put into fullscreen in their view.</summary>
+        internal bool PlayerFullscreen { get; private set; }
+
+        private void ApplyPlayerFullscreen(bool show)
+        {
+            if (PlayerFullscreen == show)
+                return;
+
+            PlayerFullscreen = show;
+            if (streamLayoutPanel != null)
+                foreach (var cell in Cells())
+                    cell.StreamControl?.ApplyPlayerSetting();
+        }
+
+        private void SetPlayerFullscreen(bool show)
+        {
+            ApplyPlayerFullscreen(show);
+            if (isPresetLoaded)
+                RememberWindow();
+            else
+                viewSettings.SavePlayerFullscreen(show);
+        }
+
         private void ApplyWindowSwitches(PresetWindow stored)
         {
             if (stored == null)
@@ -40,6 +63,8 @@ namespace WViewer.UI.Forms
             settingsSidebar?.SetHideTitleBar(stored.HideTitleBar);
             ApplyMaximizeCoversTaskbar(stored.CoverTaskbar);
             settingsSidebar?.SetCoverTaskbar(stored.CoverTaskbar);
+            ApplyPlayerFullscreen(stored.PlayerFullscreen);
+            settingsSidebar?.SetPlayerFullscreen(stored.PlayerFullscreen);
         }
 
         // The size only: where a window appears is decided by the monitor of the mouse. A maximized window stays so.
@@ -67,7 +92,8 @@ namespace WViewer.UI.Forms
                 Height = size.Height,
                 TopMost = TopMost,
                 HideTitleBar = hideTitleBar,
-                CoverTaskbar = maximizeCoversTaskbar
+                CoverTaskbar = maximizeCoversTaskbar,
+                PlayerFullscreen = PlayerFullscreen
             };
         }
 

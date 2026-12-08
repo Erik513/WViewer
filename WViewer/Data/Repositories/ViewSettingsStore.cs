@@ -29,7 +29,7 @@ namespace WViewer.Data.Repositories
         }
 
         // One value per line: the fullscreen target, whether the title bar hides itself, whether maximizing covers the taskbar,
-        // the preset of the window that was closed last.
+        // the preset of the window that was closed last, whether players are put into fullscreen.
         internal FullscreenTarget LoadFullscreenTarget() =>
             Enum.TryParse(ReadLine(0), true, out FullscreenTarget target) ? target : FullscreenTarget.Screen;
 
@@ -38,6 +38,14 @@ namespace WViewer.Data.Repositories
         internal bool LoadMaximizeCoversTaskbar() => bool.TryParse(ReadLine(2), out bool covers) && covers;
 
         internal string LoadLastPreset() => ReadLine(3);
+
+        internal bool LoadPlayerFullscreen() => !bool.TryParse(ReadLine(4), out bool show) || show;
+
+        internal void SavePlayerFullscreen(bool show)
+        {
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), playerFullscreen: show);
+            Changed?.Invoke();
+        }
 
         internal void SaveLastPreset(string name) =>
             Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), name ?? string.Empty);
@@ -77,13 +85,14 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null)
         {
             lastPreset = lastPreset ?? LoadLastPreset();
+            bool player = playerFullscreen ?? LoadPlayerFullscreen();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset });
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString() });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

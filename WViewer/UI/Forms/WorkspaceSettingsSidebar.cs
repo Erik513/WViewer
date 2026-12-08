@@ -22,6 +22,7 @@ namespace WViewer.UI.Forms
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbHideTitleBar;
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbCoverTaskbar;
         private readonly ToggleSwitch cbTopMost;
+        private readonly ToggleSwitch cbPlayer;
         private readonly ToolTip toolTip;
         private bool isUpdating;
         public event Action<StreamLayoutOption> LayoutSelected;
@@ -30,6 +31,15 @@ namespace WViewer.UI.Forms
         internal event Action<FullscreenTarget> FullscreenTargetChanged;
         internal event Action<bool> HideTitleBarChanged;
         internal event Action<bool> CoverTaskbarChanged;
+        internal event Action<bool> PlayerFullscreenChanged;
+
+        internal void SetPlayerFullscreen(bool show)
+        {
+            bool wasUpdating = isUpdating;
+            isUpdating = true;
+            cbPlayer.Checked = show;
+            isUpdating = wasUpdating;
+        }
 
         internal void SetCoverTaskbar(bool covers)
         {
@@ -95,6 +105,25 @@ namespace WViewer.UI.Forms
                     FullscreenTargetChanged?.Invoke(item.Target);
             };
             AddField("Fullscreen", cmbFullscreen);
+
+            cbPlayer = UIStyles.ToggleSwitches.CreateStandard(
+                false,
+                Loc.S("Players of streams and videos fill their view (Esc leads back to the page)"),
+                Loc.S("Pages are shown as they are"));
+            UIStyles.Localize(cbPlayer, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("Players of streams and videos fill their view (Esc leads back to the page)");
+                t.ToolTipTextUnchecked = Loc.S("Pages are shown as they are");
+                t.AccessibleName = Loc.S("Player fullscreen");
+            });
+            cbPlayer.Size = new Size(44, 24);
+            cbPlayer.Anchor = AnchorStyles.Left;
+            cbPlayer.CheckedChanged += (sender, args) =>
+            {
+                if (!isUpdating)
+                    PlayerFullscreenChanged?.Invoke(cbPlayer.Checked);
+            };
+            AddField("Player fullscreen", cbPlayer);
 
             cbHideTitleBar = UIStyles.ToggleSwitches.CreateStandard(
                 false,

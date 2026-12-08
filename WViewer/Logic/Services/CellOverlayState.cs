@@ -97,16 +97,16 @@ namespace WViewer.Logic.Services
     /// <summary>Which parts of the cell toolbar fit and make sense.</summary>
     internal struct CellToolbarItems
     {
-        public bool QuickLinks, Save, Move, Back, Forward, Reload, Address, Link, Player, Fullscreen, Clear;
+        public bool QuickLinks, Save, Move, Back, Forward, Reload, Address, Link, Fullscreen, Clear;
 
         internal const int ButtonSlot = 32;
         internal const int MinimumAddressWidth = 140;
 
         public int ButtonCount =>
             (QuickLinks ? 1 : 0) + (Save ? 1 : 0) + (Move ? 1 : 0) + (Back ? 1 : 0) + (Forward ? 1 : 0) + (Reload ? 1 : 0) +
-            (Link ? 1 : 0) + (Player ? 1 : 0) + (Fullscreen ? 1 : 0) + (Clear ? 1 : 0);
+            (Link ? 1 : 0) + (Fullscreen ? 1 : 0) + (Clear ? 1 : 0);
 
-        public static CellToolbarItems For(int width, bool hasStream, bool hasPlayerMode, bool canMove, bool canSave = false)
+        public static CellToolbarItems For(int width, bool hasStream, bool canMove, bool canSave = false)
         {
             var items = new CellToolbarItems
             {
@@ -115,7 +115,6 @@ namespace WViewer.Logic.Services
                 Back = hasStream,
                 Forward = hasStream,
                 Reload = hasStream,
-                Player = hasStream && hasPlayerMode,
                 Fullscreen = hasStream,
                 Clear = hasStream,
                 Link = true
@@ -134,7 +133,6 @@ namespace WViewer.Logic.Services
             if (items.ButtonCount * ButtonSlot > width) items.Forward = false;
             if (items.ButtonCount * ButtonSlot > width) items.Back = false;
             if (items.ButtonCount * ButtonSlot > width) items.Clear = false;
-            if (items.ButtonCount * ButtonSlot > width) items.Player = false;
             return items;
         }
     }

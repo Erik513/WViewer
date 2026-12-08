@@ -40,7 +40,7 @@ namespace WViewer.Tests.Logic
         [InlineData(240, false, true)]
         public void TheAddressFieldGivesWayToALinkButtonInSmallCells(int width, bool address, bool link)
         {
-            var items = CellToolbarItems.For(width, hasStream: true, hasPlayerMode: true, canMove: true);
+            var items = CellToolbarItems.For(width, hasStream: true, canMove: true);
             Assert.Equal(address, items.Address);
             Assert.Equal(link, items.Link);
             Assert.True(items.ButtonCount * CellToolbarItems.ButtonSlot <= width);
@@ -50,8 +50,8 @@ namespace WViewer.Tests.Logic
         [Fact]
         public void AnEmptyCellOffersNoPageActions()
         {
-            var items = CellToolbarItems.For(600, hasStream: false, hasPlayerMode: false, canMove: true);
-            Assert.False(items.Back || items.Forward || items.Reload || items.Player || items.Fullscreen || items.Clear);
+            var items = CellToolbarItems.For(600, hasStream: false, canMove: true);
+            Assert.False(items.Back || items.Forward || items.Reload || items.Fullscreen || items.Clear);
         }
     }
 }

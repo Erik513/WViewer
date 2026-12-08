@@ -20,10 +20,6 @@ namespace WViewer.UI.Controls
         private int navigationVersion = 0;
         private long lastRecovery = -30000;
         private bool coreWebViewConfigured = false;
-        private bool isPlayerModeActive = false;
-        private bool autoOpenPlayerAfterNormalLoad = false;
-        private string normalNavigationUrl = string.Empty;
-        private string playerNavigationUrl = string.Empty;
         private readonly IYouTubeUrlService youTubeUrlService;
         private readonly IPlayerUrlResolver playerUrlResolver;
 
@@ -31,11 +27,7 @@ namespace WViewer.UI.Controls
         /// <summary>The page the browser shows outside the player, once it has got there; else null.</summary>
         internal string VisitedAddress { get; private set; }
 
-        internal void Adopt(string url)
-        {
-            currentUrl = url;
-            ResolveNavigationTargets(url);
-        }
+        internal void Adopt(string url) => currentUrl = url;
 
         // Where the entered address ended up: sites add "www.", a language or the like on their own.
         private string landedAddress;
@@ -45,15 +37,9 @@ namespace WViewer.UI.Controls
             !SameAddress(VisitedAddress, landedAddress) && !SameAddress(VisitedAddress, currentUrl);
 
         internal static bool SameAddress(string left, string right) => Logic.Services.WebsiteAddress.SamePage(left, right);
-        // Decided by the page that is shown, not by the address that was entered: sites like Twitch change their
-        // page without a new address from us.
-        public bool HasPlayerMode => isPlayerModeActive || TryResolveCurrentPlayer(out _);
-        public bool IsPlayerModeActive => isPlayerModeActive;
-        public event EventHandler PlayerModeChanged;
         internal event EventHandler BrowserFocused;
         internal event KeyEventHandler BrowserKeyDown;
         internal event EventHandler BrowserStateChanged;
-        internal bool UsePlayerView { get; set; } = true;
         internal Uri CurrentAddress => webView?.Source;
         /// <summary>The browser of this view is still being set up.</summary>
         internal bool IsStarting => webView != null && webView.CoreWebView2 == null;
@@ -78,11 +64,9 @@ namespace WViewer.UI.Controls
         public StreamControl(
             string url,
             IYouTubeUrlService youTubeUrlService,
-            IPlayerUrlResolver playerUrlResolver = null,
-            bool usePlayerView = true)
+            IPlayerUrlResolver playerUrlResolver = null)
             : this(youTubeUrlService, playerUrlResolver)
         {
-            UsePlayerView = usePlayerView;
             Initialize(url);
         }
         private void CreateWebView()
@@ -104,13 +88,14 @@ namespace WViewer.UI.Controls
             webView.KeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
             webView.SourceChanged += (sender, args) =>
             {
-                // A link inside the player leads somewhere else: that is no longer the player.
-                if (isPlayerModeActive && !IsSamePage(webView?.Source, playerNavigationUrl))
-                    isPlayerModeActive = false;
-                if (!isPlayerModeActive && Logic.Services.WebsiteAddress.IsWebUri(webView?.Source))
+                if (Logic.Services.WebsiteAddress.IsWebUri(webView?.Source))
                     VisitedAddress = webView.Source.AbsoluteUri;
                 BrowserStateChanged?.Invoke(this, EventArgs.Empty);
+                // Sites like Twitch go on to another channel without loading a page.
+                ShowPlayer();
             };
+            // A page that is loaded again gets its player shown again.
+            webView.NavigationStarting += (sender, args) => playerShownFor = null;
             webView.NavigationCompleted += WebView_NavigationCompleted;
 
             this.Controls.Add(webView);
@@ -240,11 +225,7 @@ namespace WViewer.UI.Controls
 
             try
             {
-                ResolveNavigationTargets(currentUrl);
-                isPlayerModeActive = false;
-                autoOpenPlayerAfterNormalLoad = !string.Equals(playerNavigationUrl, normalNavigationUrl, StringComparison.OrdinalIgnoreCase);
-                webView.Source = new Uri(normalNavigationUrl);
-                OnPlayerModeChanged();
+                webView.Source = new Uri(GetNavigationUrl(currentUrl));
             }
             catch (Exception ex)
             {
@@ -252,25 +233,9 @@ namespace WViewer.UI.Controls
             }
         }
 
-        private void ResolveNavigationTargets(string url)
+        private string GetNavigationUrl(string url)
         {
-            normalNavigationUrl = GetNormalNavigationUrl(url);
-            playerNavigationUrl = string.Empty;
-
-            if (UsePlayerView && playerUrlResolver != null &&
-                playerUrlResolver.TryResolvePlayerUrl(url, out string resolvedPlayerUrl) &&
-                !string.IsNullOrWhiteSpace(resolvedPlayerUrl))
-            {
-                playerNavigationUrl = resolvedPlayerUrl;
-            }
-
-            if (string.IsNullOrWhiteSpace(playerNavigationUrl))
-                playerNavigationUrl = normalNavigationUrl;
-        }
-
-        private string GetNormalNavigationUrl(string url)
-        {
-            if (UsePlayerView && isYouTubeUrl)
+            if (isYouTubeUrl)
             {
                 string videoId = youTubeUrlService.ExtractVideoId(url);
                 if (!string.IsNullOrWhiteSpace(videoId))
@@ -283,15 +248,11 @@ namespace WViewer.UI.Controls
         private void WebView_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
             WViewer.Diagnostics.UiLog.WriteLine($"Navigation completed: {e.IsSuccess}");
-            if (e.IsSuccess && landedAddress == null && !isPlayerModeActive)
+            if (e.IsSuccess && landedAddress == null)
                 landedAddress = VisitedAddress;
             BrowserStateChanged?.Invoke(this, EventArgs.Empty);
-
-            if (!e.IsSuccess || !autoOpenPlayerAfterNormalLoad)
-                return;
-
-            autoOpenPlayerAfterNormalLoad = false;
-            NavigateToPlayerMode();
+            if (e.IsSuccess)
+                ShowPlayer();
         }
 
         private void ShowEmptyMessage()
@@ -326,11 +287,6 @@ namespace WViewer.UI.Controls
             landedAddress = null;
             bool wasYouTube = isYouTubeUrl;
             isYouTubeUrl = youTubeUrlService.IsYouTubeUrl(newUrl);
-            isPlayerModeActive = false;
-            autoOpenPlayerAfterNormalLoad = false;
-            normalNavigationUrl = string.Empty;
-            playerNavigationUrl = string.Empty;
-            OnPlayerModeChanged();
 
             if (string.IsNullOrEmpty(currentUrl))
             {
@@ -372,22 +328,6 @@ namespace WViewer.UI.Controls
             }
         }
 
-        public void TogglePlayerMode()
-        {
-            if (isPlayerModeActive)
-            {
-                NavigateToNormalMode();
-                return;
-            }
-
-            if (!TryResolveCurrentPlayer(out string player))
-                return;
-
-            normalNavigationUrl = webView.Source.AbsoluteUri;
-            playerNavigationUrl = player;
-            NavigateToPlayerMode();
-        }
-
         private bool TryResolveCurrentPlayer(out string player)
         {
             player = string.Empty;
@@ -398,11 +338,6 @@ namespace WViewer.UI.Controls
                 && !string.Equals(player, current.AbsoluteUri, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool IsSamePage(Uri current, string expected) =>
-            current != null && Uri.TryCreate(expected, UriKind.Absolute, out Uri uri)
-            && string.Equals(current.Host, uri.Host, StringComparison.OrdinalIgnoreCase)
-            && current.AbsolutePath == uri.AbsolutePath;
-
         /// <summary>A view that is covered asks its browser to use less memory; the page keeps running.</summary>
         internal void SetBackground(bool background)
         {
@@ -411,31 +346,5 @@ namespace WViewer.UI.Controls
                     ? CoreWebView2MemoryUsageTargetLevel.Low
                     : CoreWebView2MemoryUsageTargetLevel.Normal;
         }
-
-        private void NavigateToPlayerMode()
-        {
-            if (string.IsNullOrWhiteSpace(playerNavigationUrl) || webView?.CoreWebView2 == null)
-                return;
-
-            isPlayerModeActive = true;
-            autoOpenPlayerAfterNormalLoad = false;
-            webView.Source = new Uri(playerNavigationUrl);
-            OnPlayerModeChanged();
-        }
-
-        private void NavigateToNormalMode()
-        {
-            if (webView?.CoreWebView2 == null || string.IsNullOrWhiteSpace(normalNavigationUrl))
-                return;
-
-            isPlayerModeActive = false;
-            autoOpenPlayerAfterNormalLoad = false;
-            webView.Source = new Uri(normalNavigationUrl);
-            OnPlayerModeChanged();
-        }
-
-        private void OnPlayerModeChanged()
-            => PlayerModeChanged?.Invoke(this, EventArgs.Empty);
-
     }
 }

@@ -32,7 +32,6 @@ namespace WViewer.UI.Controls
         private System.Collections.Generic.IReadOnlyList<string> startPresets = Array.Empty<string>();
         private System.Collections.Generic.IReadOnlyList<StreamLayoutOption> startLayouts = Array.Empty<StreamLayoutOption>();
         private bool built;
-        private bool usePlayerView;
         private string streamUrl;
         private string savedUrl = string.Empty;
         private readonly IStreamSiteService siteService;
@@ -97,13 +96,11 @@ namespace WViewer.UI.Controls
             IYouTubeUrlService youTubeUrlService,
             IPlayerUrlResolver playerUrlResolver = null,
             IStreamSiteService streamSiteService = null,
-            string initialUrl = "",
-            bool usePlayerView = true)
+            string initialUrl = "")
         {
             this.urlValidator = urlValidator;
             this.youTubeUrlService = youTubeUrlService;
             this.playerUrlResolver = playerUrlResolver;
-            this.usePlayerView = usePlayerView;
             streamUrl = initialUrl ?? string.Empty;
             DoubleBuffered = true;
             Dock = DockStyle.Fill;
@@ -167,21 +164,9 @@ namespace WViewer.UI.Controls
                 cover.BringToFront();
         }
 
-        public bool HasPlayerMode => StreamControl?.HasPlayerMode ?? false;
 
         /// <summary>Whether the cell can change places (not in a single view or in fullscreen).</summary>
         internal bool CanMove { get; set; }
-
-        internal bool UsePlayerView
-        {
-            get => usePlayerView;
-            set
-            {
-                usePlayerView = value;
-                if (StreamControl != null)
-                    StreamControl.UsePlayerView = value;
-            }
-        }
 
         internal bool IsEmpty => string.IsNullOrWhiteSpace(streamUrl);
 
@@ -351,7 +336,6 @@ namespace WViewer.UI.Controls
                 toolbar.Arrange(
                     ClientSize.Width,
                     !IsEmpty,
-                    HasPlayerMode,
                     CanMove,
                     StreamControl?.CanGoBack == true,
                     StreamControl?.CanGoForward == true,
@@ -415,7 +399,6 @@ namespace WViewer.UI.Controls
             toolbar.ForwardClicked += (sender, args) => StreamControl?.GoForward();
             toolbar.ReloadClicked += (sender, args) => StreamControl?.RefreshStream();
             toolbar.LinkClicked += (sender, args) => ShowLinkCard();
-            toolbar.PlayerClicked += (sender, args) => StreamControl?.TogglePlayerMode();
             toolbar.FullscreenClicked += (sender, args) =>
             {
                 CloseOverlay();
@@ -473,7 +456,7 @@ namespace WViewer.UI.Controls
                 linkCardInstance?.Hide();
                 if (StreamControl == null)
                 {
-                    var control = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver, usePlayerView) { Dock = DockStyle.Fill };
+                    var control = new StreamControl(streamUrl, youTubeUrlService, playerUrlResolver) { Dock = DockStyle.Fill };
                     control.BrowserFocused += (sender, args) => BrowserFocused?.Invoke(this, args);
                     control.BrowserKeyDown += (sender, args) => BrowserKeyDown?.Invoke(this, args);
                     control.BrowserStateChanged += (sender, args) =>

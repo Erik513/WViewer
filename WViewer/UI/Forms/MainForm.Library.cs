@@ -51,6 +51,8 @@ namespace WViewer.UI.Forms
                 settingsSidebar.SetHideTitleBar(hideTitleBar);
                 settingsSidebar.HideTitleBarChanged += SetHideTitleBar;
                 settingsSidebar.SetCoverTaskbar(maximizeCoversTaskbar);
+                settingsSidebar.SetPlayerFullscreen(PlayerFullscreen);
+                settingsSidebar.PlayerFullscreenChanged += SetPlayerFullscreen;
                 settingsSidebar.CoverTaskbarChanged += SetMaximizeCoversTaskbar;
                 settingsSidebar.FullscreenTargetChanged += target =>
                 {

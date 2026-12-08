@@ -60,8 +60,7 @@ namespace WViewer.UI.Forms
 
         private StreamPanel CreateStreamPanel(string url, int index)
         {
-            var streamPanel = new StreamPanel(urlValidator, youTubeUrlService, playerUrlResolver, streamSiteService, url,
-                usePlayerView: !IsLayoutOneByOne())
+            var streamPanel = new StreamPanel(urlValidator, youTubeUrlService, playerUrlResolver, streamSiteService, url)
             {
                 Dock = DockStyle.Fill,
                 Tag = index,
@@ -158,7 +157,6 @@ namespace WViewer.UI.Forms
                         {
                             streamPanel = panelsToPreserve[panelIndex];
                             reusedPanels.Add(streamPanel);
-                            streamPanel.UsePlayerView = totalCells > 1;
                             streamPanel.StreamUrl = url;
                         }
                         else

@@ -98,6 +98,7 @@ namespace WViewer.UI.Forms
             fullscreenTarget = viewSettings.LoadFullscreenTarget();
             hideTitleBar = viewSettings.LoadHideTitleBar();
             maximizeCoversTaskbar = viewSettings.LoadMaximizeCoversTaskbar();
+            PlayerFullscreen = viewSettings.LoadPlayerFullscreen();
             CreateIntegratedUI();
             FollowOtherWindows();
             openAs = preset?.Window;

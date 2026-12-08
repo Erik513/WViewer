@@ -13,6 +13,7 @@ namespace WViewer.Logic.Models
         public bool TopMost { get; set; }
         public bool HideTitleBar { get; set; }
         public bool CoverTaskbar { get; set; }
+        public bool PlayerFullscreen { get; set; } = true;
     }
 
     [Serializable]

@@ -126,6 +126,13 @@ namespace WViewer.UI.Forms
                 settingsSidebar?.SetHideTitleBar(hide);
             }
 
+            bool player = viewSettings.LoadPlayerFullscreen();
+            if (player != PlayerFullscreen)
+            {
+                ApplyPlayerFullscreen(player);
+                settingsSidebar?.SetPlayerFullscreen(player);
+            }
+
             bool covers = viewSettings.LoadMaximizeCoversTaskbar();
             if (covers != maximizeCoversTaskbar)
             {

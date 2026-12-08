@@ -23,7 +23,7 @@ namespace WViewer.Tests.Logic
                     using (var toolbar = new CellToolbar { Visible = true })
                     {
                         host.Controls.Add(toolbar);
-                        toolbar.Arrange(width, true, true, true, true, true, "https://example.com/");
+                        toolbar.Arrange(width, true, true, true, true, "https://example.com/");
                         host.Opacity = 0;
                         host.ShowInTaskbar = false;
                         host.StartPosition = FormStartPosition.Manual;

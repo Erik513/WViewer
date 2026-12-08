@@ -94,6 +94,10 @@ namespace WViewer.Localization
 
             ["Preset is already open: {0}"] = "Preset ist bereits geöffnet: {0}",
 
+            ["Player fullscreen"] = "Player im Vollbild",
+            ["Players of streams and videos fill their view (Esc leads back to the page)"] = "Player von Streams und Videos füllen ihre Ansicht (Esc führt zurück zur Seite)",
+            ["Pages are shown as they are"] = "Seiten werden normal angezeigt",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",
@@ -139,7 +143,6 @@ namespace WViewer.Localization
             ["Site data is missing."] = "Die Daten der Seite fehlen.",
 
             // ---- Stream overlay
-            ["Toggle player mode"] = "Player-Modus umschalten",
             ["Browser view is not initialized."] = "Die Browseransicht ist nicht initialisiert.",
             ["Error while loading: {0}"] = "Fehler beim Laden: {0}",
             ["Error while initializing browser view: {0}"] = "Fehler beim Initialisieren der Browseransicht: {0}",
