@@ -99,6 +99,7 @@ namespace WViewer.UI.Forms
             activePresetName = preset.Name;
             isPresetLoaded = true;
             UpdateSaveState();
+            RememberLastPreset();
             ToastNotification.Show(Loc.S("Preset saved: {0}", activePresetName), this);
             return true;
         }
@@ -195,6 +196,15 @@ namespace WViewer.UI.Forms
         {
             base.OnActivated(e);
             UpdateStartPage();
+            RememberLastPreset();
+        }
+
+        // The next start shows the preset of the window used last. Kept while it is used, not only on closing: the
+        // program can also end without closing its windows (stopped, crashed, the computer switched off).
+        private void RememberLastPreset()
+        {
+            if (Visible)
+                viewSettings.SaveLastPreset(isPresetLoaded ? activePresetName : string.Empty);
         }
 
         private void LoadPresetByName(string name, bool newWindow)
@@ -247,6 +257,7 @@ namespace WViewer.UI.Forms
             }
 
             UpdateSaveState();
+            RememberLastPreset();
         }
 
         private void ReturnToStartupPage()
