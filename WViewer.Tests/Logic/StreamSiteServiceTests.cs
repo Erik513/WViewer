@@ -90,6 +90,16 @@ namespace WViewer.Tests.Logic
         }
 
         [Fact]
+        public void SaveSite_FrontPageOfKick_IsKept()
+        {
+            var service = new StreamSiteService(new InMemoryStreamSiteRepository(initialSites: null), urlValidator);
+
+            Assert.True(service.SaveSite(new StreamSite("Kick", "https://kick.com/"), originalUrl: null, out _));
+
+            Assert.Contains(service.LoadSites(), s => s.Url == "https://kick.com/");
+        }
+
+        [Fact]
         public void SaveSite_WhenRepositorySaveFails_ReturnsFalseWithError()
         {
             var repository = new InMemoryStreamSiteRepository(new[] { new StreamSite("Twitch", "https://www.twitch.tv/") })

@@ -41,7 +41,6 @@ namespace WViewer
 
         private void Watch(MainForm form)
         {
-            form.WebsiteWindowRequested += ShowWindow;
             form.PresetWindowRequested += ShowPresetWindow;
         }
 

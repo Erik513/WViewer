@@ -112,15 +112,9 @@ namespace WViewer.Logic.Services
                     return normalizedSite;
                 })
                 .Where(site => site != null)
-                .Where(site => !IsRetiredDefaultSite(site))
                 .GroupBy(site => site.Url, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .ToList();
-        }
-
-        private static bool IsRetiredDefaultSite(StreamSite site)
-        {
-            return string.Equals(site.Url, "https://kick.com/", StringComparison.OrdinalIgnoreCase);
         }
 
         private bool TryNormalizeSite(StreamSite site, out StreamSite normalizedSite, out string errorMessage)

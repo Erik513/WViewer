@@ -227,9 +227,18 @@ namespace WViewer.UI.Forms
 
             RememberWindow();
             LoadPresetIntoWindow(preset);
+            ReturnToPresetPages();
             ApplyWindowSwitches(preset.Window);
             ApplyWindowSize(preset.Window, Screen.FromControl(this).WorkingArea);
             KeepOnScreen();
+        }
+
+        // A view keeps its page when its address stays the same, also one the user has gone on from there.
+        private void ReturnToPresetPages()
+        {
+            foreach (var cell in Cells().Where(cell => cell.StreamControl?.HasBrowsedAway == true))
+                cell.StreamControl.UpdateUrl(cell.StreamUrl, true);
+            UpdateSaveState();
         }
 
         private void LoadPresetIntoWindow(StreamPreset preset, bool showToast = true)

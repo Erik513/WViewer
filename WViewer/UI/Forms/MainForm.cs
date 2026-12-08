@@ -58,10 +58,6 @@ namespace WViewer.UI.Forms
         private bool activePresetStale;
 
         internal event Action<MainForm, StreamPreset> PresetWindowRequested;
-        // Nothing asks for a separate website window at the moment; the way to it stays for later.
-#pragma warning disable CS0067
-        internal event Action<Form> WebsiteWindowRequested;
-#pragma warning restore CS0067
 
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
@@ -283,7 +279,7 @@ namespace WViewer.UI.Forms
             base.OnFormClosing(e);
         }
 
-        // The next start shows the preset of the window that was closed last.
+        // The next start shows the preset of the window used last.
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             RememberWindow();

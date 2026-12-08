@@ -12,7 +12,7 @@ namespace WViewer.UI.Controls
     /// <summary>Keeps the add-on of the browser profile, which all views share, in step with the setting.</summary>
     internal static class AdBlocker
     {
-        private const string Name = "uBlock Origin Lite";
+        internal const string Name = "uBlock Origin Lite";
 
         private static readonly SemaphoreSlim oneAtATime = new SemaphoreSlim(1, 1);
         private static bool started;

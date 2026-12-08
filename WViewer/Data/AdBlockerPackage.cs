@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace WViewer.Data
@@ -46,7 +47,23 @@ namespace WViewer.Data
         /// Loads the newest release unless it is there already. The first one is ready at once, a newer one waits
         /// for <see cref="ApplyUpdate"/> at the next start.
         /// </summary>
+        // The update in the background and switching the blocker on would unpack into the same folder.
+        private readonly SemaphoreSlim oneDownload = new SemaphoreSlim(1, 1);
+
         internal async Task DownloadAsync()
+        {
+            await oneDownload.WaitAsync();
+            try
+            {
+                await DownloadLatestAsync();
+            }
+            finally
+            {
+                oneDownload.Release();
+            }
+        }
+
+        private async Task DownloadLatestAsync()
         {
             string version, url, checksum;
             using (var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/" + Repository + "/releases/latest"))

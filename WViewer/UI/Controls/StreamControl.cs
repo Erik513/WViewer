@@ -16,7 +16,6 @@ namespace WViewer.UI.Controls
         private WebView2 webView;
         private bool webViewInitialized = false;
         private string currentUrl;
-        private bool isYouTubeUrl = false;
         private int navigationVersion = 0;
         private long lastRecovery = -30000;
         private bool coreWebViewConfigured = false;
@@ -47,7 +46,6 @@ namespace WViewer.UI.Controls
         internal string PageTitle => webView?.CoreWebView2?.DocumentTitle;
         internal bool CanGoBack => webView?.CanGoBack == true;
         internal bool CanGoForward => webView?.CanGoForward == true;
-        internal bool CanReload => webView?.CoreWebView2 != null;
         internal void GoBack() { if (CanGoBack) webView.GoBack(); }
         internal void GoForward() { if (CanGoForward) webView.GoForward(); }
         internal void FocusBrowser() => webView?.Focus();
@@ -99,8 +97,17 @@ namespace WViewer.UI.Controls
             webView.NavigationStarting += (sender, args) => playerShownFor = null;
             webView.NavigationCompleted += WebView_NavigationCompleted;
 
+            // The message of an earlier error would stay in front of the page.
+            ClearControls();
             this.Controls.Add(webView);
         }
+
+        private void ClearControls()
+        {
+            while (Controls.Count > 0)
+                Controls[0].Dispose();
+        }
+
         private void DisposeWebView()
         {
             navigationVersion++;
@@ -205,11 +212,6 @@ namespace WViewer.UI.Controls
             UpdateUrl(url, false);
         }
 
-        private void ConfigureWebViewForYouTube()
-        {
-            ConfigureCoreWebView2();
-        }
-
         private void LoadStream()
         {
             if (string.IsNullOrEmpty(currentUrl))
@@ -236,7 +238,11 @@ namespace WViewer.UI.Controls
 
         private string GetNavigationUrl(string url)
         {
-            if (isYouTubeUrl)
+            // An embedded YouTube player does not play as a page of its own. Every other address is opened as it is:
+            // rewriting it would drop the start time or the playlist.
+            if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri) && youTubeUrlService.IsYouTubeUrl(uri.Host) &&
+                uri.AbsolutePath.StartsWith("/embed/", StringComparison.OrdinalIgnoreCase) &&
+                !uri.AbsolutePath.Contains("videoseries"))
             {
                 string videoId = youTubeUrlService.ExtractVideoId(url);
                 if (!string.IsNullOrWhiteSpace(videoId))
@@ -259,13 +265,13 @@ namespace WViewer.UI.Controls
         private void ShowEmptyMessage()
         {
             DisposeWebView();
-            this.Controls.Clear();
+            ClearControls();
         }
 
         private void ShowErrorMessage(string message)
         {
             DisposeWebView();
-            this.Controls.Clear();
+            ClearControls();
             var lbl = UIStyles.Labels.CreateStandard(message);
             lbl.ForeColor = UIStyles.Colors.RedLight;
             lbl.Dock = DockStyle.Fill;
@@ -286,8 +292,6 @@ namespace WViewer.UI.Controls
             currentUrl = newUrl;
             VisitedAddress = null;
             landedAddress = null;
-            bool wasYouTube = isYouTubeUrl;
-            isYouTubeUrl = youTubeUrlService.IsYouTubeUrl(newUrl);
 
             if (string.IsNullOrEmpty(currentUrl))
             {
@@ -308,15 +312,6 @@ namespace WViewer.UI.Controls
 
             if (IsDisposed || requestedNavigationVersion != navigationVersion)
                 return;
-
-            // Bei Wechsel von YouTube zu normal oder umgekehrt
-            if (wasYouTube != isYouTubeUrl)
-            {
-                if (isYouTubeUrl)
-                {
-                    ConfigureWebViewForYouTube();
-                }
-            }
 
             LoadStream();
         }

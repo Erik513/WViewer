@@ -55,7 +55,7 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 
 | What | Where |
 |---|---|
-| Presets, quick links, window formats | `%AppData%\WViewer\` (`presets.xml`, `stream-sites.xml`, `website-sizes.xml`) |
+| Presets, quick links | `%AppData%\WViewer\` (`presets.xml`, `stream-sites.xml`) |
 | Browser profile (logins, add-ons) | `%LocalAppData%\WViewer\WebView2\` |
 | Ad blocker (only if switched on) | `%LocalAppData%\WViewer\AdBlocker\` |
 | Error log | `%AppData%\WViewer\logs\wviewer.log` |
@@ -94,9 +94,9 @@ create a GitHub release tagged `vX.Y.Z` and attach the exe; running copies pick 
 
 ```
 WViewer/
-  Data/        XML stores and system services (presets, quick links, window formats, sleep)
+  Data/        XML stores and system services (presets, quick links, sleep)
   Logic/       models, interfaces and services (layouts, presets, URL handling) - no UI
-  UI/          forms and controls built on ErikwnkWFUI (main window, panels, overlay, website window)
+  UI/          forms and controls built on ErikwnkWFUI (main window, panels, overlay)
   Diagnostics/ error log
 WViewer.Tests/ xUnit tests for the logic and stores
 ```

@@ -32,9 +32,20 @@ namespace WViewer.UI.Controls
         {
             playerShownFor = null;
             if (WantsPlayer)
+            {
                 ShowPlayer();
-            else if (webView?.CoreWebView2 != null)
-                await webView.CoreWebView2.ExecuteScriptAsync("document.fullscreenElement && document.exitFullscreen()");
+                return;
+            }
+
+            try
+            {
+                if (webView?.CoreWebView2 != null)
+                    await webView.CoreWebView2.ExecuteScriptAsync("document.fullscreenElement && document.exitFullscreen()");
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.UiLog.LogError("Could not leave the player", ex);
+            }
         }
 
         private async void ShowPlayer()

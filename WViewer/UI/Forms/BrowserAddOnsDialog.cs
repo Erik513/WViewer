@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using ErikwnkWFUI;
 using Microsoft.Web.WebView2.Core;
 using WViewer.Diagnostics;
+using WViewer.UI.Controls;
 using WViewer.UI.Notifications;
 
 namespace WViewer.UI.Forms
@@ -67,7 +68,8 @@ namespace WViewer.UI.Forms
                     foreach (var extension in extensions)
                     {
                         // Parts of the browser itself (PDF viewer, clipboard) are not the user's to remove.
-                        if (extension.Name.StartsWith("Microsoft ", StringComparison.Ordinal))
+                        // The ad blocker has its switch in the settings, which would undo a change made here.
+                        if (extension.Name.StartsWith("Microsoft ", StringComparison.Ordinal) || extension.Name == AdBlocker.Name)
                             continue;
 
                         int index = items.Items.Add(new AddOn(extension));

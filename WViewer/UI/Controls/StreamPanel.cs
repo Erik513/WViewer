@@ -41,7 +41,6 @@ namespace WViewer.UI.Controls
         internal event EventHandler BrowserFocused;
         internal event KeyEventHandler BrowserKeyDown;
         internal event EventHandler BrowserStateChanged;
-        internal event EventHandler AddressCompleted;
         internal event Action<StreamSite, bool> ManageSiteRequested;
         internal event Action<string> PresetChosen;
 
@@ -143,7 +142,6 @@ namespace WViewer.UI.Controls
             linkCardInstance.AddressChosen += address =>
             {
                 ApplyAddress(address);
-                AddressCompleted?.Invoke(this, EventArgs.Empty);
             };
             linkCardInstance.ManageSiteRequested += (site, delete) => ManageSiteRequested?.Invoke(site, delete);
             linkCardInstance.PresetChosen += name => PresetChosen?.Invoke(name);
@@ -234,7 +232,6 @@ namespace WViewer.UI.Controls
             }
 
             ApplyAddress(result.RepairedUrl);
-            AddressCompleted?.Invoke(this, EventArgs.Empty);
             return true;
         }
 
@@ -378,7 +375,6 @@ namespace WViewer.UI.Controls
                 {
                     CloseOverlay();
                     ApplyAddress(url);
-                    AddressCompleted?.Invoke(this, EventArgs.Empty);
                 });
             }
 
