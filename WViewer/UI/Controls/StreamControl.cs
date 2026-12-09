@@ -94,7 +94,11 @@ namespace WViewer.UI.Controls
                 ShowPlayer();
             };
             // A page that is loaded again gets its player shown again.
-            webView.NavigationStarting += (sender, args) => playerShownFor = null;
+            webView.NavigationStarting += (sender, args) =>
+            {
+                playerShownFor = null;
+                CoverForPlayer();
+            };
             webView.NavigationCompleted += WebView_NavigationCompleted;
 
             // The message of an earlier error would stay in front of the page.
@@ -260,6 +264,8 @@ namespace WViewer.UI.Controls
             BrowserStateChanged?.Invoke(this, EventArgs.Empty);
             if (e.IsSuccess)
                 ShowPlayer();
+            else
+                UncoverPlayer();
         }
 
         private void ShowEmptyMessage()

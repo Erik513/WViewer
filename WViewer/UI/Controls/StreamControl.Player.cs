@@ -32,6 +32,54 @@ namespace WViewer.UI.Controls
             return 'wait';
         })()";
 
+        // A page left from fullscreen is shown for a moment in its normal layout before the next player fills the view again: that
+        // stretch is covered, until the player is there (at most this long).
+        private const int PlayerCoverMs = 6000;
+        private System.Windows.Forms.Panel playerCover;
+        private int playerCoverVersion;
+        private Microsoft.Web.WebView2.Core.CoreWebView2 coverWatching;
+
+        private void CoverForPlayer()
+        {
+            if (!WantsPlayer || webView?.CoreWebView2 == null || !webView.CoreWebView2.ContainsFullScreenElement)
+                return;
+
+            // The cover goes as soon as the page is in fullscreen again.
+            if (coverWatching != webView.CoreWebView2)
+            {
+                coverWatching = webView.CoreWebView2;
+                coverWatching.ContainsFullScreenElementChanged += (sender, args) =>
+                {
+                    if (coverWatching != null && coverWatching.ContainsFullScreenElement && playerCover != null)
+                        UncoverPlayer();
+                };
+            }
+
+            if (playerCover == null || playerCover.IsDisposed)
+            {
+                playerCover = new System.Windows.Forms.Panel { BackColor = System.Drawing.Color.Black, Dock = DockStyle.Fill };
+                Controls.Add(playerCover);
+            }
+
+            playerCover.BringToFront();
+            CoverTimeout(++playerCoverVersion);
+        }
+
+        private async void CoverTimeout(int version)
+        {
+            await Task.Delay(PlayerCoverMs);
+            if (version == playerCoverVersion)
+                UncoverPlayer();
+        }
+
+        private void UncoverPlayer()
+        {
+            playerCoverVersion++;
+            if (playerCover != null && !playerCover.IsDisposed)
+                playerCover.Dispose();
+            playerCover = null;
+        }
+
         private bool WantsPlayer => (FindForm() as MainForm)?.PlayerFullscreen == true;
 
         /// <summary>Follows the switch of the window.</summary>
@@ -58,7 +106,10 @@ namespace WViewer.UI.Controls
         private async void ShowPlayer()
         {
             if (!WantsPlayer || !TryResolveCurrentPlayer(out _))
+            {
+                UncoverPlayer();
                 return;
+            }
 
             string page = webView.Source.AbsoluteUri;
             if (WebsiteAddress.SamePage(page, playerShownFor))
@@ -75,16 +126,22 @@ namespace WViewer.UI.Controls
 
                     string state = await RunAsUser(webView.CoreWebView2, PlayerStateScript);
                     if (state == "done")
+                    {
+                        UncoverPlayer();
                         return;
+                    }
 
                     if (state == "ready")
                         await GoFullscreenWithFocus();
 
                     await Task.Delay(500);
                 }
+
+                UncoverPlayer();
             }
             catch (Exception ex)
             {
+                UncoverPlayer();
                 Diagnostics.UiLog.LogError("Could not show the player", ex);
             }
         }
