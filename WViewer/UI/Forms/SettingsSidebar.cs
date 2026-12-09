@@ -78,11 +78,15 @@ namespace WViewer.UI.Forms
         internal void AddSection(string english) => table.AddSection(Loc.F(english));
 
         /// <summary>A row "label: editor"; the English text of the label is the key.</summary>
-        internal PropertyRow AddField(string english, Control field, int height = 0)
+        internal PropertyRow AddField(string english, Control field, int height = 0, bool fill = false)
         {
-            return height > 0
+            var row = height > 0
                 ? table.AddRow(Loc.F(english), height, field)
                 : table.AddRow(Loc.F(english), field);
+            // The table keeps a button at its own width; asked for after the row exists, it takes the width of the cell.
+            if (fill)
+                field.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            return row;
         }
 
         private ErikwnkWFUI.Forms.InfoPopupForm infoPopup;

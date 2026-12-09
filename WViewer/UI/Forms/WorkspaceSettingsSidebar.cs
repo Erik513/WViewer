@@ -106,9 +106,9 @@ namespace WViewer.UI.Forms
             AddSection("Views");
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
             CreateAddressRows();
-            AddField("Current views", CreateSaveButton());
-            AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"));
-            AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"));
+            AddField("Current views", CreateSaveButton(), fill: true);
+            AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"), fill: true);
+            AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"), fill: true);
 
             AddSection("Window");
             cbTopMost.Anchor = AnchorStyles.Left;
@@ -213,7 +213,7 @@ namespace WViewer.UI.Forms
                 b.AccessibleName = Loc.S("Browser add-ons");
             });
             addOns.Click += (sender, args) => AddOnsRequested?.Invoke();
-            AddField("Browser add-ons", addOns);
+            AddField("Browser add-ons", addOns, fill: true);
             UIStyles.LanguageChanged += OnLanguageChanged;
         }
 
@@ -298,8 +298,6 @@ namespace WViewer.UI.Forms
         {
             var button = UIStyles.Buttons.CreatePrimary(Loc.S("Save as preset"));
             button.Size = new Size(180, ControlHeight);
-            // Takes the whole width of its cell.
-            button.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             UIStyles.Localize(button, b => b.Text = Loc.S("Save as preset"));
             button.Click += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             return button;
