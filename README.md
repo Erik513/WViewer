@@ -17,7 +17,7 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address. The layout is
   picked from small grid pictures.
 - **Presets**: a layout together with all its addresses. A preset changes only when you press the save button
-  that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts with the preset that was open last and asks to save its changes on closing; without one it
+  that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts with the preset that was open last and asks to save its changes on closing (switch that off per preset on the preset page for a window that should always start the same); without one it
   starts empty and offers the saved presets next to the
   quick links; the preset page shows each preset arranged like its views and loads it here or in a new window.
   A preset also keeps the size of its window, "always on top", the hiding title bar and covering the
@@ -50,6 +50,15 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - Windows 10 or 11 (64-bit)
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) - already part of
   current Windows 11 and most Windows 10 installs. WViewer tells you with a download link if it is missing.
+
+## Memory and CPU
+
+Every view is a full browser page, so the load grows with the number of views. As a rough guide from tests with
+streams and videos: one view needs around 250 MB, so a 4x4 layout with 16 live pages can take **4 GB of memory or more**;
+playing video is the main CPU cost (16 videos of 480p took about two cores of a 20-thread PC). WViewer itself stays
+small (about 25 MB). Pages that are covered by a fullscreen view keep running; going back to a smaller layout or closing
+a window frees the memory of its views again. Use fewer views, or lower the quality of the streams, if a computer
+struggles.
 
 ## Where your data lives
 
