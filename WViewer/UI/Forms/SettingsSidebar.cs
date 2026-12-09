@@ -98,7 +98,7 @@ namespace WViewer.UI.Forms
             UIStyles.Localize(icon, i => i.AccessibleName = Loc.S("Information"));
             infoPopup = infoPopup ?? UIStyles.InfoPopups.CreateStandard();
             infoPopup.AttachTo(icon, () => new[] { new ErikwnkWFUI.Forms.InfoPopupSection(Loc.S(english), Loc.S(infoEnglish)) });
-            return table.AddRow(Loc.F(english), PropertyColumn.Auto(toggle), PropertyColumn.Absolute(icon, 32).CenterControl());
+            return table.AddRow(Loc.F(english), PropertyColumn.Auto(toggle), PropertyColumn.Absolute(icon, 44));
         }
 
         protected override void Dispose(bool disposing)
