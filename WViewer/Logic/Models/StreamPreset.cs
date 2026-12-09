@@ -14,8 +14,6 @@ namespace WViewer.Logic.Models
         public bool HideTitleBar { get; set; }
         public bool CoverTaskbar { get; set; }
         public bool PlayerFullscreen { get; set; } = true;
-        // Closing the window asks whether changed layout or websites are saved; off: they are dropped without asking.
-        public bool AskToSave { get; set; } = true;
     }
 
     [Serializable]
@@ -37,6 +35,9 @@ namespace WViewer.Logic.Models
 
         /// <summary>How the window of this preset was last; null for one that was never in a window.</summary>
         public PresetWindow Window { get; set; }
+
+        /// <summary>Closing a window with this preset asks whether changes are saved; off: they are dropped without asking.</summary>
+        public bool AskToSave { get; set; } = true;
 
         public static StreamPreset CreateDefault()
         {

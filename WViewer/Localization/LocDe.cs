@@ -101,9 +101,9 @@ namespace WViewer.Localization
 
             ["Open a website first, then the add-ons can be managed."] = "Öffne zuerst eine Website, dann lassen sich die Erweiterungen verwalten.",
 
-            ["Ask to save"] = "Beim Schließen fragen",
-            ["Closing asks whether the changes of the preset are saved"] = "Beim Schließen wird gefragt, ob die Änderungen des Presets gespeichert werden",
-            ["Closing drops the changes of the preset without asking"] = "Beim Schließen werden die Änderungen des Presets ohne Nachfrage verworfen",
+            ["Ask to save when closing"] = "Beim Schließen nachfragen, ob gespeichert wird",
+            ["Closing asks whether the changes are saved"] = "Beim Schließen wird gefragt, ob die Änderungen gespeichert werden",
+            ["Closing drops the changes without asking"] = "Beim Schließen werden die Änderungen ohne Nachfrage verworfen",
 
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",

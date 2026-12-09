@@ -52,8 +52,6 @@ namespace WViewer.UI.Forms
                 settingsSidebar.HideTitleBarChanged += SetHideTitleBar;
                 settingsSidebar.SetCoverTaskbar(maximizeCoversTaskbar);
                 settingsSidebar.SetPlayerFullscreen(PlayerFullscreen);
-                settingsSidebar.SetAskToSave(askToSave, isPresetLoaded);
-                settingsSidebar.AskToSaveChanged += SetAskToSave;
                 settingsSidebar.PlayerFullscreenChanged += SetPlayerFullscreen;
                 settingsSidebar.SetAdBlocker(viewSettings.LoadAdBlocker());
                 settingsSidebar.AdBlockerChanged += SetAdBlocker;

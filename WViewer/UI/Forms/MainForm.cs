@@ -253,7 +253,7 @@ namespace WViewer.UI.Forms
         internal bool SaveOrDiscardChanges()
         {
             HideLibrary();
-            if (!askToSave || !HasUnsavedChanges())
+            if (FindPreset(activePresetName)?.AskToSave == false || !HasUnsavedChanges())
                 return true;
 
             bool? save = ErrorNotification.AskToSave(

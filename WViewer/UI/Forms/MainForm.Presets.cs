@@ -87,7 +87,8 @@ namespace WViewer.UI.Forms
                 Name = name,
                 LayoutName = currentLayoutName,
                 StreamUrls = streamUrls.Take(rows * columns).Select(url => url ?? string.Empty).ToList(),
-                Window = CaptureWindow(FindPreset(name)?.Window)
+                Window = CaptureWindow(FindPreset(name)?.Window),
+                AskToSave = FindPreset(name)?.AskToSave ?? true
             };
 
             if (!presetService.SavePreset(preset, out string problem))
@@ -134,9 +135,6 @@ namespace WViewer.UI.Forms
                 isPresetLoaded = false;
                 activePresetName = string.Empty;
             }
-            if (!isPresetLoaded)
-                askToSave = true;
-            settingsSidebar?.SetAskToSave(askToSave, isPresetLoaded);
             isPresetModified = stored != null && (stored.LayoutName != currentLayoutName ||
                 Enumerable.Range(0, shown.Count).Any(slot => !WebsiteAddress.SamePage(shown[slot],
                     slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));

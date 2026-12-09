@@ -24,7 +24,6 @@ namespace WViewer.UI.Forms
         private readonly ToggleSwitch cbTopMost;
         private readonly ToggleSwitch cbPlayer;
         private readonly ToggleSwitch cbAds;
-        private readonly ToggleSwitch cbAsk;
         private readonly ToolTip toolTip;
         private bool isUpdating;
         public event Action<StreamLayoutOption> LayoutSelected;
@@ -35,7 +34,6 @@ namespace WViewer.UI.Forms
         internal event Action<bool> CoverTaskbarChanged;
         internal event Action<bool> PlayerFullscreenChanged;
         internal event Action<bool> AdBlockerChanged;
-        internal event Action<bool> AskToSaveChanged;
         internal event Action AddOnsRequested;
 
         /// <summary>Off while the ad blocker is being loaded.</summary>
@@ -46,16 +44,6 @@ namespace WViewer.UI.Forms
             bool wasUpdating = isUpdating;
             isUpdating = true;
             cbAds.Checked = block;
-            isUpdating = wasUpdating;
-        }
-
-        // Only a preset has changes to ask about.
-        internal void SetAskToSave(bool ask, bool hasPreset)
-        {
-            bool wasUpdating = isUpdating;
-            isUpdating = true;
-            cbAsk.Checked = ask;
-            cbAsk.Enabled = hasPreset;
             isUpdating = wasUpdating;
         }
 
@@ -218,25 +206,6 @@ namespace WViewer.UI.Forms
                     CoverTaskbarChanged?.Invoke(cbCoverTaskbar.Checked);
             };
             AddField("Cover taskbar", cbCoverTaskbar);
-
-            cbAsk = UIStyles.ToggleSwitches.CreateStandard(
-                true,
-                Loc.S("Closing asks whether the changes of the preset are saved"),
-                Loc.S("Closing drops the changes of the preset without asking"));
-            UIStyles.Localize(cbAsk, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("Closing asks whether the changes of the preset are saved");
-                t.ToolTipTextUnchecked = Loc.S("Closing drops the changes of the preset without asking");
-                t.AccessibleName = Loc.S("Ask to save");
-            });
-            cbAsk.Size = new Size(44, 24);
-            cbAsk.Anchor = AnchorStyles.Left;
-            cbAsk.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    AskToSaveChanged?.Invoke(cbAsk.Checked);
-            };
-            AddField("Ask to save", cbAsk);
 
             AddSection("Views");
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);

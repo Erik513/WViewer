@@ -23,11 +23,12 @@ namespace WViewer.Tests.Logic
         });
 
         [Fact]
-        public void TheSwitchIsKeptWithThePreset() => Run(true, (type, form, presets) =>
+        public void SavingTheWindowKeepsTheSwitchOfThePreset() => Run(false, (type, form, presets) =>
         {
-            type.GetMethod("SetAskToSave", Hidden).Invoke(form, new object[] { false });
+            type.GetMethod("SaveWindowAsPreset", Hidden).Invoke(form, null);
 
-            Assert.False(presets.LoadPresets().Single().Window.AskToSave);
+            Assert.False(presets.LoadPresets().Single().AskToSave);
+            Assert.Equal("2x2", presets.LoadPresets().Single().LayoutName);
         });
 
         private static void Run(bool ask, Action<Type, Form, PresetService> check)
@@ -42,7 +43,7 @@ namespace WViewer.Tests.Logic
                     var preset = new StreamPreset
                     {
                         Name = "P", LayoutName = "1x2", StreamUrls = new List<string> { "", "" },
-                        Window = new PresetWindow { Width = 800, Height = 600, AskToSave = ask }
+                        AskToSave = ask
                     };
                     presets.SavePreset(preset, out _);
                     var type = typeof(StreamLayoutService).Assembly.GetType("WViewer.UI.Forms.MainForm", true);

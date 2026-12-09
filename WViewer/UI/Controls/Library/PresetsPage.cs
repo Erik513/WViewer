@@ -37,6 +37,8 @@ namespace WViewer.UI.Controls
         private TextBox nameField;
         private ComboBox layoutBox;
         private Button loadInNewWindow;
+        private ErikwnkWFUI.Controls.ToggleSwitch askToSave;
+        private bool isFilling;
         private readonly List<PresetEntry> entries = new List<PresetEntry>();
         private readonly List<ViewCell> cells = new List<ViewCell>();
 
@@ -167,6 +169,9 @@ namespace WViewer.UI.Controls
             nameField.Text = preset.Name;
             layoutBox.SelectedItem = preset.LayoutName;
             // An empty window can just take the preset.
+            isFilling = true;
+            askToSave.Checked = preset.AskToSave;
+            isFilling = false;
             loadInNewWindow.Visible = currentAddresses.Any(address => !string.IsNullOrWhiteSpace(address));
             Pending.Add(Rename);
             ShowViews(preset);
@@ -298,6 +303,8 @@ namespace WViewer.UI.Controls
             grid = LibraryControls.CreateTable(100f);
             table.Controls.Add(grid);
 
+            table.Controls.Add(CreateAskToSave());
+
             var hint = LibraryControls.CreateText(Loc.S("Changes are saved automatically."));
             UIStyles.Colors.Follow(hint, () => hint.ForeColor = UIStyles.Colors.TextMuted);
             hint.Margin = new Padding(0, 4, 0, 12);
@@ -326,6 +333,40 @@ namespace WViewer.UI.Controls
             var entry = entries.FirstOrDefault(item => item.Name == current);
             if (entry != null)
                 entry.Name = wanted;
+        }
+
+        private Control CreateAskToSave()
+        {
+            askToSave = UIStyles.ToggleSwitches.CreateStandard(
+                true,
+                Loc.S("Closing asks whether the changes are saved"),
+                Loc.S("Closing drops the changes without asking"));
+            UIStyles.Localize(askToSave, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("Closing asks whether the changes are saved");
+                t.ToolTipTextUnchecked = Loc.S("Closing drops the changes without asking");
+                t.AccessibleName = Loc.S("Ask to save when closing");
+            });
+            askToSave.Size = new Size(44, 24);
+            askToSave.Anchor = AnchorStyles.Left;
+            askToSave.CheckedChanged += (sender, args) =>
+            {
+                if (isFilling)
+                    return;
+
+                bool ask = askToSave.Checked;
+                // The window keeps what it shows: this is no change of the views.
+                Later(() => Change(selectedPreset, stored => stored.AskToSave = ask, notify: false));
+            };
+
+            var label = LibraryControls.CreateText(Loc.S("Ask to save when closing"));
+            UIStyles.Localize(label, l => l.Text = Loc.S("Ask to save when closing"));
+            label.Margin = new Padding(8, 0, 0, 0);
+            var row = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, Margin = new Padding(0, 4, 0, 0), WrapContents = false };
+            askToSave.Margin = Padding.Empty;
+            row.Controls.Add(askToSave);
+            row.Controls.Add(label);
+            return row;
         }
 
         private Control CreateActions()
@@ -359,7 +400,7 @@ namespace WViewer.UI.Controls
             actions.Visible = true;
         }
 
-        private void Change(string name, Action<StreamPreset> change)
+        private void Change(string name, Action<StreamPreset> change, bool notify = true)
         {
             var preset = LoadPresets().FirstOrDefault(item => SameName(item.Name, name));
             if (preset == null)
@@ -375,7 +416,8 @@ namespace WViewer.UI.Controls
                 return;
             }
 
-            PresetChanged?.Invoke(preset.Name);
+            if (notify)
+                PresetChanged?.Invoke(preset.Name);
         }
 
         private void Delete(string name)

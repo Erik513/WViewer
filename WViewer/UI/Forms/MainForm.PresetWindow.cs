@@ -52,19 +52,8 @@ namespace WViewer.UI.Forms
                 viewSettings.SavePlayerFullscreen(show);
         }
 
-        // Whether closing asks to save the changes of the preset.
-        private bool askToSave = true;
-
-        private void SetAskToSave(bool ask)
-        {
-            askToSave = ask;
-            RememberWindow();
-        }
-
         private void ApplyWindowSwitches(PresetWindow stored)
         {
-            askToSave = stored?.AskToSave ?? true;
-            settingsSidebar?.SetAskToSave(askToSave, isPresetLoaded);
             if (stored == null)
                 return;
 
@@ -104,8 +93,7 @@ namespace WViewer.UI.Forms
                 TopMost = TopMost,
                 HideTitleBar = hideTitleBar,
                 CoverTaskbar = maximizeCoversTaskbar,
-                PlayerFullscreen = PlayerFullscreen,
-            AskToSave = askToSave
+                PlayerFullscreen = PlayerFullscreen
             };
         }
 

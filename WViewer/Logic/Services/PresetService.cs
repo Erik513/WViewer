@@ -152,6 +152,7 @@ namespace WViewer.Logic.Services
                 Name = string.IsNullOrWhiteSpace(preset.Name) ? DefaultPresetName : preset.Name,
                 LayoutName = layoutName,
                 Window = preset.Window,
+                AskToSave = preset.AskToSave,
                 StreamUrls = (preset.StreamUrls ?? new List<string>())
                     .Select(url => url ?? string.Empty)
                     .ToList()
