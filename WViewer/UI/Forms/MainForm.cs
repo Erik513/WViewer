@@ -86,7 +86,6 @@ namespace WViewer.UI.Forms
 
             UIStyles.Colors.Follow(this, () => BackColor = Color.Black);
             RememberBoundsKey = "Main";
-            this.MinimumSize = new Size(640, 360);
             this.Size = new Size(1024, 768);
 
             LoadPresetState(preset ?? StreamPreset.CreateEmptyStartupPreset());
@@ -254,7 +253,7 @@ namespace WViewer.UI.Forms
         internal bool SaveOrDiscardChanges()
         {
             HideLibrary();
-            if (!HasUnsavedChanges())
+            if (!askToSave || !HasUnsavedChanges())
                 return true;
 
             bool? save = ErrorNotification.AskToSave(

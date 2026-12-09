@@ -134,6 +134,9 @@ namespace WViewer.UI.Forms
                 isPresetLoaded = false;
                 activePresetName = string.Empty;
             }
+            if (!isPresetLoaded)
+                askToSave = true;
+            settingsSidebar?.SetAskToSave(askToSave, isPresetLoaded);
             isPresetModified = stored != null && (stored.LayoutName != currentLayoutName ||
                 Enumerable.Range(0, shown.Count).Any(slot => !WebsiteAddress.SamePage(shown[slot],
                     slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] ?? string.Empty : string.Empty)));

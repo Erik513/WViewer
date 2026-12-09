@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+using WViewer.Logic.Models;
+using WViewer.Logic.Services;
+using WViewer.Tests.Fakes;
+using Xunit;
+
+namespace WViewer.Tests.Logic
+{
+    public sealed class AskToSaveTests
+    {
+        private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        [Fact]
+        public void ClosingDropsChangesWithoutAskingWhenTheSwitchIsOff() => Run(false, (type, form, presets) =>
+        {
+            Assert.Equal(true, type.GetMethod("SaveOrDiscardChanges", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Invoke(form, null));
+            Assert.Equal("1x2", presets.LoadPresets().Single().LayoutName);
+        });
+
+        [Fact]
+        public void TheSwitchIsKeptWithThePreset() => Run(true, (type, form, presets) =>
+        {
+            type.GetMethod("SetAskToSave", Hidden).Invoke(form, new object[] { false });
+
+            Assert.False(presets.LoadPresets().Single().Window.AskToSave);
+        });
+
+        private static void Run(bool ask, Action<Type, Form, PresetService> check)
+        {
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var layouts = new StreamLayoutService();
+                    var presets = new PresetService(new InMemoryPresetRepository(), layouts);
+                    var preset = new StreamPreset
+                    {
+                        Name = "P", LayoutName = "1x2", StreamUrls = new List<string> { "", "" },
+                        Window = new PresetWindow { Width = 800, Height = 600, AskToSave = ask }
+                    };
+                    presets.SavePreset(preset, out _);
+                    var type = typeof(StreamLayoutService).Assembly.GetType("WViewer.UI.Forms.MainForm", true);
+                    using (var form = (Form)Activator.CreateInstance(type, layouts, presets, preset,
+                        new UrlValidator(), new YouTubeUrlService(), null, null))
+                    {
+                        type.GetMethod("ApplyLayoutSelection", Hidden | BindingFlags.Public).Invoke(form,
+                            new object[] { layouts.SupportedLayouts.First(l => l.DisplayName == "2x2") });
+                        check(type, form, presets);
+                    }
+                }
+                catch (Exception ex) { failure = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.True(failure == null, failure?.ToString());
+        }
+    }
+}

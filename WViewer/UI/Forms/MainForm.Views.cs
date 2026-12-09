@@ -192,6 +192,18 @@ namespace WViewer.UI.Forms
             if (activeStreamPanel?.Parent != streamLayoutPanel)
                 activeStreamPanel = null;
             UpdateStartPage();
+            UpdateMinimumSize();
+        }
+
+        // One view may be smaller than the whole window of a 2x2 layout; the window never gets smaller than its views need.
+        private void UpdateMinimumSize()
+        {
+            var views = WindowMinimum.For(rows, columns, 2 * CELL_HORIZONTAL_MARGIN, 2 * CELL_VERTICAL_MARGIN, OUTER_MARGIN);
+            var frame = Size - ClientSize;
+            var minimum = new Size(views.Width + frame.Width, views.Height + TOP_BAR_EXPANDED_HEIGHT + frame.Height);
+            // Not more than the monitor offers.
+            Rectangle area = (IsHandleCreated ? Screen.FromControl(this) : Screen.PrimaryScreen).WorkingArea;
+            MinimumSize = new Size(Math.Min(minimum.Width, area.Width), Math.Min(minimum.Height, area.Height));
         }
 
         private void UpdateStreamUrlsList()

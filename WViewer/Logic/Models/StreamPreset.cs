@@ -14,6 +14,8 @@ namespace WViewer.Logic.Models
         public bool HideTitleBar { get; set; }
         public bool CoverTaskbar { get; set; }
         public bool PlayerFullscreen { get; set; } = true;
+        // Closing the window asks whether changed layout or websites are saved; off: they are dropped without asking.
+        public bool AskToSave { get; set; } = true;
     }
 
     [Serializable]

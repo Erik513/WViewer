@@ -158,7 +158,9 @@ namespace WViewer.UI.Forms
 
             bool over = PointerProbe.IsOver(this, pointer) ||
                 (Bounds.Contains(pointer) && PointerProbe.IsOverOwnProcess(pointer));
-            int? fromTop = over ? pointer.Y - Top : (int?)null;
+            // From the top of the working area: the frame above it (also the part of a maximized window that lies beyond
+            // the screen) is the edge as well, and the pointer cannot go further than the screen.
+            int? fromTop = over ? Math.Max(0, pointer.Y - RectangleToScreen(ClientRectangle).Top) : (int?)null;
             bool atEdge = fromTop >= 0 && fromTop < TitleBarAutoHide.RevealZone;
             var cells = Cells();
             if (menuOpen || cells.Any(cell => cell.IsToolbarBusy) ||
