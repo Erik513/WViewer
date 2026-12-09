@@ -231,6 +231,8 @@ namespace WViewer.UI.Controls
                 return false;
             }
 
+            // A link from another program leaves this window inactive, and the browser gives no fullscreen to an inactive window.
+            FindForm()?.Activate();
             ApplyAddress(result.RepairedUrl);
             return true;
         }

@@ -33,15 +33,19 @@ namespace WViewer.UI.Controls
         })()";
 
         // A page left from fullscreen is shown for a moment in its normal layout before the next player fills the view again: that
-        // stretch is covered, until the player is there (at most this long: a page that does not bring its player, such as an age check, must not stay hidden).
-        private const int PlayerCoverMs = 2000;
+        // stretch is covered, until the player is there. A page that brings no player (an age check, a channel that is offline)
+        // must not stay hidden: the cover goes when there is no video after NoVideoAttempts, and at the latest after PlayerCoverMs.
+        private const int NoVideoAttempts = 6;
+        private const int PlayerCoverMs = 5000;
         private System.Windows.Forms.Panel playerCover;
         private int playerCoverVersion;
         private Microsoft.Web.WebView2.Core.CoreWebView2 coverWatching;
 
         private void CoverForPlayer()
         {
-            if (!WantsPlayer || webView?.CoreWebView2 == null || !webView.CoreWebView2.ContainsFullScreenElement)
+            // A window that is not the active one gets no fullscreen from the browser: there is nothing to wait for.
+            if (!WantsPlayer || webView?.CoreWebView2 == null || !webView.CoreWebView2.ContainsFullScreenElement
+                || FindForm() != Form.ActiveForm)
                 return;
 
             // The cover goes as soon as the page is in fullscreen again.
@@ -130,6 +134,9 @@ namespace WViewer.UI.Controls
                         UncoverPlayer();
                         return;
                     }
+
+                    if (state == "wait" && attempt >= NoVideoAttempts)
+                        UncoverPlayer();
 
                     if (state == "ready")
                         await GoFullscreenWithFocus();
