@@ -103,10 +103,17 @@ namespace WViewer.UI.Forms
             toolTip = UIStyles.ToolTips.CreateToolTip();
             Loc.BindToolTip(toolTip, cbTopMost, "Keep this window above other windows");
 
+            AddSection("Views");
+            AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
+            CreateAddressRows();
+            AddField("Current views", CreateSaveButton());
+            AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"));
+            AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"));
+
             AddSection("Window");
             cbTopMost.Anchor = AnchorStyles.Left;
             UIStyles.Localize(cbTopMost, t => t.AccessibleName = Loc.S("Always on top"));
-            AddField("Always on top", cbTopMost);
+            AddToggleField("Always on top", cbTopMost, "Keeps the window above all other windows, also while you work in another program. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
             cmbFullscreen = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
             cmbFullscreen.Items.Add(new FullscreenItem(FullscreenTarget.Screen, "Whole screen"));
@@ -119,55 +126,6 @@ namespace WViewer.UI.Forms
                     FullscreenTargetChanged?.Invoke(item.Target);
             };
             AddField("Fullscreen", cmbFullscreen);
-
-            cbPlayer = UIStyles.ToggleSwitches.CreateStandard(
-                false,
-                Loc.S("Players of streams and videos fill their view (Esc leads back to the page)"),
-                Loc.S("Pages are shown as they are"));
-            UIStyles.Localize(cbPlayer, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("Players of streams and videos fill their view (Esc leads back to the page)");
-                t.ToolTipTextUnchecked = Loc.S("Pages are shown as they are");
-                t.AccessibleName = Loc.S("Player fullscreen");
-            });
-            cbPlayer.Size = new Size(44, 24);
-            cbPlayer.Anchor = AnchorStyles.Left;
-            cbPlayer.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    PlayerFullscreenChanged?.Invoke(cbPlayer.Checked);
-            };
-            AddField("Player fullscreen", cbPlayer);
-
-            cbAds = UIStyles.ToggleSwitches.CreateStandard(
-                false,
-                Loc.S("Ads and their popups are blocked (uBlock Origin Lite)"),
-                Loc.S("Ads are not blocked"));
-            UIStyles.Localize(cbAds, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("Ads and their popups are blocked (uBlock Origin Lite)");
-                t.ToolTipTextUnchecked = Loc.S("Ads are not blocked");
-                t.AccessibleName = Loc.S("Block ads");
-            });
-            cbAds.Size = new Size(44, 24);
-            cbAds.Anchor = AnchorStyles.Left;
-            cbAds.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    AdBlockerChanged?.Invoke(cbAds.Checked);
-            };
-            AddField("Block ads", cbAds);
-
-            var addOns = UIStyles.Buttons.CreateStandard(Loc.S("Open"));
-            addOns.Size = new Size(140, ControlHeight);
-            addOns.Anchor = AnchorStyles.Left;
-            UIStyles.Localize(addOns, b =>
-            {
-                b.Text = Loc.S("Open");
-                b.AccessibleName = Loc.S("Browser add-ons");
-            });
-            addOns.Click += (sender, args) => AddOnsRequested?.Invoke();
-            AddField("Browser add-ons", addOns);
 
             cbHideTitleBar = UIStyles.ToggleSwitches.CreateStandard(
                 false,
@@ -186,7 +144,7 @@ namespace WViewer.UI.Forms
                 if (!isUpdating)
                     HideTitleBarChanged?.Invoke(cbHideTitleBar.Checked);
             };
-            AddField("Hide title bar", cbHideTitleBar);
+            AddToggleField("Hide title bar", cbHideTitleBar, "The title bar hides itself and comes back when the mouse rests at the top edge of the window, so the views get more room. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
             cbCoverTaskbar = UIStyles.ToggleSwitches.CreateStandard(
                 false,
@@ -205,14 +163,57 @@ namespace WViewer.UI.Forms
                 if (!isUpdating)
                     CoverTaskbarChanged?.Invoke(cbCoverTaskbar.Checked);
             };
-            AddField("Cover taskbar", cbCoverTaskbar);
+            AddToggleField("Cover taskbar", cbCoverTaskbar, "A maximized window also covers the taskbar of Windows instead of ending above it. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
-            AddSection("Views");
-            AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
-            CreateAddressRows();
-            AddField("Current views", CreateSaveButton());
-            AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"));
-            AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"));
+            AddSection("Extras");
+            cbPlayer = UIStyles.ToggleSwitches.CreateStandard(
+                false,
+                Loc.S("Players of streams and videos fill their view (Esc leads back to the page)"),
+                Loc.S("Pages are shown as they are"));
+            UIStyles.Localize(cbPlayer, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("Players of streams and videos fill their view (Esc leads back to the page)");
+                t.ToolTipTextUnchecked = Loc.S("Pages are shown as they are");
+                t.AccessibleName = Loc.S("Player fullscreen");
+            });
+            cbPlayer.Size = new Size(44, 24);
+            cbPlayer.Anchor = AnchorStyles.Left;
+            cbPlayer.CheckedChanged += (sender, args) =>
+            {
+                if (!isUpdating)
+                    PlayerFullscreenChanged?.Invoke(cbPlayer.Checked);
+            };
+            AddToggleField("Player fullscreen", cbPlayer, "On pages of YouTube, Twitch and Kick the player fills its view. Esc or the button of the player leads back to the page. With a preset the setting is kept with that preset; without one it applies to all windows.");
+
+            cbAds = UIStyles.ToggleSwitches.CreateStandard(
+                false,
+                Loc.S("Ads and their popups are blocked (uBlock Origin Lite)"),
+                Loc.S("Ads are not blocked"));
+            UIStyles.Localize(cbAds, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("Ads and their popups are blocked (uBlock Origin Lite)");
+                t.ToolTipTextUnchecked = Loc.S("Ads are not blocked");
+                t.AccessibleName = Loc.S("Block ads");
+            });
+            cbAds.Size = new Size(44, 24);
+            cbAds.Anchor = AnchorStyles.Left;
+            cbAds.CheckedChanged += (sender, args) =>
+            {
+                if (!isUpdating)
+                    AdBlockerChanged?.Invoke(cbAds.Checked);
+            };
+            AddToggleField("Block ads", cbAds, "Blocks ads and their popups with the free add-on uBlock Origin Lite. It is downloaded once and kept up to date. Ads that are part of the video stream itself stay. The setting applies to all windows.");
+
+            var addOns = UIStyles.Buttons.CreateStandard(Loc.S("Open"));
+            addOns.Size = new Size(140, ControlHeight);
+            addOns.Anchor = AnchorStyles.Left;
+            UIStyles.Localize(addOns, b =>
+            {
+                b.Text = Loc.S("Open");
+                b.AccessibleName = Loc.S("Browser add-ons");
+            });
+            addOns.Click += (sender, args) => AddOnsRequested?.Invoke();
+            AddField("Browser add-ons", addOns);
             UIStyles.LanguageChanged += OnLanguageChanged;
         }
 
@@ -297,6 +298,8 @@ namespace WViewer.UI.Forms
         {
             var button = UIStyles.Buttons.CreatePrimary(Loc.S("Save as preset"));
             button.Size = new Size(180, ControlHeight);
+            // Takes the whole width of its cell.
+            button.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             UIStyles.Localize(button, b => b.Text = Loc.S("Save as preset"));
             button.Click += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             return button;

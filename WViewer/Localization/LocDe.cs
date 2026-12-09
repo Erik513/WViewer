@@ -105,6 +105,13 @@ namespace WViewer.Localization
             ["Closing asks whether the changes are saved"] = "Beim Schließen wird gefragt, ob die Änderungen gespeichert werden",
             ["Closing drops the changes without asking"] = "Beim Schließen werden die Änderungen ohne Nachfrage verworfen",
 
+            ["Extras"] = "Extras",
+            ["Keeps the window above all other windows, also while you work in another program. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Hält das Fenster über allen anderen Fenstern, auch wenn du in einem anderen Programm arbeitest. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
+            ["On pages of YouTube, Twitch and Kick the player fills its view. Esc or the button of the player leads back to the page. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Auf Seiten von YouTube, Twitch und Kick füllt der Player seine Ansicht. Esc oder die Schaltfläche des Players führt zurück zur Seite. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
+            ["Blocks ads and their popups with the free add-on uBlock Origin Lite. It is downloaded once and kept up to date. Ads that are part of the video stream itself stay. The setting applies to all windows."] = "Blockiert Werbung und ihre Popups mit dem kostenlosen Add-on uBlock Origin Lite. Es wird einmal heruntergeladen und aktuell gehalten. Werbung, die Teil des Videostreams selbst ist, bleibt. Die Einstellung gilt für alle Fenster.",
+            ["The title bar hides itself and comes back when the mouse rests at the top edge of the window, so the views get more room. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Die Titelleiste blendet sich aus und kommt zurück, wenn die Maus am oberen Fensterrand ruht, so haben die Ansichten mehr Platz. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
+            ["A maximized window also covers the taskbar of Windows instead of ending above it. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Ein maximiertes Fenster verdeckt auch die Taskleiste von Windows, statt darüber zu enden. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
+
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

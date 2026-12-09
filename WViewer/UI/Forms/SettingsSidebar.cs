@@ -85,6 +85,25 @@ namespace WViewer.UI.Forms
                 : table.AddRow(Loc.F(english), field);
         }
 
+        private ErikwnkWFUI.Forms.InfoPopupForm infoPopup;
+
+        /// <summary>A row with a switch and, at its right, an "i" whose popup explains the setting; English texts are the keys.</summary>
+        internal PropertyRow AddToggleField(string english, Control toggle, string infoEnglish)
+        {
+            var icon = new WViewer.UI.Controls.InfoIcon();
+            UIStyles.Localize(icon, i => i.AccessibleName = Loc.S("Information"));
+            infoPopup = infoPopup ?? UIStyles.InfoPopups.CreateStandard();
+            infoPopup.AttachTo(icon, () => new[] { new ErikwnkWFUI.Forms.InfoPopupSection(Loc.S(english), Loc.S(infoEnglish)) });
+            return table.AddRow(Loc.F(english), PropertyColumn.Auto(toggle), PropertyColumn.Absolute(icon, 32).CenterControl());
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                infoPopup?.Dispose();
+            base.Dispose(disposing);
+        }
+
         /// <summary>A row with a control and the label <paramref name="english"/>.</summary>
         internal PropertyRow AddRow(Control control, string english = "", int height = 0)
         {
