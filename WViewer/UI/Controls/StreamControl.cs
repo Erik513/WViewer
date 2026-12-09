@@ -264,7 +264,8 @@ namespace WViewer.UI.Controls
             BrowserStateChanged?.Invoke(this, EventArgs.Empty);
             if (e.IsSuccess)
                 ShowPlayer();
-            else
+            // Failed, or the page never left fullscreen: nothing to wait for.
+            if (!e.IsSuccess || webView?.CoreWebView2?.ContainsFullScreenElement == true)
                 UncoverPlayer();
         }
 

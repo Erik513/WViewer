@@ -33,8 +33,8 @@ namespace WViewer.UI.Controls
         })()";
 
         // A page left from fullscreen is shown for a moment in its normal layout before the next player fills the view again: that
-        // stretch is covered, until the player is there (at most this long).
-        private const int PlayerCoverMs = 6000;
+        // stretch is covered, until the player is there (at most this long: a page that does not bring its player, such as an age check, must not stay hidden).
+        private const int PlayerCoverMs = 2000;
         private System.Windows.Forms.Panel playerCover;
         private int playerCoverVersion;
         private Microsoft.Web.WebView2.Core.CoreWebView2 coverWatching;
