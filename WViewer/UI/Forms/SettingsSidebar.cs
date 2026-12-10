@@ -96,7 +96,8 @@ namespace WViewer.UI.Forms
         {
             var icon = new WViewer.UI.Controls.InfoIcon();
             UIStyles.Localize(icon, i => i.AccessibleName = Loc.S("Information"));
-            infoPopup = infoPopup ?? UIStyles.InfoPopups.CreateStandard();
+            // The explanations are long: the popup stays as long as the mouse rests on the symbol.
+            infoPopup = infoPopup ?? UIStyles.InfoPopups.CreateStandard(stayWhileHovered: true);
             infoPopup.AttachTo(icon, () => new[] { new ErikwnkWFUI.Forms.InfoPopupSection(Loc.S(english), Loc.S(infoEnglish)) });
             return table.AddRow(Loc.F(english), PropertyColumn.Auto(toggle), PropertyColumn.Absolute(icon, 44));
         }
