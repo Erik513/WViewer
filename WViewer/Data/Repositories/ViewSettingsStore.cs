@@ -29,7 +29,8 @@ namespace WViewer.Data.Repositories
         }
 
         // One value per line: the fullscreen target, whether the title bar hides itself, whether maximizing covers the taskbar,
-        // the preset of the window that was closed last, whether players are put into fullscreen, whether ads are blocked.
+        // the preset of the window that was closed last, whether players are put into fullscreen, whether ads are blocked,
+        // whether the views are set apart by a gap.
         internal FullscreenTarget LoadFullscreenTarget() =>
             Enum.TryParse(ReadLine(0), true, out FullscreenTarget target) ? target : FullscreenTarget.Screen;
 
@@ -38,6 +39,15 @@ namespace WViewer.Data.Repositories
         internal bool LoadMaximizeCoversTaskbar() => bool.TryParse(ReadLine(2), out bool covers) && covers;
 
         internal string LoadLastPreset() => ReadLine(3);
+
+        // Whether the views are set apart by a gap (the default) or touch each other.
+        internal bool LoadViewGaps() => !bool.TryParse(ReadLine(6), out bool gaps) || gaps;
+
+        internal void SaveViewGaps(bool gaps)
+        {
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), viewGaps: gaps);
+            Changed?.Invoke();
+        }
 
         internal bool LoadAdBlocker() => bool.TryParse(ReadLine(5), out bool block) && block;
 
@@ -93,15 +103,16 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null, bool? viewGaps = null)
         {
             lastPreset = lastPreset ?? LoadLastPreset();
             bool player = playerFullscreen ?? LoadPlayerFullscreen();
             bool block = adBlocker ?? LoadAdBlocker();
+            bool gaps = viewGaps ?? LoadViewGaps();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString() });
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString(), gaps.ToString() });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

@@ -14,6 +14,8 @@ namespace WViewer.Logic.Models
         public bool HideTitleBar { get; set; }
         public bool CoverTaskbar { get; set; }
         public bool PlayerFullscreen { get; set; } = true;
+        /// <summary>A thin gap between the views and around them (on), or none (off).</summary>
+        public bool ViewGaps { get; set; } = true;
     }
 
     [Serializable]

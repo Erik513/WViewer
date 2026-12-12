@@ -64,11 +64,7 @@ namespace WViewer.UI.Forms
             {
                 Dock = DockStyle.Fill,
                 Tag = index,
-                Margin = new Padding(
-                    CELL_HORIZONTAL_MARGIN,
-                    CELL_VERTICAL_MARGIN,
-                    CELL_HORIZONTAL_MARGIN,
-                    CELL_VERTICAL_MARGIN),
+                Margin = new Padding(HalfGap),
                 Padding = new Padding(0)
             };
 
@@ -198,7 +194,7 @@ namespace WViewer.UI.Forms
         // One view may be smaller than the whole window of a 2x2 layout; the window never gets smaller than its views need.
         private void UpdateMinimumSize()
         {
-            var views = WindowMinimum.For(rows, columns, 2 * CELL_HORIZONTAL_MARGIN, 2 * CELL_VERTICAL_MARGIN, OUTER_MARGIN);
+            var views = WindowMinimum.For(rows, columns, 2 * HalfGap, 2 * HalfGap, HalfGap);
             var frame = Size - ClientSize;
             var minimum = new Size(views.Width + frame.Width, views.Height + TOP_BAR_EXPANDED_HEIGHT + frame.Height);
             // Not more than the monitor offers.
@@ -226,10 +222,10 @@ namespace WViewer.UI.Forms
         {
             if (streamLayoutPanel == null) return;
 
-            int x = OUTER_MARGIN;
-            int y = OUTER_MARGIN;
-            int width = workspaceContent.ClientSize.Width - (2 * OUTER_MARGIN);
-            int height = workspaceContent.ClientSize.Height - y - OUTER_MARGIN;
+            int x = HalfGap;
+            int y = HalfGap;
+            int width = workspaceContent.ClientSize.Width - (2 * HalfGap);
+            int height = workspaceContent.ClientSize.Height - y - HalfGap;
 
             streamLayoutPanel.Location = new Point(x, y);
             streamLayoutPanel.Size = new Size(Math.Max(0, width), Math.Max(0, height));

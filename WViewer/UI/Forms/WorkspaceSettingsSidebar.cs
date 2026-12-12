@@ -22,6 +22,7 @@ namespace WViewer.UI.Forms
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbHideTitleBar;
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbCoverTaskbar;
         private readonly ToggleSwitch cbTopMost;
+        private readonly ToggleSwitch cbGaps;
         private readonly ToggleSwitch cbPlayer;
         private readonly ToggleSwitch cbAds;
         private readonly ToolTip toolTip;
@@ -32,6 +33,7 @@ namespace WViewer.UI.Forms
         internal event Action<FullscreenTarget> FullscreenTargetChanged;
         internal event Action<bool> HideTitleBarChanged;
         internal event Action<bool> CoverTaskbarChanged;
+        internal event Action<bool> ViewGapsChanged;
         internal event Action<bool> PlayerFullscreenChanged;
         internal event Action<bool> AdBlockerChanged;
         internal event Action AddOnsRequested;
@@ -60,6 +62,14 @@ namespace WViewer.UI.Forms
             bool wasUpdating = isUpdating;
             isUpdating = true;
             cbCoverTaskbar.Checked = covers;
+            isUpdating = wasUpdating;
+        }
+
+        internal void SetViewGaps(bool gaps)
+        {
+            bool wasUpdating = isUpdating;
+            isUpdating = true;
+            cbGaps.Checked = gaps;
             isUpdating = wasUpdating;
         }
 
@@ -105,6 +115,24 @@ namespace WViewer.UI.Forms
 
             AddSection("Views");
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
+            cbGaps = UIStyles.ToggleSwitches.CreateStandard(
+                true,
+                Loc.S("The views are set apart by a thin gap"),
+                Loc.S("The views touch each other and the window edge"));
+            UIStyles.Localize(cbGaps, t =>
+            {
+                t.ToolTipTextChecked = Loc.S("The views are set apart by a thin gap");
+                t.ToolTipTextUnchecked = Loc.S("The views touch each other and the window edge");
+                t.AccessibleName = Loc.S("Gaps between views");
+            });
+            cbGaps.Size = new Size(44, 24);
+            cbGaps.Anchor = AnchorStyles.Left;
+            cbGaps.CheckedChanged += (sender, args) =>
+            {
+                if (!isUpdating)
+                    ViewGapsChanged?.Invoke(cbGaps.Checked);
+            };
+            AddToggleField("Gaps between views", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
             CreateAddressRows();
             AddField("Current views", CreateSaveButton(), fill: true);
             AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"), fill: true);

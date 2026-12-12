@@ -65,6 +65,8 @@ namespace WViewer.UI.Forms
             settingsSidebar?.SetCoverTaskbar(stored.CoverTaskbar);
             ApplyPlayerFullscreen(stored.PlayerFullscreen);
             settingsSidebar?.SetPlayerFullscreen(stored.PlayerFullscreen);
+            ApplyViewGaps(stored.ViewGaps);
+            settingsSidebar?.SetViewGaps(stored.ViewGaps);
         }
 
         // The size only: where a window appears is decided by the monitor of the mouse. A maximized window stays so.
@@ -93,7 +95,8 @@ namespace WViewer.UI.Forms
                 TopMost = TopMost,
                 HideTitleBar = hideTitleBar,
                 CoverTaskbar = maximizeCoversTaskbar,
-                PlayerFullscreen = PlayerFullscreen
+                PlayerFullscreen = PlayerFullscreen,
+                ViewGaps = viewGaps
             };
         }
 

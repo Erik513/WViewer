@@ -20,9 +20,9 @@ namespace WViewer.UI.Forms
     public partial class MainForm : AppForm
     {
         private const int TOP_BAR_EXPANDED_HEIGHT = 30;
-        private const int OUTER_MARGIN = 2;
-        private const int CELL_HORIZONTAL_MARGIN = 1;
-        private const int CELL_VERTICAL_MARGIN = 2;
+        // The gap between two views and between a view and the window edge: the same everywhere. A view keeps half of it on each
+        // side, and so does the area around them all.
+        private const int ViewGap = 2;
         private const int WM_SETREDRAW = 0x000B;
 
         private readonly IStreamLayoutService streamLayoutService;
@@ -93,6 +93,7 @@ namespace WViewer.UI.Forms
             fullscreenTarget = viewSettings.LoadFullscreenTarget();
             hideTitleBar = viewSettings.LoadHideTitleBar();
             maximizeCoversTaskbar = viewSettings.LoadMaximizeCoversTaskbar();
+            ApplyViewGaps(viewSettings.LoadViewGaps());
             PlayerFullscreen = viewSettings.LoadPlayerFullscreen();
             CreateIntegratedUI();
             FollowOtherWindows();

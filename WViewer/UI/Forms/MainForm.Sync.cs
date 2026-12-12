@@ -135,6 +135,13 @@ namespace WViewer.UI.Forms
                 settingsSidebar?.SetPlayerFullscreen(player);
             }
 
+            bool gaps = viewSettings.LoadViewGaps();
+            if (gaps != viewGaps)
+            {
+                ApplyViewGaps(gaps);
+                settingsSidebar?.SetViewGaps(gaps);
+            }
+
             bool covers = viewSettings.LoadMaximizeCoversTaskbar();
             if (covers != maximizeCoversTaskbar)
             {
