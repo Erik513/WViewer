@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using WViewer.Diagnostics;
+using WViewer.Logic.Models;
 
 namespace WViewer.Data.Repositories
 {
@@ -46,6 +47,16 @@ namespace WViewer.Data.Repositories
         internal void SaveViewGaps(bool gaps)
         {
             Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), viewGaps: gaps);
+            Changed?.Invoke();
+        }
+
+        // How the presets are sorted in the lists.
+        internal PresetSortMode LoadPresetSort() =>
+            Enum.TryParse(ReadLine(7), true, out PresetSortMode mode) ? mode : PresetSortMode.Manual;
+
+        internal void SavePresetSort(PresetSortMode mode)
+        {
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), presetSort: mode);
             Changed?.Invoke();
         }
 
@@ -103,16 +114,17 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null, bool? viewGaps = null)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null, bool? viewGaps = null, PresetSortMode? presetSort = null)
         {
             lastPreset = lastPreset ?? LoadLastPreset();
             bool player = playerFullscreen ?? LoadPlayerFullscreen();
             bool block = adBlocker ?? LoadAdBlocker();
             bool gaps = viewGaps ?? LoadViewGaps();
+            PresetSortMode sort = presetSort ?? LoadPresetSort();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString(), gaps.ToString() });
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString(), gaps.ToString(), sort.ToString() });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

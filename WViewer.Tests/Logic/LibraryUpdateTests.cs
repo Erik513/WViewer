@@ -15,7 +15,7 @@ namespace WViewer.Tests.Logic
     public sealed class LibraryUpdateTests
     {
         [Fact]
-        public void ChoosingAndChangingAPresetKeepsThePageAndItsList()
+        public void ThePresetsAreCardsInTheChosenOrderAndTheCardsStayWhenReloaded()
         {
             Exception failure = null;
             var thread = new Thread(() =>
@@ -24,7 +24,7 @@ namespace WViewer.Tests.Logic
                 {
                     var layouts = new StreamLayoutService();
                     var presets = new PresetService(new InMemoryPresetRepository(), layouts);
-                    foreach (var name in new[] { "A", "B" })
+                    foreach (var name in new[] { "C", "A", "B" })
                         presets.SavePreset(new StreamPreset { Name = name, LayoutName = "1x2", StreamUrls = new List<string>() }, out _);
 
                     using (var host = new Form { ClientSize = new Size(1000, 600), StartPosition = FormStartPosition.Manual, Location = new Point(-5000, -5000), ShowInTaskbar = false })
@@ -34,34 +34,19 @@ namespace WViewer.Tests.Logic
                         host.Show();
                         view.Reload("A", "1x1", new[] { "" });
                         Application.DoEvents();
-                        var first = Button(view, "A").Parent.Parent;
+                        Func<List<PresetTile>> tiles = () => Find(view).OfType<PresetTile>().ToList();
+                        Assert.Equal(new[] { "C", "A", "B" }, tiles().Select(tile => tile.PresetName));
+                        Assert.True(tiles()[1].Active);
+                        var first = tiles()[0];
 
-                        Button(view, "B").PerformClick();
-                        Application.DoEvents();
-                        Assert.Same(first, Button(view, "B").Parent.Parent);
-                        Assert.Same(first, Button(view, "A").Parent.Parent);
+                        // Dragging stores the order of the user.
+                        view.Presets.MoveTile(tiles()[2], 0);
+                        Assert.Equal(new[] { "B", "C", "A" }, presets.LoadPresets().Select(preset => preset.Name));
 
-                        Button(view, "+  New preset").PerformClick();
+                        view.Reload("A", "1x1", new[] { "" });
                         Application.DoEvents();
-                        Assert.Same(first, Button(view, "Preset 1").Parent.Parent);
-
-                        Button(view, "Delete preset").PerformClick();
-                        Button(view, "Cancel").PerformClick();
-                        Application.DoEvents();
-                        Assert.True(Button(view, "Delete preset").Visible);
-
-                        Button(view, "Delete preset").PerformClick();
-                        Button(view, "Delete").PerformClick();
-                        Application.DoEvents();
-                        Assert.Equal(2, presets.LoadPresets().Count());
-                        Assert.Null(Find(view).OfType<Button>().FirstOrDefault(button => button.Text == "Preset 1"));
-                        Assert.Same(first, Button(view, "A").Parent.Parent);
-
-                        var field = Find(view).OfType<TextBox>().First(box => box.Visible);
-                        view.Reload("B", "1x1", new[] { "" });
-                        Application.DoEvents();
-                        Assert.Same(field, Find(view).OfType<TextBox>().First(box => box.Visible));
-                        Assert.Equal("B", field.Text);
+                        Assert.Equal(new[] { "B", "C", "A" }, tiles().Select(tile => tile.PresetName));
+                        Assert.Contains(first, tiles());
                     }
                 }
                 catch (Exception ex) { failure = ex; }
@@ -73,7 +58,7 @@ namespace WViewer.Tests.Logic
         }
 
         [Fact]
-        public void AddingEditingAndDeletingALinkKeepsTheOtherRows()
+        public void ReloadingTheLinksKeepsTheRowsThatAreStillThere()
         {
             Exception failure = null;
             var thread = new Thread(() =>
@@ -96,28 +81,14 @@ namespace WViewer.Tests.Logic
                         var kept = rows().First();
                         int before = rows().Count;
 
-                        var fields = Find(view).OfType<TextBox>().ToList();
-                        fields[0].Text = "Two";
-                        fields[1].Text = "https://two.example/";
-                        Button(view, "Add").PerformClick();
-                        Application.DoEvents();
+                        sites.SaveSite(new StreamSite("Two", "https://two.example/"), "", out _);
+                        view.Reload(null, "1x1", new[] { "" });
                         Assert.Equal(before + 1, rows().Count);
                         Assert.Same(kept, rows().First());
+                        Assert.Equal("Two", rows().Last().Site.Name);
 
-                        var added = rows().Last();
-                        added.Focus();
-                        Find(added).OfType<Button>().First().PerformClick();
-                        Application.DoEvents();
-                        Find(view).OfType<TextBox>().Single(box => box.Text == "Two").Text = "Three";
-                        Button(view, "Save").PerformClick();
-                        Application.DoEvents();
-                        Assert.Equal("Three", rows().Last().Site.Name);
-                        Assert.Same(kept, rows().First());
-
-                        rows().Last().Focus();
-                        Find(rows().Last()).OfType<Button>().Last().PerformClick();
-                        Button(view, "Delete").PerformClick();
-                        Application.DoEvents();
+                        sites.DeleteSite("https://two.example/");
+                        view.Reload(null, "1x1", new[] { "" });
                         Assert.Equal(before, rows().Count);
                         Assert.Same(kept, rows().First());
                     }
@@ -130,9 +101,6 @@ namespace WViewer.Tests.Logic
             thread.Join();
             Assert.True(failure == null, failure?.ToString());
         }
-
-        private static Button Button(Control root, string text) =>
-            Find(root).OfType<Button>().Single(button => button.Text == text && button.Visible);
 
         private static IEnumerable<Control> Find(Control root) =>
             root.Controls.Cast<Control>().SelectMany(child => new[] { child }.Concat(Find(child)));

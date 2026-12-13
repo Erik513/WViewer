@@ -36,13 +36,14 @@ namespace WViewer.UI.Controls
         internal event Action<string> PresetChanged;
         internal event Action<string, string> PresetRenamed;
 
-        internal LibraryView(IPresetService presetService, IStreamSiteService siteService, IEnumerable<StreamLayoutOption> layouts)
+        internal LibraryView(IPresetService presetService, IStreamSiteService siteService, IEnumerable<StreamLayoutOption> layouts,
+            Data.Repositories.ViewSettingsStore settings = null)
         {
             AutoScroll = true;
             Dock = DockStyle.Fill;
             UIStyles.Colors.Follow(this, () => BackColor = UIStyles.Colors.BackgroundDark);
 
-            presets = new PresetsPage(presetService, siteService, layouts.ToList());
+            presets = new PresetsPage(presetService, siteService, layouts.ToList(), settings);
             presets.LoadRequested += (name, newWindow) => LoadRequested?.Invoke(name, newWindow);
             presets.PresetChanged += name => PresetChanged?.Invoke(name);
             presets.PresetRenamed += (oldName, newName) => PresetRenamed?.Invoke(oldName, newName);
@@ -70,6 +71,8 @@ namespace WViewer.UI.Controls
         }
 
         internal LibraryPage Page { get; private set; }
+
+        internal PresetsPage Presets => presets;
 
         internal QuickLinksPage Sites { get; }
 

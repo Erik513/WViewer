@@ -44,6 +44,7 @@ namespace WViewer.Data.Repositories
                 LayoutName = preset.LayoutName,
                 Window = preset.Window,
                 AskToSave = preset.AskToSave,
+                LastUsedTicks = preset.LastUsedTicks,
                 StreamUrls = (preset.StreamUrls ?? new List<string>())
                     .Select(url => url ?? string.Empty)
                     .ToList()

@@ -41,6 +41,9 @@ namespace WViewer.Logic.Models
         /// <summary>Closing a window with this preset asks whether changes are saved; off: they are dropped without asking.</summary>
         public bool AskToSave { get; set; } = true;
 
+        /// <summary>When the preset was loaded into a window last (UTC ticks); 0 for one that never was.</summary>
+        public long LastUsedTicks { get; set; }
+
         public static StreamPreset CreateDefault()
         {
             return new StreamPreset();

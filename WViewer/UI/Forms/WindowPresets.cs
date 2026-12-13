@@ -23,7 +23,17 @@ namespace WViewer.UI.Forms
             remove => shared.Changed -= value;
         }
 
+        public event Action OrderChanged
+        {
+            add => shared.OrderChanged += value;
+            remove => shared.OrderChanged -= value;
+        }
+
         public IReadOnlyList<StreamPreset> LoadPresets() => shared.LoadPresets();
+
+        public bool ReorderPresets(IReadOnlyList<string> names) => shared.ReorderPresets(names);
+
+        public bool MarkUsed(string presetName) => shared.MarkUsed(presetName);
 
         public bool SavePreset(StreamPreset preset, out string errorMessage)
         {

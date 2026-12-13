@@ -176,7 +176,7 @@ namespace WViewer.UI.Forms
 
         private void CreateLibrary()
         {
-            library = new LibraryView(presetService, streamSiteService, streamLayoutService.SupportedLayouts) { Visible = false };
+            library = new LibraryView(presetService, streamSiteService, streamLayoutService.SupportedLayouts, viewSettings) { Visible = false };
             library.CloseRequested += (sender, args) => HideLibrary();
             library.LoadRequested += LoadPresetByName;
             library.PresetChanged += name =>

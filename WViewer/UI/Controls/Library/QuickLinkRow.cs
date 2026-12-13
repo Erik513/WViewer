@@ -1,23 +1,27 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using ErikwnkWFUI;
 using WViewer.Logic.Models;
+using WViewer.Logic.Services;
 using Button = System.Windows.Forms.Button;
 
 namespace WViewer.UI.Controls
 {
     /// <summary>
-    /// One quick link of the list: name and address, with edit and delete under the pointer or the focus. It is
-    /// dragged to another place; the keyboard does the same with Ctrl+Up/Down, edits with Enter and deletes with Del.
+    /// One quick link of the list: the logo of its site (a letter where there is none), its name and its address, with the
+    /// buttons to edit and delete. It is dragged to another place; the keyboard does the same with Ctrl+Up/Down, edits
+    /// with Enter and deletes with Del.
     /// </summary>
     internal sealed class QuickLinkRow : System.Windows.Forms.Panel
     {
-        private const int RowHeight = 36;
+        private const int RowHeight = 52;
         private const int GripWidth = 28;
-        private const int NameWidth = 180;
+        private const int AvatarSize = 32;
 
         private readonly Button edit, delete;
+        private bool active;
         private Point? pressed;
         private bool dragging;
 
@@ -32,8 +36,7 @@ namespace WViewer.UI.Controls
             Site = site;
             Height = RowHeight;
             Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            Margin = new Padding(0, 0, 0, 2);
-            Cursor = Cursors.SizeNS;
+            Margin = new Padding(0, 0, 0, 6);
             DoubleBuffered = true;
             ResizeRedraw = true;
             TabStop = true;
@@ -44,27 +47,31 @@ namespace WViewer.UI.Controls
             delete = LibraryControls.Symbol(UIStyles.Buttons.Presets.Delete, "Delete site", () => DeleteRequested?.Invoke());
             foreach (var button in new[] { edit, delete })
             {
-                button.Size = new Size(28, 28);
+                button.Size = new Size(32, 32);
                 button.Cursor = Cursors.Default;
-                button.Visible = false;
                 button.MouseLeave += (sender, args) => UpdateHighlight();
-                button.LostFocus += (sender, args) => UpdateHighlight();
                 Controls.Add(button);
             }
 
+            SiteLogos.Loaded += OnLogosLoaded;
             UIStyles.Colors.Follow(this, UpdateHighlight);
         }
 
         internal StreamSite Site { get; }
+
+        private void OnLogosLoaded()
+        {
+            if (!IsDisposed && !InvokeRequired)
+                Invalidate();
+        }
 
         private void UpdateHighlight()
         {
             if (IsDisposed)
                 return;
 
-            bool active = ContainsFocus || (IsHandleCreated && ClientRectangle.Contains(PointToClient(Cursor.Position)));
-            edit.Visible = delete.Visible = active;
-            BackColor = active ? UIStyles.Colors.BackgroundDarkElevated : UIStyles.Colors.BackgroundDark;
+            active = ContainsFocus || (IsHandleCreated && ClientRectangle.Contains(PointToClient(Cursor.Position)));
+            BackColor = UIStyles.Colors.BackgroundDark;
             Invalidate();
         }
 
@@ -74,26 +81,75 @@ namespace WViewer.UI.Controls
             if (delete == null)
                 return;
 
-            delete.Location = new Point(ClientSize.Width - delete.Width - 4, (ClientSize.Height - delete.Height) / 2);
+            delete.Location = new Point(ClientSize.Width - delete.Width - 10, (ClientSize.Height - delete.Height) / 2);
             edit.Location = new Point(delete.Left - edit.Width - 4, delete.Top);
         }
 
+        private static string Domain(string address) =>
+            Uri.TryCreate(address, UriKind.Absolute, out Uri uri) && uri.Host.Length > 0
+                ? (uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host.Substring(4) : uri.Host) +
+                  (uri.AbsolutePath.Length > 1 ? uri.AbsolutePath.TrimEnd('/') : string.Empty)
+                : address;
+
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);
-            const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-            TextRenderer.DrawText(e.Graphics, "≡", Font, new Rectangle(0, 0, GripWidth, Height),
-                UIStyles.Colors.TextMuted, flags | TextFormatFlags.HorizontalCenter);
-            TextRenderer.DrawText(e.Graphics, Site.Name, Font, new Rectangle(GripWidth, 0, NameWidth, Height),
-                UIStyles.Colors.TextPrimary, flags);
-            int left = GripWidth + NameWidth + 8;
-            TextRenderer.DrawText(e.Graphics, Site.Url, Font,
-                new Rectangle(left, 0, Math.Max(0, Width - left - 72), Height), UIStyles.Colors.TextSecondary, flags);
+            var g = e.Graphics;
+            g.Clear(UIStyles.Colors.BackgroundDark);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var path = RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 8))
+            {
+                using (var fill = new SolidBrush(active ? UIStyles.Colors.BackgroundMediumElevated : UIStyles.Colors.BackgroundDarkElevated))
+                    g.FillPath(fill, path);
+                using (var pen = new Pen(active ? UIStyles.Colors.BorderLight : UIStyles.Colors.BorderMedium))
+                    g.DrawPath(pen, path);
+            }
+
+            // The grip: two columns of dots.
+            using (var dots = new SolidBrush(active ? UIStyles.Colors.TextSecondary : UIStyles.Colors.TextMuted))
+                for (int row = 0; row < 3; row++)
+                    for (int column = 0; column < 2; column++)
+                        g.FillEllipse(dots, 10 + column * 6, Height / 2 - 10 + row * 7, 3, 3);
+
+            var avatar = new Rectangle(GripWidth + 4, (Height - AvatarSize) / 2, AvatarSize, AvatarSize);
+            var logo = SiteLogos.Find(Site.Url, this);
+            if (logo != null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(logo, Rectangle.Inflate(avatar, -4, -4));
+            }
+            else
+            {
+                using (var path = RoundedRectangle(avatar, 8))
+                using (var fill = new SolidBrush(UIStyles.Colors.PrimaryDark))
+                    g.FillPath(fill, path);
+                string letter = string.IsNullOrEmpty(Site.Name) ? "?" : Site.Name.Substring(0, 1).ToUpperInvariant();
+                TextRenderer.DrawText(g, letter, Font, avatar, UIStyles.Colors.TextPrimary,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
+
+            const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.Left;
+            int left = avatar.Right + 12, width = Math.Max(0, edit.Left - left - 8);
+            using (var bold = new Font(Font, FontStyle.Bold))
+                TextRenderer.DrawText(g, Site.Name, bold, new Rectangle(left, 6, width, 20), UIStyles.Colors.TextPrimary, flags);
+            TextRenderer.DrawText(g, Domain(Site.Url), Font, new Rectangle(left, 26, width, 20), UIStyles.Colors.TextSecondary, flags);
+        }
+
+        private static GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
+        {
+            var path = new GraphicsPath();
+            int d = radius * 2;
+            path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
+            path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
+            path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+            path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
         }
 
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
+            Cursor = Cursors.SizeNS;
             UpdateHighlight();
         }
 
@@ -175,6 +231,13 @@ namespace WViewer.UI.Controls
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                SiteLogos.Loaded -= OnLogosLoaded;
+            base.Dispose(disposing);
         }
     }
 }

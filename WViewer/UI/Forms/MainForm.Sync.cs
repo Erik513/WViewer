@@ -18,12 +18,14 @@ namespace WViewer.UI.Forms
             lock (windows)
                 windows.Add(this);
             presetService.Changed += OnPresetsChanged;
+            presetService.OrderChanged += OnPresetOrderChanged;
             ViewSettingsStore.Changed += OnViewSettingsChanged;
             Disposed += (sender, args) =>
             {
                 lock (windows)
                     windows.Remove(this);
                 presetService.Changed -= OnPresetsChanged;
+                presetService.OrderChanged -= OnPresetOrderChanged;
                 ViewSettingsStore.Changed -= OnViewSettingsChanged;
             };
         }
@@ -53,6 +55,13 @@ namespace WViewer.UI.Forms
 
             ToastNotification.Show(Loc.S("Preset is already open: {0}", holder.activePresetName), holder);
             return true;
+        }
+
+        // Another order of the presets, or one used: the start page lists them in that order.
+        private void OnPresetOrderChanged()
+        {
+            if (!IsDisposed && !InvokeRequired)
+                UpdateStartPage();
         }
 
         private void OnPresetsChanged(string oldName, string newName)
@@ -109,6 +118,7 @@ namespace WViewer.UI.Forms
                 return;
 
             settingsSidebar?.SetAdBlocker(viewSettings.LoadAdBlocker());
+            UpdateStartPage();
 
             var target = viewSettings.LoadFullscreenTarget();
             if (target != fullscreenTarget)

@@ -181,8 +181,7 @@ namespace WViewer.UI.Forms
             var cells = Cells();
             bool start = cells.Length == 1 && string.IsNullOrWhiteSpace(cells[0].StreamUrl);
             IReadOnlyList<string> names = start
-                ? presetService.LoadPresets().Select(preset => preset.Name)
-                    .Where(name => !string.IsNullOrWhiteSpace(name)).OrderBy(name => name).ToList()
+                ? PresetOrder.Names(presetService.LoadPresets(), viewSettings.LoadPresetSort())
                 : (IReadOnlyList<string>)Array.Empty<string>();
             var layouts = start
                 ? streamLayoutService.SupportedLayouts.Where(layout => StartLayouts.Contains(layout.DisplayName)).ToList()
@@ -220,6 +219,7 @@ namespace WViewer.UI.Forms
             if (preset == null)
                 return;
 
+            presetService.MarkUsed(name);
             if (newWindow)
             {
                 PresetWindowRequested?.Invoke(this, preset);
