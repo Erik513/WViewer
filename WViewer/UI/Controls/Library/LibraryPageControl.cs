@@ -18,6 +18,14 @@ namespace WViewer.UI.Controls
             LibraryControls.Setup(this, 100f);
         }
 
+        /// <summary>The page wants an editor shown in its place, with this title.</summary>
+        internal event Action<Control, string> EditorRequested;
+        internal event Action EditorClosed;
+
+        protected void OpenEditor(Control editor, string title) => EditorRequested?.Invoke(editor, title);
+
+        protected void CloseEditor() => EditorClosed?.Invoke();
+
         // What the shown fields still have to save when the page goes away without them losing the focus.
         protected List<Action> Pending { get; } = new List<Action>();
 

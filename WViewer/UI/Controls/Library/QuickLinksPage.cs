@@ -4,35 +4,52 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using ErikwnkWFUI;
+using WViewer.Data.Repositories;
 using WViewer.Localization;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
-using WViewer.UI.Notifications;
+using WViewer.Logic.Services;
+using ComboBox = System.Windows.Forms.ComboBox;
 using TextBox = System.Windows.Forms.TextBox;
 
 namespace WViewer.UI.Controls
 {
     /// <summary>
-    /// The quick links as a list that is sorted by dragging or by name. A link is added and edited in a window of its own.
+    /// The quick links as a list, found by a search and sorted as the presets are: in an order of the user's own made by
+    /// dragging, by name or by use. A link is added and edited in the place of the list.
     /// </summary>
     internal sealed class QuickLinksPage : LibraryPageControl
     {
         private readonly IStreamSiteService siteService;
+        private readonly ViewSettingsStore settings;
+        private PresetSortMode sortMode = PresetSortMode.Manual;
         private TableLayoutPanel list;
+        private TextBox search;
+        private ComboBox sortBox;
+        private ConfirmBar confirm;
+        private bool isFilling;
 
-        internal QuickLinksPage(IStreamSiteService siteService)
+        internal QuickLinksPage(IStreamSiteService siteService, ViewSettingsStore settings = null)
         {
             this.siteService = siteService;
+            this.settings = settings;
+            if (settings != null)
+                sortMode = settings.LoadSiteSort();
         }
 
         /// <summary>The links in the order shown.</summary>
         internal IReadOnlyList<QuickLinkRow> Rows =>
             list?.Controls.OfType<QuickLinkRow>().ToList() ?? new List<QuickLinkRow>();
 
+        internal PresetSortMode SortMode => sortMode;
+
         protected override void Empty()
         {
             base.Empty();
             list = null;
+            search = null;
+            sortBox = null;
+            confirm = null;
         }
 
         internal void FocusSite(ScrollableControl scroller, StreamSite site, bool delete)
@@ -55,26 +72,36 @@ namespace WViewer.UI.Controls
             });
         }
 
-
         protected override void Build()
         {
             if (siteService == null)
                 return;
 
-            var hint = LibraryControls.CreateText(Loc.S("Drag a link to sort the list."));
-            UIStyles.Colors.Follow(hint, () => hint.ForeColor = UIStyles.Colors.TextMuted);
-            var toolbar = LibraryControls.CreateRow(new Control[] { hint }, new[] { 100f },
-                LibraryControls.TextButton(Loc.S("Sort A–Z"), () => Later(SortByName)),
-                LibraryControls.TextButton("+  " + Loc.S("Add quick link"), () => Later(Add), primary: true));
-            hint.Margin = Padding.Empty;
-            hint.Anchor = AnchorStyles.Left;
+            search = LibraryControls.CreateField("", "Search quick links");
+            search.TextChanged += (sender, args) => Quietly(ApplyFilter);
+            sortBox = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
+            sortBox.Items.AddRange(new object[] { Loc.S("Own order"), Loc.S("Name (A–Z)"), Loc.S("Last used") });
+            sortBox.AccessibleName = Loc.S("Sort quick links");
+            sortBox.SelectionChangeCommitted += (sender, args) =>
+            {
+                var mode = (PresetSortMode)sortBox.SelectedIndex;
+                Later(() => SetSortMode(mode));
+            };
+
+            var add = LibraryControls.TextButton("+  " + Loc.S("Add quick link"), () => Later(Add), primary: true);
+            var toolbar = LibraryControls.CreateRow(new Control[] { search, sortBox }, new[] { 100f, 0f }, add);
+            toolbar.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, 170);
             toolbar.MinimumSize = new Size(0, LibraryControls.ButtonSize);
             toolbar.Margin = new Padding(0, 0, 0, 16);
             Controls.Add(toolbar);
 
+            confirm = new ConfirmBar();
+            Controls.Add(confirm);
             list = LibraryControls.CreateTable(100f);
             Controls.Add(list);
         }
+
+        private List<StreamSite> Ordered() => SiteOrder.Apply(siteService.LoadSites(), sortMode);
 
         // Rows of links that are still there stay.
         protected override void Fill()
@@ -83,7 +110,7 @@ namespace WViewer.UI.Controls
                 return;
 
             var kept = Rows.ToList();
-            var sites = siteService.LoadSites();
+            var sites = Ordered();
             for (int index = 0; index < sites.Count; index++)
             {
                 var row = kept.FirstOrDefault(item => item.Site.Url == sites[index].Url && item.Site.Name == sites[index].Name);
@@ -96,6 +123,31 @@ namespace WViewer.UI.Controls
 
             foreach (var gone in kept)
                 LibraryControls.Remove(gone);
+
+            isFilling = true;
+            sortBox.SelectedIndex = (int)sortMode;
+            isFilling = false;
+            ApplyFilter();
+        }
+
+        private void ApplyFilter()
+        {
+            string wanted = search?.Text.Trim() ?? string.Empty;
+            foreach (var row in Rows)
+                row.Visible = wanted.Length == 0 ||
+                    row.Site.Name.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
+                    row.Site.Url.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0;
+        }
+
+        private void SetSortMode(PresetSortMode mode)
+        {
+            if (isFilling || mode == sortMode)
+                return;
+
+            sortMode = mode;
+            settings?.SaveSiteSort(mode);
+            LinkCard.NotifySitesChanged();
+            Quietly(Fill);
         }
 
         private QuickLinkRow CreateRow(StreamSite site)
@@ -105,33 +157,32 @@ namespace WViewer.UI.Controls
             row.DeleteRequested += () => Later(() => ConfirmDeleteSite(row));
             row.MoveRequested += offset => Move(row, list.Controls.GetChildIndex(row) + offset);
             row.Dragged += OnDragged;
-            row.Dropped += dropped => Store(dropped, list.Controls.GetChildIndex(dropped));
+            row.Dropped += dropped => Store();
             return row;
         }
 
         private void Add()
         {
             string wanted = null;
-            bool saved = QuickLinkEditDialog.Show(this, null, true, site =>
+            OpenEditor(new QuickLinkEditor(null, true, site =>
             {
                 if (!siteService.SaveSite(site, string.Empty, out string problem))
                     return problem ?? Loc.S("The site could not be saved.");
                 wanted = site.Name.Length == 0 ? site.Url : site.Name;
                 return null;
-            });
-            if (!saved)
-                return;
-
-            LinkCard.NotifySitesChanged();
-            Done(Loc.S("Site added: {0}", wanted));
-            Quietly(Fill);
+            }, () =>
+            {
+                LinkCard.NotifySitesChanged();
+                CloseEditor();
+                Done(Loc.S("Site added: {0}", wanted));
+            }, CloseEditor), "New quick link");
         }
 
         private void Edit(QuickLinkRow row)
         {
             var site = row.Site;
             StreamSite changed = null;
-            bool saved = QuickLinkEditDialog.Show(this, site, false, edited =>
+            OpenEditor(new QuickLinkEditor(site, false, edited =>
             {
                 if (edited.Name == site.Name && edited.Url == site.Url)
                     return null;
@@ -139,38 +190,23 @@ namespace WViewer.UI.Controls
                     return problem ?? Loc.S("The site could not be saved.");
                 changed = edited;
                 return null;
-            });
-            if (!saved || changed == null)
-                return;
-
-            LinkCard.NotifySitesChanged();
-            Done(Loc.S("Site saved: {0}", changed.Name));
-            Quietly(Fill);
-        }
-
-        // The links by name; the order of the list stays the one that is stored.
-        private void SortByName()
-        {
-            var wanted = siteService.LoadSites().OrderBy(site => site.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(site => site.Url).ToList();
-            for (int target = 0; target < wanted.Count; target++)
+            }, () =>
             {
-                int current = siteService.LoadSites().Select(site => site.Url).ToList()
-                    .FindIndex(url => string.Equals(url, wanted[target], StringComparison.OrdinalIgnoreCase));
-                if (current != target && !siteService.MoveSite(wanted[target], target - current))
-                {
-                    Fail(Loc.S("The site could not be saved."));
-                    break;
-                }
-            }
+                CloseEditor();
+                if (changed == null)
+                    return;
 
-            LinkCard.NotifySitesChanged();
-            Quietly(Fill);
+                LinkCard.NotifySitesChanged();
+                Done(Loc.S("Site saved: {0}", changed.Name));
+            }, CloseEditor), "Edit quick link");
         }
 
         // While dragging, the row takes the place under the pointer; the order is stored when it is dropped.
         private void OnDragged(QuickLinkRow row, Point screen)
         {
+            if (search.Text.Trim().Length > 0)
+                return;
+
             int y = list.PointToClient(screen).Y;
             int target = Rows.Count(other => other != row && other.Top + other.Height / 2 < y);
             if (target != list.Controls.GetChildIndex(row))
@@ -182,22 +218,33 @@ namespace WViewer.UI.Controls
         {
             target = Math.Max(0, Math.Min(target, Rows.Count - 1));
             list.Controls.SetChildIndex(row, target);
-            Store(row, target);
+            Store();
             row.Focus();
         }
 
-        private void Store(QuickLinkRow row, int target)
+        // What is shown is the order from now on, whichever way it was sorted.
+        private void Store()
         {
-            var stored = siteService.LoadSites().Select(site => site.Url).ToList();
-            int offset = target - stored.FindIndex(url => string.Equals(url, row.Site.Url, StringComparison.OrdinalIgnoreCase));
-            if (offset == 0)
-                return;
-
-            if (!siteService.MoveSite(row.Site.Url, offset))
+            var wanted = Rows.Select(row => row.Site.Url).ToList();
+            for (int target = 0; target < wanted.Count; target++)
             {
-                Fail(Loc.S("The site could not be saved."));
-                Later(Reload);
-                return;
+                int current = siteService.LoadSites().Select(site => site.Url).ToList()
+                    .FindIndex(url => string.Equals(url, wanted[target], StringComparison.OrdinalIgnoreCase));
+                if (current >= 0 && current != target && !siteService.MoveSite(wanted[target], target - current))
+                {
+                    Fail(Loc.S("The site could not be saved."));
+                    Later(Reload);
+                    return;
+                }
+            }
+
+            if (sortMode != PresetSortMode.Manual)
+            {
+                sortMode = PresetSortMode.Manual;
+                settings?.SaveSiteSort(sortMode);
+                isFilling = true;
+                sortBox.SelectedIndex = (int)sortMode;
+                isFilling = false;
             }
 
             LinkCard.NotifySitesChanged();
@@ -206,18 +253,18 @@ namespace WViewer.UI.Controls
         private void ConfirmDeleteSite(QuickLinkRow row)
         {
             var site = row.Site;
-            if (!ErrorNotification.ShowConfirmation(Loc.S("Delete site \"{0}\"?", site.Name), Loc.S("Delete site"), this))
-                return;
-
-            if (!siteService.DeleteSite(site.Url))
+            confirm.Ask(Loc.S("Delete site \"{0}\"?", site.Name), () =>
             {
-                Fail(Loc.S("The selected site could not be deleted."));
-                return;
-            }
+                if (!siteService.DeleteSite(site.Url))
+                {
+                    Fail(Loc.S("The selected site could not be deleted."));
+                    return;
+                }
 
-            LinkCard.NotifySitesChanged();
-            Done(Loc.S("Site deleted: {0}", site.Name));
-            LibraryControls.Remove(row);
+                LinkCard.NotifySitesChanged();
+                Done(Loc.S("Site deleted: {0}", site.Name));
+                LibraryControls.Remove(row);
+            });
         }
     }
 }

@@ -194,6 +194,7 @@ namespace WViewer.UI.Controls
 
             var size = SystemInformation.DragSize;
             dragging |= Math.Abs(e.X - pressed.Value.X) > size.Width || Math.Abs(e.Y - pressed.Value.Y) > size.Height;
+            Cursor = dragging ? Cursors.SizeAll : Cursors.Hand;
             if (dragging)
                 Dragged?.Invoke(this, PointToScreen(e.Location));
         }
@@ -212,6 +213,7 @@ namespace WViewer.UI.Controls
             bool moved = dragging, started = pressed != null;
             pressed = null;
             dragging = false;
+            Cursor = Cursors.Hand;
             if (e.Button == MouseButtons.Right || (e.Button == MouseButtons.Left && MenuBounds.Contains(e.Location)))
                 MenuRequested?.Invoke(this, PointToScreen(e.Location));
             else if (moved)

@@ -149,7 +149,6 @@ namespace WViewer.UI.Controls
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
-            Cursor = Cursors.SizeNS;
             UpdateHighlight();
         }
 
@@ -181,14 +180,17 @@ namespace WViewer.UI.Controls
             pressed = e.Location;
         }
 
+        // The pointer says "move" over the grip and while a link is carried; elsewhere the row is no handle.
+        private void UpdateCursor(Point location) =>
+            Cursor = dragging || location.X < GripWidth + AvatarSize ? Cursors.SizeAll : Cursors.Default;
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (pressed == null)
-                return;
-
-            dragging |= Math.Abs(e.Y - pressed.Value.Y) > SystemInformation.DragSize.Height;
-            if (dragging)
+            if (pressed != null)
+                dragging |= Math.Abs(e.Y - pressed.Value.Y) > SystemInformation.DragSize.Height;
+            UpdateCursor(e.Location);
+            if (pressed != null && dragging)
                 Dragged?.Invoke(this, PointToScreen(e.Location));
         }
 
@@ -198,6 +200,7 @@ namespace WViewer.UI.Controls
             bool moved = dragging;
             pressed = null;
             dragging = false;
+            UpdateCursor(e.Location);
             if (moved)
                 Dropped?.Invoke(this);
         }

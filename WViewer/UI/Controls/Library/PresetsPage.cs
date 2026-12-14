@@ -9,7 +9,6 @@ using WViewer.Localization;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
-using WViewer.UI.Notifications;
 using ComboBox = System.Windows.Forms.ComboBox;
 using Label = System.Windows.Forms.Label;
 using TextBox = System.Windows.Forms.TextBox;
@@ -37,6 +36,7 @@ namespace WViewer.UI.Controls
         private TextBox search;
         private ComboBox sortBox;
         private Control introduction;
+        private ConfirmBar confirm;
         private bool isFilling;
         private readonly ToolTip toolTip = UIStyles.ToolTips.CreateToolTip();
 
@@ -88,6 +88,7 @@ namespace WViewer.UI.Controls
             tiles = null;
             search = null;
             sortBox = null;
+            confirm = null;
         }
 
         protected override void Build()
@@ -110,17 +111,18 @@ namespace WViewer.UI.Controls
             toolbar.MinimumSize = new Size(0, LibraryControls.ButtonSize);
             toolbar.Margin = new Padding(0, 0, 0, 16);
             Controls.Add(toolbar);
+            confirm = new ConfirmBar();
+            Controls.Add(confirm);
 
             tiles = new FlowLayoutPanel
             {
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 WrapContents = true,
                 FlowDirection = FlowDirection.LeftToRight,
                 Dock = DockStyle.Top,
                 BackColor = Color.Transparent,
                 Margin = Padding.Empty
             };
+            tiles.SizeChanged += (sender, args) => FitTiles();
             Controls.Add(tiles);
 
             introduction = LibraryControls.CreateText(Loc.S("A preset keeps a layout together with its websites. Create one with \"New preset\"."));
@@ -153,11 +155,27 @@ namespace WViewer.UI.Controls
             ApplyFilter();
         }
 
+        // The height that the wrapped cards need at the width of the page (a flow panel that sizes itself would count one column).
+        private void FitTiles()
+        {
+            if (tiles == null)
+                return;
+
+            int shown = Tiles.Count(tile => tile.Visible);
+            int cell = PresetTile.TileWidth + 12;
+            int perRow = Math.Max(1, (tiles.ClientSize.Width + 12) / cell);
+            int rows = (shown + perRow - 1) / perRow;
+            int height = rows * (PresetTile.TileHeight + 12);
+            if (tiles.Height != height)
+                tiles.Height = height;
+        }
+
         private void ApplyFilter()
         {
             string wanted = search?.Text.Trim() ?? string.Empty;
             foreach (var tile in Tiles)
                 tile.Visible = wanted.Length == 0 || tile.PresetName.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0;
+            FitTiles();
         }
 
         private PresetTile CreateTile()
@@ -265,18 +283,17 @@ namespace WViewer.UI.Controls
                     .ToList()
             };
 
-            var edited = PresetEditDialog.Show(this, draft, true, layouts, siteService, NameTaken);
-            if (edited == null)
-                return;
-
-            if (!presetService.SavePreset(edited, out string problem))
+            OpenEditor(new PresetEditor(draft, layouts, siteService, NameTaken, edited =>
             {
-                Fail(problem);
-                return;
-            }
+                if (!presetService.SavePreset(edited, out string problem))
+                {
+                    Fail(problem);
+                    return;
+                }
 
-            Done(Loc.S("Preset created: {0}", edited.Name));
-            Quietly(Fill);
+                CloseEditor();
+                Done(Loc.S("Preset created: {0}", edited.Name));
+            }, CloseEditor), "New preset");
         }
 
         private void Edit(string name)
@@ -289,10 +306,12 @@ namespace WViewer.UI.Controls
                 return;
             }
 
-            var edited = PresetEditDialog.Show(this, preset, false, layouts, siteService, NameTaken);
-            if (edited == null)
-                return;
+            OpenEditor(new PresetEditor(preset, layouts, siteService, NameTaken, edited => Later(() => Apply(preset, edited)), CloseEditor),
+                "Edit preset");
+        }
 
+        private void Apply(StreamPreset preset, StreamPreset edited)
+        {
             string current = preset.Name;
             if (!string.Equals(edited.Name, current, StringComparison.Ordinal))
             {
@@ -316,8 +335,8 @@ namespace WViewer.UI.Controls
 
             if (viewsChanged)
                 PresetChanged?.Invoke(edited.Name);
+            CloseEditor();
             Done(Loc.S("Preset saved: {0}", edited.Name));
-            Quietly(Fill);
         }
 
         private void Duplicate(string name)
@@ -348,23 +367,21 @@ namespace WViewer.UI.Controls
             Quietly(Fill);
         }
 
-        private void Delete(string name)
-        {
-            if (!ErrorNotification.ShowConfirmation(Loc.S("Delete preset \"{0}\"?", name), Loc.S("Delete preset"), this))
-                return;
-
-            if (!presetService.DeletePreset(name))
+        private void Delete(string name) =>
+            confirm.Ask(Loc.S("Delete preset \"{0}\"?", name), () =>
             {
-                Fail(Loc.S("The preset could not be deleted."));
-                return;
-            }
+                if (!presetService.DeletePreset(name))
+                {
+                    Fail(Loc.S("The preset could not be deleted."));
+                    return;
+                }
 
-            PresetChanged?.Invoke(name);
-            Done(Loc.S("Preset deleted: {0}", name));
-            if (activePreset != null && SameName(activePreset, name))
-                activePreset = null;
-            Quietly(Fill);
-        }
+                PresetChanged?.Invoke(name);
+                Done(Loc.S("Preset deleted: {0}", name));
+                if (activePreset != null && SameName(activePreset, name))
+                    activePreset = null;
+                Quietly(Fill);
+            });
 
         protected override void Dispose(bool disposing)
         {

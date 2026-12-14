@@ -43,7 +43,8 @@ namespace WViewer.Data.Repositories
             return new StreamSite
             {
                 Name = site.Name,
-                Url = site.Url
+                Url = site.Url,
+                LastUsedTicks = site.LastUsedTicks
             };
         }
 

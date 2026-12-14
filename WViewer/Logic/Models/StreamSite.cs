@@ -20,6 +20,9 @@ namespace WViewer.Logic.Models
         public string Name { get; set; }
         public string Url { get; set; }
 
+        /// <summary>When the link was used last (UTC ticks); 0 for one that never was.</summary>
+        public long LastUsedTicks { get; set; }
+
         public override string ToString() => Name;
     }
 }

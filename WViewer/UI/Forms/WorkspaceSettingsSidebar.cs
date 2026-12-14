@@ -123,7 +123,7 @@ namespace WViewer.UI.Forms
             {
                 t.ToolTipTextChecked = Loc.S("The views are set apart by a thin gap");
                 t.ToolTipTextUnchecked = Loc.S("The views touch each other and the window edge");
-                t.AccessibleName = Loc.S("Gaps between views");
+                t.AccessibleName = Loc.S("View gaps");
             });
             cbGaps.Size = new Size(44, 24);
             cbGaps.Anchor = AnchorStyles.Left;
@@ -132,7 +132,7 @@ namespace WViewer.UI.Forms
                 if (!isUpdating)
                     ViewGapsChanged?.Invoke(cbGaps.Checked);
             };
-            AddToggleField("Gaps between views", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
+            AddToggleField("View gaps", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
             CreateAddressRows();
             AddField("Current views", CreateSaveButton(), fill: true);
             AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"), fill: true);
@@ -282,7 +282,16 @@ namespace WViewer.UI.Forms
                     ((ErikwnkWFUI.Controls.TextField)f).Placeholder = Loc.S("Website {0}", slot + 1);
                     f.AccessibleName = Loc.S("Website {0}", slot + 1);
                 });
-                DroppedTextReader.EnableLinkDrop(field, text => AddressSubmitted?.Invoke(slot, text));
+                LinkDrag.EnableSource(field);
+                // A link dragged from another view's field swaps the two views.
+                LinkDrag.EnableTarget(field, text => AddressSubmitted?.Invoke(slot, text), other =>
+                {
+                    int otherSlot = addressFields.IndexOf(other);
+                    string mine = field.Text, theirs = other.Text;
+                    AddressSubmitted?.Invoke(slot, theirs);
+                    if (otherSlot >= 0)
+                        AddressSubmitted?.Invoke(otherSlot, mine);
+                });
                 field.KeyDown += (sender, args) =>
                 {
                     if (args.KeyCode != Keys.Enter)

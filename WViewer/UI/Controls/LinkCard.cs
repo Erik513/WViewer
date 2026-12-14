@@ -78,6 +78,7 @@ namespace WViewer.UI.Controls
                 }
             };
             DroppedTextReader.EnableLinkDrop(address, Submit, allowFiles: true);
+            LinkDrag.EnableSource(address);
             LinkValidation.Watch(address);
             PlaceholderRefit.Apply(address);
 
@@ -206,7 +207,8 @@ namespace WViewer.UI.Controls
         {
             try
             {
-                return siteService?.LoadSites() ?? StreamSiteService.DefaultSites;
+                return siteService == null ? StreamSiteService.DefaultSites
+                    : SiteOrder.Apply(siteService.LoadSites(), new WViewer.Data.Repositories.ViewSettingsStore().LoadSiteSort());
             }
             catch (Exception ex)
             {
@@ -350,7 +352,11 @@ namespace WViewer.UI.Controls
             tile.Padding = new Padding(30, 0, 4, 0);
             tile.AutoEllipsis = true;
             tile.Paint += (sender, args) => icons.Draw(args.Graphics, new Rectangle(8, (tile.Height - 18) / 2, 18, 18), site);
-            tile.Click += (sender, args) => Submit(site.Url);
+            tile.Click += (sender, args) =>
+            {
+                Submit(site.Url);
+                siteService?.MarkUsed(site.Url);
+            };
 
             if (siteService != null)
             {

@@ -10,5 +10,7 @@ namespace WViewer.Logic.Interfaces
         bool DeleteSite(string url);
         /// <summary>Moves a site up (negative) or down in the list. False when it cannot move or be saved.</summary>
         bool MoveSite(string url, int offset);
+        /// <summary>Notes that the link was used now.</summary>
+        bool MarkUsed(string url);
     }
 }

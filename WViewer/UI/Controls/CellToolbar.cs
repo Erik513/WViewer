@@ -73,6 +73,7 @@ namespace WViewer.UI.Controls
                 AddressSubmitted?.Invoke(address.Text);
             };
             DroppedTextReader.EnableLinkDrop(address, text => AddressSubmitted?.Invoke(text));
+            LinkDrag.EnableSource(address);
             Controls.Add(address);
             LinkValidation.Watch(address);
             PlaceholderRefit.Apply(address);

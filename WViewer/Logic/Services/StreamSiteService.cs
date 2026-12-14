@@ -59,7 +59,11 @@ namespace WViewer.Logic.Services
                 string.Equals(item.Url, normalizedOriginalUrl, StringComparison.OrdinalIgnoreCase));
 
             if (existingIndex >= 0)
+            {
+                if (normalizedSite.LastUsedTicks == 0)
+                    normalizedSite.LastUsedTicks = sites[existingIndex].LastUsedTicks;
                 sites[existingIndex] = normalizedSite;
+            }
             else
                 sites.Add(normalizedSite);
 
@@ -86,6 +90,18 @@ namespace WViewer.Logic.Services
                 return false;
 
             return streamSiteRepository.SaveSites(NormalizeSites(sites));
+        }
+
+        public bool MarkUsed(string url)
+        {
+            string normalizedUrl = NormalizeUrl(url);
+            var sites = LoadSites().ToList();
+            var site = sites.FirstOrDefault(item => string.Equals(item.Url, normalizedUrl, StringComparison.OrdinalIgnoreCase));
+            if (site == null)
+                return false;
+
+            site.LastUsedTicks = Math.Max(DateTime.UtcNow.Ticks, sites.Max(item => item.LastUsedTicks) + 1);
+            return streamSiteRepository.SaveSites(sites);
         }
 
         public bool MoveSite(string url, int offset)
@@ -146,7 +162,7 @@ namespace WViewer.Logic.Services
                 ? BuildNameFromUrl(url)
                 : site.Name.Trim();
 
-            normalizedSite = new StreamSite(name, url);
+            normalizedSite = new StreamSite(name, url) { LastUsedTicks = site.LastUsedTicks };
             return true;
         }
 

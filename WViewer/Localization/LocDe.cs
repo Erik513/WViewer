@@ -112,7 +112,7 @@ namespace WViewer.Localization
             ["The title bar hides itself and comes back when the mouse rests at the top edge of the window, so the views get more room. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Die Titelleiste blendet sich aus und kommt zurück, wenn die Maus am oberen Fensterrand ruht, so haben die Ansichten mehr Platz. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
             ["A maximized window also covers the taskbar of Windows instead of ending above it. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Ein maximiertes Fenster verdeckt auch die Taskleiste von Windows, statt darüber zu enden. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
 
-            ["Gaps between views"] = "Abstand zwischen den Ansichten",
+            ["View gaps"] = "Ansichtsabstand",
             ["The views are set apart by a thin gap"] = "Die Ansichten sind durch einen schmalen Abstand getrennt",
             ["The views touch each other and the window edge"] = "Die Ansichten berühren einander und den Fensterrand",
             ["A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows."] = "Ein schmaler Abstand von 2 Pixeln trennt die Ansichten voneinander und vom Fensterrand. Ohne ihn füllen die Ansichten das ganze Fenster. Mit einem Preset wird die Einstellung beim Preset gespeichert, ohne Preset gilt sie für alle Fenster.",
@@ -137,6 +137,9 @@ namespace WViewer.Localization
             ["New quick link"] = "Neuer Quick Link",
             ["Edit quick link"] = "Quick Link bearbeiten",
             ["Address"] = "Adresse",
+            ["Search quick links"] = "Quick Links suchen",
+            ["Sort quick links"] = "Quick Links sortieren",
+            ["Drag onto another view to swap them"] = "Auf eine andere Ansicht ziehen, um beide zu tauschen",
             // ---- Sites (quick links)
             ["Site name"] = "Name der Seite",
             ["Cancel"] = "Abbrechen",

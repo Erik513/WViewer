@@ -60,6 +60,16 @@ namespace WViewer.Data.Repositories
             Changed?.Invoke();
         }
 
+        // How the quick links are sorted in the lists.
+        internal PresetSortMode LoadSiteSort() =>
+            Enum.TryParse(ReadLine(8), true, out PresetSortMode mode) ? mode : PresetSortMode.Manual;
+
+        internal void SaveSiteSort(PresetSortMode mode)
+        {
+            Save(LoadFullscreenTarget(), LoadHideTitleBar(), LoadMaximizeCoversTaskbar(), siteSort: mode);
+            Changed?.Invoke();
+        }
+
         internal bool LoadAdBlocker() => bool.TryParse(ReadLine(5), out bool block) && block;
 
         internal void SaveAdBlocker(bool block)
@@ -114,17 +124,18 @@ namespace WViewer.Data.Repositories
             }
         }
 
-        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null, bool? viewGaps = null, PresetSortMode? presetSort = null)
+        private void Save(FullscreenTarget target, bool hideTitleBar, bool coversTaskbar, string lastPreset = null, bool? playerFullscreen = null, bool? adBlocker = null, bool? viewGaps = null, PresetSortMode? presetSort = null, PresetSortMode? siteSort = null)
         {
             lastPreset = lastPreset ?? LoadLastPreset();
             bool player = playerFullscreen ?? LoadPlayerFullscreen();
             bool block = adBlocker ?? LoadAdBlocker();
             bool gaps = viewGaps ?? LoadViewGaps();
             PresetSortMode sort = presetSort ?? LoadPresetSort();
+            PresetSortMode sites = siteSort ?? LoadSiteSort();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString(), gaps.ToString(), sort.ToString() });
+                File.WriteAllLines(path, new[] { target.ToString(), hideTitleBar.ToString(), coversTaskbar.ToString(), lastPreset, player.ToString(), block.ToString(), gaps.ToString(), sort.ToString(), sites.ToString() });
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
