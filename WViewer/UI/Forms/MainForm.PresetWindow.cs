@@ -12,6 +12,7 @@ namespace WViewer.UI.Forms
     {
         // Applied when the window is shown first.
         private PresetWindow openAs;
+        private bool opensPreset;
         // The size the window had when it was last neither maximized, fullscreen nor minimized.
         private Size normalSize;
 
@@ -67,6 +68,25 @@ namespace WViewer.UI.Forms
             settingsSidebar?.SetPlayerFullscreen(stored.PlayerFullscreen);
             ApplyViewGaps(stored.ViewGaps);
             settingsSidebar?.SetViewGaps(stored.ViewGaps);
+        }
+
+        // The size of a window that loads a preset that has none stored: roomier than the plain window, never larger than most of the screen.
+        private static readonly Size DefaultPresetWindow = new Size(1280, 760);
+
+        private void ApplyPresetWindowSize(PresetWindow stored, Rectangle area)
+        {
+            if (stored != null && stored.Width > 0 && stored.Height > 0)
+            {
+                ApplyWindowSize(stored, area);
+                return;
+            }
+
+            if (WindowState != FormWindowState.Normal || FullScreen)
+                return;
+
+            // Only larger: a window the user made bigger stays.
+            Size = new Size(Math.Max(Width, Math.Min(DefaultPresetWindow.Width, area.Width * 9 / 10)),
+                Math.Max(Height, Math.Min(DefaultPresetWindow.Height, area.Height * 9 / 10)));
         }
 
         // The size only: where a window appears is decided by the monitor of the mouse. A maximized window stays so.

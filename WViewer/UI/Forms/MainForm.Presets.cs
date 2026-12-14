@@ -230,7 +230,9 @@ namespace WViewer.UI.Forms
             LoadPresetIntoWindow(preset);
             ReturnToPresetPages();
             ApplyWindowSwitches(preset.Window);
-            ApplyWindowSize(preset.Window, Screen.FromControl(this).WorkingArea);
+            // A new set of views: the title bar stays a while, as in a new window.
+            keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
+            ApplyPresetWindowSize(preset.Window, Screen.FromControl(this).WorkingArea);
             KeepOnScreen();
         }
 

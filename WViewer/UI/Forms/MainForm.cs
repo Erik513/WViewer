@@ -98,6 +98,7 @@ namespace WViewer.UI.Forms
             CreateIntegratedUI();
             FollowOtherWindows();
             openAs = preset?.Window;
+            opensPreset = preset != null && !string.IsNullOrEmpty(preset.Name);
             ApplyWindowSwitches(openAs);
             Shown += (sender, args) =>
             {
@@ -244,7 +245,10 @@ namespace WViewer.UI.Forms
             keepTitleBarUntil = Environment.TickCount64 + NewWindowTitleBarMs;
 
             WindowState = FormWindowState.Normal;
-            ApplyWindowSize(openAs, area);
+            if (opensPreset)
+                ApplyPresetWindowSize(openAs, area);
+            else
+                ApplyWindowSize(openAs, area);
             Location = new Point(
                 area.Left + Math.Max(0, (area.Width - Width) / 2),
                 area.Top + Math.Max(0, (area.Height - Height) / 2));
