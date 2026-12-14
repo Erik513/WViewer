@@ -4,6 +4,14 @@ A small Windows desktop app that shows **several websites and streams side by si
 4x4, put a stream or any web page into each cell, save the arrangement as a **preset** and bring it back later.
 Everything runs in the Microsoft Edge WebView2 browser, so pages behave like they do in Edge.
 
+![The start page of an empty view with the settings](docs/images/start-settings-dark.png)
+
+| Presets | Quick links |
+|---|---|
+| ![Presets as cards](docs/images/presets-dark.png) | ![Quick links list](docs/images/quick-links-dark.png) |
+
+![Editing a preset](docs/images/preset-editor-dark.png)
+
 ## Download
 
 Grab the latest `WViewer.exe` from the [Releases](https://github.com/Erik513/WViewer/releases) page and run it - no
@@ -21,14 +29,17 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
   Search them, and sort them by your own order (drag the cards), by name or by last use - the start page lists them the
   same way. A preset changes only when you press the save button that a view panel shows once its link has changed (the
   window title shows `*` for a changed preset); nothing is offered to save when nothing changed. The app starts with the
-  preset that was open last and asks to save its changes on closing (switch that off per preset in its editor for a window
-  that should always start the same); without one it starts empty and offers the saved presets next to the quick links. A
+  preset that was open last and asks to save its changes on closing, on switching to another preset and before an update
+  (switch that off per preset in its editor for a window that should always start the same). Without a preset the window
+  starts with one empty view, whose card offers the saved presets and the quick links in two lists, the most useful layouts
+  and entries to manage presets and quick links. "Save as preset" asks for a name and refuses one that is taken. A
   preset also keeps the size of its window, "always on top", the hiding title bar, the gaps between the views and covering
   the taskbar - without asking. An open preset cannot be loaded a second time.
 - **Quick links**: your own list of sites (with logos) for fast filling of a view, with the same search and sorting as the
   presets; drag to sort them (keyboard: Ctrl+Up/Down).
-- **Editing**: two buttons in the settings open a page over the view area, one for the presets and one for the quick
-  links. A preset or a link is edited on that page, in the place of the list - no extra windows. In the preset editor
+- **Settings**: next to the layout, the settings list the presets ("Load preset": only the views and the layout change, the
+  window stays as it is) and show every view's address with a button to pick a quick link for it. The section "Edit" has
+  two buttons that open a page over the view area, one for the presets and one for the quick links. A preset or a link is edited on that page, in the place of the list; a deletion is asked for in a small window. In the preset editor
   every view shows its place in the layout; drag a view onto another one to swap them.
 - **Dragging links**: a click into an address field selects the whole link, which can be dragged at once - onto the field
   of another view to swap the two, or into another program. A link dragged in from outside replaces the one of the field.
@@ -40,7 +51,7 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
   [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3.0) from its authors and keeps it up to date.
   Ads that a service puts into the video stream itself (Twitch) stay.
 - **Signing in**: sign-in popups of websites open as windows of their own and share the logins of the views.
-- **Player fullscreen** for YouTube, Twitch and Kick (switch in the settings): the player of the page fills its view;
+- **Player fullscreen** for YouTube, Twitch and Kick (on by default, switch in the settings): the player of the page fills its view;
   Esc or the button of the player leads back to the page.
 - **Fullscreen**: one view fills either the whole screen or just the window (choose in the settings); the other
   views stay loaded behind it.
@@ -51,6 +62,7 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Maximize**: the maximized app window ends at the taskbar or covers it (choose in the settings).
 - **One instance**: starting WViewer a second time brings the running window to the front.
 - **Updates**: WViewer checks GitHub for a newer release at start; you can update with one click or skip a version.
+- **First start**: no presets, the quick links Twitch and YouTube, dark theme in English, one empty view.
 
 ## Requirements
 
@@ -71,7 +83,7 @@ struggles.
 
 | What | Where |
 |---|---|
-| Presets, quick links | `%AppData%\WViewer\` (`presets.xml`, `stream-sites.xml`) |
+| Presets, quick links, view settings | `%AppData%\WViewer\` (`presets.xml`, `stream-sites.xml`, `view-settings.txt`) |
 | Browser profile (logins) | `%LocalAppData%\WViewer\WebView2\` |
 | Ad blocker (only if switched on) | `%LocalAppData%\WViewer\AdBlocker\` |
 | Error log | `%AppData%\WViewer\logs\wviewer.log` |
