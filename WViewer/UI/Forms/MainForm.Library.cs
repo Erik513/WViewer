@@ -78,7 +78,8 @@ namespace WViewer.UI.Forms
         {
             settingsSidebar.Hide();
             HideLibrary();
-            GetActivePanel()?.StreamControl?.FocusBrowser();
+            // Not into the page: a page that gets the focus from outside shows its keyboard aids ("skip to content").
+            Focus();
         }
 
         private void RefreshSettingsFormState()

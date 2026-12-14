@@ -282,7 +282,7 @@ namespace WViewer.UI.Forms
                     ((ErikwnkWFUI.Controls.TextField)f).Placeholder = Loc.S("Website {0}", slot + 1);
                     f.AccessibleName = Loc.S("Website {0}", slot + 1);
                 });
-                LinkDrag.EnableSource(field);
+                LinkDrag.EnableSource(field, selectOnClick: true);
                 // A link dragged from another view's field swaps the two views.
                 LinkDrag.EnableTarget(field, text => AddressSubmitted?.Invoke(slot, text), other =>
                 {
@@ -331,9 +331,18 @@ namespace WViewer.UI.Forms
             }
         }
 
+        private Button saveButton;
+
+        /// <summary>There is something to save: otherwise the button goes grey.</summary>
+        internal void SetCanSave(bool canSave)
+        {
+            if (saveButton != null)
+                saveButton.Enabled = canSave;
+        }
+
         private Button CreateSaveButton()
         {
-            var button = UIStyles.Buttons.CreatePrimary(Loc.S("Save as preset"));
+            var button = saveButton = UIStyles.Buttons.CreatePrimary(Loc.S("Save as preset"));
             button.Size = new Size(180, ControlHeight);
             UIStyles.Localize(button, b => b.Text = Loc.S("Save as preset"));
             button.Click += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);

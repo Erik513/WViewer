@@ -51,7 +51,9 @@ namespace WViewer.UI.Forms
 
             var menu = UIStyles.ContextMenuStrips.CreateStandard();
             menu.ShowImageMargin = false;
-            menu.Items.Add(Loc.S("Save changes to \"{0}\"", activePresetName), null, (sender, args) => SaveWindowAsPreset());
+            var save = menu.Items.Add(Loc.S("Save changes to \"{0}\"", activePresetName), null, (sender, args) => SaveWindowAsPreset());
+            // Nothing changed: nothing to save.
+            save.Enabled = HasUnsavedChanges();
             menu.Items.Add(Loc.S("Save as new preset"), null, (sender, args) => SaveWindowAsNewPreset());
             menu.Closed += (sender, args) => BeginInvoke(new Action(menu.Dispose));
             menu.Show(Cursor.Position);
@@ -144,6 +146,8 @@ namespace WViewer.UI.Forms
                 cell.SavedUrl = stored != null && slot >= 0 && slot < stored.StreamUrls.Count ? stored.StreamUrls[slot] : string.Empty;
             }
             RefreshSettingsAddresses();
+            // A loaded preset that is as it was stored, or views with nothing in them, give nothing to save.
+            settingsSidebar?.SetCanSave(isPresetLoaded ? isPresetModified || Cells().Any(cell => cell.CanSave) : Cells().Any(cell => !cell.IsEmpty));
             UpdateWindowTitle();
         }
 

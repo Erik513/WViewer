@@ -121,7 +121,7 @@ namespace WViewer.UI.Controls
                 field.AccessibleName = Loc.S("View {0}", slot + 1);
                 LinkValidation.Watch(field, LinkValidation.IsWebsite);
                 PlaceholderRefit.Apply(field);
-                LinkDrag.EnableSource(field);
+                LinkDrag.EnableSource(field, selectOnClick: true);
                 LinkDrag.EnableTarget(field, text => field.Text = text, other =>
                 {
                     string kept = field.Text;
