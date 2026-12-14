@@ -43,7 +43,7 @@ namespace WViewer.UI.Controls
             SetStyle(ControlStyles.Selectable, true);
             AccessibleName = site.Name;
 
-            edit = LibraryControls.Symbol(UIStyles.Buttons.Presets.Edit, "Edit site", () => EditRequested?.Invoke());
+            edit = LibraryControls.Symbol(UIStyles.Buttons.Presets.Edit.WithColors(null), "Edit site", () => EditRequested?.Invoke());
             delete = LibraryControls.Symbol(UIStyles.Buttons.Presets.Delete, "Delete site", () => DeleteRequested?.Invoke());
             foreach (var button in new[] { edit, delete })
             {
