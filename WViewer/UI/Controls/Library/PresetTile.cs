@@ -110,7 +110,7 @@ namespace WViewer.UI.Controls
                 TextRenderer.DrawText(g, preset.Name, bold, new Rectangle(16, 58, Width - 32, 22), UIStyles.Colors.TextPrimary, flags);
 
             int sites = preset.StreamUrls.Count(url => !string.IsNullOrWhiteSpace(url));
-            string detail = (layout?.DisplayName ?? preset.LayoutName) + "  ·  " + Loc.S("Sites: {0}", sites);
+            string detail = (layout?.Label ?? preset.LayoutName) + "  ·  " + Loc.S("Sites: {0}", sites);
             TextRenderer.DrawText(g, detail, Font, new Rectangle(16, 80, Width - 32, 18), UIStyles.Colors.TextSecondary, flags);
 
             // The logos of the first sites, each only once.

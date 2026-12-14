@@ -100,7 +100,7 @@ namespace WViewer.UI.Controls
                 return;
 
             hovered = index;
-            toolTip.SetToolTip(this, index < 0 ? string.Empty : layouts[index].DisplayName);
+            toolTip.SetToolTip(this, index < 0 ? string.Empty : layouts[index].Label);
             Invalidate();
         }
 
