@@ -33,6 +33,8 @@ namespace WViewer.UI.Controls
         private bool tilesStale = true;
         private IReadOnlyList<string> presets = Array.Empty<string>();
         internal event Action<string> PresetChosen;
+        /// <summary>The list of presets leads to the page of the presets.</summary>
+        internal event Action ManagePresetsRequested;
         private string closedPage;
         internal event Action<StreamLayoutOption> LayoutChosen;
         // The layouts offered on the start page; none elsewhere.
@@ -234,21 +236,23 @@ namespace WViewer.UI.Controls
             if (layouts.Count > 0)
                 tiles.Controls.Add(CreateHeading("Paste a link into the address bar or choose a site."));
 
-            if (presets.Count > 0)
+            // The start page offers the presets, also when there is none yet: the list still leads to their page.
+            if (presets.Count > 0 || layouts.Count > 0)
             {
-                var names = presets;
-                tiles.Controls.Add(CreateChooser("Choose a preset...", names.Select(name => (name, (Action)(() => PresetChosen?.Invoke(name)))).ToList()));
+                var entries = presets.Select(name => (name, (Action)(() => PresetChosen?.Invoke(name)))).ToList();
+                entries.Add((Loc.S("Manage presets..."), () => BeginInvoke(new Action(() => ManagePresetsRequested?.Invoke()))));
+                tiles.Controls.Add(CreateChooser("Choose a preset...", entries));
             }
 
-            var entries = sites.Select(site => (site.Name, (Action)(() =>
+            var siteEntries = sites.Select(site => (site.Name, (Action)(() =>
             {
                 Submit(site.Url);
                 siteService?.MarkUsed(site.Url);
             }))).ToList();
             if (siteService != null)
-                entries.Add((Loc.S("Manage quick links..."), () => RequestManage(null, false)));
-            if (entries.Count > 0)
-                tiles.Controls.Add(CreateChooser("Choose a quick link...", entries));
+                siteEntries.Add((Loc.S("Manage quick links..."), () => RequestManage(null, false)));
+            if (siteEntries.Count > 0)
+                tiles.Controls.Add(CreateChooser("Choose a quick link...", siteEntries));
 
             if (layouts.Count > 0)
             {

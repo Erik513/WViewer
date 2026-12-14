@@ -41,7 +41,7 @@ namespace WViewer.UI.Forms
                 {
                     if (name != null)
                         LoadPresetViews(name);
-                    else if (isPresetLoaded)
+                    else if (isPresetLoaded && SaveOrDiscardBeforeSwitch())
                         ReturnToStartupPage();
 
                     RefreshSettingsPresets();
@@ -214,7 +214,15 @@ namespace WViewer.UI.Forms
         {
             ShowSettingsSidebar();
             ShowLibrary(LibraryPage.QuickLinks);
-            library.FocusSite(site, delete);
+            // Without a link it is the page itself that is wanted.
+            if (site != null)
+                library.FocusSite(site, delete);
+        }
+
+        private void ManagePresets()
+        {
+            ShowSettingsSidebar();
+            ShowLibrary(LibraryPage.Presets);
         }
     }
 }

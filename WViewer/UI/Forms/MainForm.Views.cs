@@ -72,6 +72,7 @@ namespace WViewer.UI.Forms
             streamPanel.BrowserStateChanged += (sender, args) => RefreshSettingsAddresses();
             streamPanel.ManageSiteRequested += ManageSites;
             streamPanel.PresetChosen += name => LoadPresetByName(name, false);
+            streamPanel.ManagePresetsRequested += ManagePresets;
             streamPanel.LayoutChosen += ApplyLayoutSelection;
             streamPanel.SaveRequested += (sender, args) => OnSaveRequested(streamPanel);
             streamPanel.SwapClicked += (sender, args) => PickSwapPartner(streamPanel);

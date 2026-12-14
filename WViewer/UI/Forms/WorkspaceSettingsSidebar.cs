@@ -112,7 +112,7 @@ namespace WViewer.UI.Forms
             Loc.BindToolTip(toolTip, cbTopMost, "Keep this window above other windows");
 
             AddSection("Views");
-            AddField("Preset", CreatePresetBox());
+            AddField("Load preset", CreatePresetBox());
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
             CreateAddressRows();
             AddField("Current views", CreateSaveButton(), fill: true);
@@ -291,7 +291,8 @@ namespace WViewer.UI.Forms
         private ComboBox CreatePresetBox()
         {
             presetBox = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            UIStyles.Localize(presetBox, c => c.AccessibleName = Loc.S("Preset"));
+            UIStyles.Localize(presetBox, c => c.AccessibleName = Loc.S("Load preset"));
+            presetBox.DropDownClosed += (sender, args) => BeginInvoke(new Action(ShowPresets));
             presetBox.SelectionChangeCommitted += (sender, args) =>
             {
                 // The first entry is no preset: the window goes back to one empty view.
@@ -303,22 +304,32 @@ namespace WViewer.UI.Forms
         /// <summary>The saved presets in the order of the start page, and the one this window shows (null: none).</summary>
         internal void SetPresets(IReadOnlyList<string> names, string active)
         {
-            if (presetBox == null)
-                return;
-
             shownNames = names;
             shownActive = active;
+            ShowPresets();
+        }
+
+        // Nothing is touched while the list is open or being used: the views load and the window asks for this again and
+        // again, and that would close the list under the hand. What was skipped is shown when the list closes.
+        private void ShowPresets()
+        {
+            if (presetBox == null || shownNames == null || presetBox.DroppedDown)
+                return;
+
+            var entries = new[] { Loc.S("No preset") }.Concat(shownNames).ToList();
+            int place = shownActive == null ? 0 : shownNames.ToList().FindIndex(name => string.Equals(name, shownActive, StringComparison.OrdinalIgnoreCase)) + 1;
+            if (presetBox.Items.Cast<string>().SequenceEqual(entries) && presetBox.SelectedIndex == place)
+                return;
+
             Silently(() =>
             {
-                var entries = new[] { Loc.S("No preset") }.Concat(names).ToList();
                 if (!presetBox.Items.Cast<string>().SequenceEqual(entries))
                 {
                     presetBox.Items.Clear();
                     presetBox.Items.AddRange(entries.Cast<object>().ToArray());
                 }
 
-                int place = active == null ? -1 : names.ToList().FindIndex(name => string.Equals(name, active, StringComparison.OrdinalIgnoreCase));
-                presetBox.SelectedIndex = place + 1;
+                presetBox.SelectedIndex = place;
             });
         }
 
@@ -358,8 +369,7 @@ namespace WViewer.UI.Forms
         {
             cmbFullscreen.Refresh();
             // The first entry of the preset list is text of the language.
-            if (shownNames != null)
-                SetPresets(shownNames, shownActive);
+            ShowPresets();
         }
 
         public void SetSelectedLayout(string layoutName)

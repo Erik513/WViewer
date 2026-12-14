@@ -227,7 +227,7 @@ namespace WViewer.UI.Forms
                 return;
 
             var preset = FindPreset(name);
-            if (preset == null)
+            if (preset == null || !SaveOrDiscardBeforeSwitch())
                 return;
 
             presetService.MarkUsed(name);
@@ -240,12 +240,14 @@ namespace WViewer.UI.Forms
             if (ShowWindowOf(name))
                 return;
 
+            var preset = FindPreset(name);
+            // Changes of the preset that is left: asked for, if the preset wants that, before anything is replaced.
+            if (preset == null || (!newWindow && !SaveOrDiscardBeforeSwitch()))
+                return;
+
             // Loading shows the views: the pages and the settings make way.
             HideLibrary();
             settingsSidebar?.Hide();
-            var preset = FindPreset(name);
-            if (preset == null)
-                return;
 
             presetService.MarkUsed(name);
             if (newWindow)

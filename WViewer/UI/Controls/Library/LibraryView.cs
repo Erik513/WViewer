@@ -162,7 +162,7 @@ namespace WViewer.UI.Controls
             editor = null;
         }
 
-        /// <summary>Brings a quick link up for editing, or the row for a new one when <paramref name="site"/> is null.</summary>
+        /// <summary>Brings the given quick link up for editing or deleting; a link that is not in the list opens the editor for a new one.</summary>
         internal void FocusSite(StreamSite site, bool delete) => Sites.FocusSite(this, site, delete);
 
         // The page is as wide as the window allows, up to a limit, and stands in the middle.

@@ -255,14 +255,19 @@ namespace WViewer.UI.Forms
         }
 
         /// <summary>Asks about unsaved changes before the window goes away; false when it has to stay.</summary>
-        internal bool SaveOrDiscardChanges()
+        internal bool SaveOrDiscardChanges() => AskAboutChanges(false);
+
+        /// <summary>Asks about unsaved changes before another preset takes the place of this one; false when it has to stay.</summary>
+        private bool SaveOrDiscardBeforeSwitch() => AskAboutChanges(true);
+
+        private bool AskAboutChanges(bool switching)
         {
             HideLibrary();
             if (FindPreset(activePresetName)?.AskToSave == false || !HasUnsavedChanges())
                 return true;
 
             bool? save = ErrorNotification.AskToSave(
-                Loc.S("The changes of preset \"{0}\" are not saved.", activePresetName), this);
+                Loc.S("The changes of preset \"{0}\" are not saved.", activePresetName), this, switching);
             return save == false || (save == true && Store(activePresetName));
         }
 

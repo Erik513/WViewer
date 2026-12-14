@@ -43,6 +43,7 @@ namespace WViewer.UI.Controls
         internal event EventHandler BrowserStateChanged;
         internal event Action<StreamSite, bool> ManageSiteRequested;
         internal event Action<string> PresetChosen;
+        internal event Action ManagePresetsRequested;
 
         internal event EventHandler SaveRequested;
         internal event EventHandler SwapClicked;
@@ -145,6 +146,7 @@ namespace WViewer.UI.Controls
             };
             linkCardInstance.ManageSiteRequested += (site, delete) => ManageSiteRequested?.Invoke(site, delete);
             linkCardInstance.PresetChosen += name => PresetChosen?.Invoke(name);
+            linkCardInstance.ManagePresetsRequested += () => ManagePresetsRequested?.Invoke();
             linkCardInstance.LayoutChosen += layout => LayoutChosen?.Invoke(layout);
             linkCardInstance.CloseRequested += (sender, args) => HideLinkCard();
             AddPart(linkCardInstance);

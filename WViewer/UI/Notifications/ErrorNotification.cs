@@ -33,12 +33,14 @@ namespace WViewer.UI.Notifications
             WViewer.Diagnostics.UiLog.WriteLine($"WARNING: {title} - {message}");
         }
 
-        /// <summary>True to save and close, false to close without saving, null to stay.</summary>
-        public static bool? AskToSave(string message, Control parent)
+        /// <summary>True to save and go on, false to go on without saving, null to stay. Going on is closing, or changing the preset.</summary>
+        public static bool? AskToSave(string message, Control parent, bool switching = false)
         {
             DialogResult result = MessageBox.Show(message, "WViewer", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question,
                 parent?.FindForm(), size: FormSize.Medium,
-                buttonTexts: new[] { Loc.S("Save and close"), Loc.S("Close without saving"), Loc.S("Cancel") });
+                buttonTexts: switching
+                    ? new[] { Loc.S("Save and switch"), Loc.S("Switch without saving"), Loc.S("Cancel") }
+                    : new[] { Loc.S("Save and close"), Loc.S("Close without saving"), Loc.S("Cancel") });
             WViewer.Diagnostics.UiLog.WriteLine($"CONFIRM: {message} - Result: {result}");
             return result == DialogResult.Yes ? true : result == DialogResult.No ? false : (bool?)null;
         }
