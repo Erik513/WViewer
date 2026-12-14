@@ -69,7 +69,7 @@ namespace WViewer.UI.Forms
         }
 
         // A new preset gets its name from the user, who is told when it is empty or taken.
-        private void SaveWindowAsNewPreset()
+        private bool SaveWindowAsNewPreset()
         {
             string name = ErikwnkWFUI.Forms.InputBox.Show(
                 Loc.S("Name of the new preset"),
@@ -79,8 +79,7 @@ namespace WViewer.UI.Forms
                 maxLength: 60,
                 trim: true,
                 validate: text => PresetNameTaken(text) ? Loc.S("A preset with this name already exists.") : null);
-            if (name != null)
-                Store(name);
+            return name != null && Store(name);
         }
 
         private bool PresetNameTaken(string name) =>
@@ -160,6 +159,9 @@ namespace WViewer.UI.Forms
         }
 
         // Also a page that was browsed to inside a view is a change.
+        // Views that were put together without a preset: they are gone with the window unless they are saved.
+        private bool HasUnsavedViews() => !isPresetLoaded && Cells().Any(cell => !cell.IsEmpty);
+
         private bool HasUnsavedChanges()
         {
             UpdateSaveState();

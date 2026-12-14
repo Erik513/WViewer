@@ -31,6 +31,38 @@ namespace WViewer.Tests.Logic
             Assert.Equal("2x2", presets.LoadPresets().Single().LayoutName);
         });
 
+        [Theory]
+        [InlineData("https://www.twitch.tv/example", true)]
+        [InlineData("", false)]
+        public void ViewsWithoutAPresetCountAsUnsavedOnlyWhenTheyShowSomething(string url, bool expected)
+        {
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var layouts = new StreamLayoutService();
+                    var presets = new PresetService(new InMemoryPresetRepository(), layouts);
+                    var type = typeof(StreamLayoutService).Assembly.GetType("WViewer.UI.Forms.MainForm", true);
+                    var window = new StreamPreset { Name = "", LayoutName = "1x2", StreamUrls = new List<string> { url, "" } };
+                    using (var form = (Form)Activator.CreateInstance(type, layouts, presets, window,
+                        new UrlValidator(), new YouTubeUrlService(), null, null))
+                    {
+                        form.Opacity = 0;
+                        form.ShowInTaskbar = false;
+                        form.Show();
+                        Application.DoEvents();
+                        Assert.Equal(expected, (bool)type.GetMethod("HasUnsavedViews", Hidden).Invoke(form, null));
+                    }
+                }
+                catch (Exception ex) { failure = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.True(failure == null, failure?.ToString());
+        }
+
         private static void Run(bool ask, Action<Type, Form, PresetService> check)
         {
             Exception failure = null;

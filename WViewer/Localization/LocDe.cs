@@ -105,6 +105,7 @@ namespace WViewer.Localization
             ["Loading the ad blocker..."] = "Werbeblocker wird geladen...",
             ["The ad blocker could not be downloaded."] = "Der Werbeblocker konnte nicht heruntergeladen werden.",
 
+            ["The views of this window are not saved as a preset."] = "Die Ansichten dieses Fensters sind nicht als Preset gespeichert.",
             ["Ask to save when closing"] = "Beim Schließen nachfragen, ob gespeichert wird",
             ["Closing asks whether the changes are saved"] = "Beim Schließen wird gefragt, ob die Änderungen gespeichert werden",
             ["Closing drops the changes without asking"] = "Beim Schließen werden die Änderungen ohne Nachfrage verworfen",

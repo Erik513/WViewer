@@ -263,6 +263,13 @@ namespace WViewer.UI.Forms
         private bool AskAboutChanges(bool switching)
         {
             HideLibrary();
+            // Without a preset the views are asked about always: there is no preset to switch the question off in.
+            if (HasUnsavedViews())
+            {
+                bool? saveViews = ErrorNotification.AskToSave(Loc.S("The views of this window are not saved as a preset."), this, switching);
+                return saveViews == false || (saveViews == true && SaveWindowAsNewPreset());
+            }
+
             if (FindPreset(activePresetName)?.AskToSave == false || !HasUnsavedChanges())
                 return true;
 
