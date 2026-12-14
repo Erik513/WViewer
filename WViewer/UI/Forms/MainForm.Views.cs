@@ -301,6 +301,7 @@ namespace WViewer.UI.Forms
             if (settingsSidebar?.Visible == true)
                 HideSettingsSidebar();
             fullscreenController.Toggle(streamLayoutPanel, panel);
+            panel.SetFullscreen(fullscreenController.IsActive && fullscreenController.Panel == panel);
             FullScreen = fullscreenController.IsActive && fullscreenTarget == FullscreenTarget.Screen;
             panel.StreamControl?.FocusBrowser();
         }
@@ -310,7 +311,9 @@ namespace WViewer.UI.Forms
             if (!fullscreenController.IsActive)
                 return;
 
+            var left = fullscreenController.Panel;
             fullscreenController.ExitIfActive(streamLayoutPanel);
+            left?.SetFullscreen(false);
             FullScreen = false;
         }
 

@@ -282,6 +282,9 @@ namespace WViewer.UI.Controls
         /// <summary>The pointer is on the bar or the bar is busy.</summary>
         internal bool IsToolbarInUse { get; private set; }
 
+        /// <summary>Whether this view fills the screen or the window (the button of its bar then leaves fullscreen).</summary>
+        internal void SetFullscreen(bool on) => toolbar.SetFullscreen(on);
+
         private int HandleLeft => ClientSize.Width - handle.Width - HandleInset;
 
         internal void UpdateOverlay(Point screen, bool pointerOver, bool moved, bool menuOpen = false)

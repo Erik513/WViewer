@@ -21,6 +21,7 @@ namespace WViewer.Localization
             ["Forward"] = "Vorwärts",
             ["Reload (F5)"] = "Neu laden (F5)",
             ["Fullscreen"] = "Vollbild",
+            ["Exit fullscreen (F11)"] = "Vollbild beenden (F11)",
             ["Fullscreen (F11)"] = "Vollbild (F11)",
             ["Website address"] = "Website-Adresse",
             ["Multiview layout"] = "Multiview-Layout",

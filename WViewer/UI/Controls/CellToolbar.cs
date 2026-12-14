@@ -60,6 +60,7 @@ namespace WViewer.UI.Controls
             reload = Create(UIStyles.Symbols.Refresh, "Reload (F5)", () => ReloadClicked?.Invoke(this, EventArgs.Empty));
             link = Create(UIStyles.Symbols.Link, "Link and quick links", () => LinkClicked?.Invoke(this, EventArgs.Empty));
             fullscreen = Create(UIStyles.Symbols.Fullscreen, "Fullscreen (F11)", () => FullscreenClicked?.Invoke(this, EventArgs.Empty));
+            UIStyles.Localize(fullscreen, b => ShowFullscreenLook());
             clear = Create(UIStyles.Symbols.Close, "Close page", () => ClearClicked?.Invoke(this, EventArgs.Empty));
 
             address = UIStyles.TextBoxes.CreateStandard("", Loc.S("Website address"));
@@ -86,6 +87,27 @@ namespace WViewer.UI.Controls
         }
 
         internal Button MoveGrip { get; }
+
+        private bool inFullscreen;
+
+        /// <summary>Whether this view fills the screen: its button then leaves fullscreen (arrows inward) instead of entering it.</summary>
+        internal void SetFullscreen(bool on)
+        {
+            if (inFullscreen == on)
+                return;
+
+            inFullscreen = on;
+            ShowFullscreenLook();
+        }
+
+        private void ShowFullscreenLook()
+        {
+            string english = inFullscreen ? "Exit fullscreen (F11)" : "Fullscreen (F11)";
+            UIButtonPreset preset = UIStyles.Buttons.Presets.Settings.WithColors(null)
+                .WithSymbol(inFullscreen ? UIStyles.Symbols.ExitFullscreen : UIStyles.Symbols.Fullscreen);
+            UIStyles.Buttons.SetPreset(fullscreen, preset, Loc.S(english));
+            fullscreen.AccessibleName = Loc.S(english);
+        }
 
         /// <summary>The bar must not close while this is true.</summary>
         internal bool IsBusy => dragging || address.ContainsFocus;
