@@ -66,7 +66,6 @@ namespace WViewer.UI.Forms
                 settingsSidebar.PlayerFullscreenChanged += SetPlayerFullscreen;
                 settingsSidebar.SetAdBlocker(viewSettings.LoadAdBlocker());
                 settingsSidebar.AdBlockerChanged += SetAdBlocker;
-                settingsSidebar.AddOnsRequested += ShowAddOns;
                 settingsSidebar.CoverTaskbarChanged += SetMaximizeCoversTaskbar;
                 settingsSidebar.FullscreenTargetChanged += target =>
                 {

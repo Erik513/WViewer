@@ -40,7 +40,6 @@ namespace WViewer.UI.Forms
         internal event Action<bool> ViewGapsChanged;
         internal event Action<bool> PlayerFullscreenChanged;
         internal event Action<bool> AdBlockerChanged;
-        internal event Action AddOnsRequested;
 
         /// <summary>Off while the ad blocker is being loaded.</summary>
         internal void SetAdBlockerBusy(bool busy) => cbAds.Enabled = !busy;
@@ -172,17 +171,6 @@ namespace WViewer.UI.Forms
                 () => Loc.S("Block ads"),
                 value => AdBlockerChanged?.Invoke(value));
             AddToggleField("Block ads", cbAds, "Blocks ads and their popups with the free add-on uBlock Origin Lite. It is downloaded once and kept up to date. Ads that are part of the video stream itself stay. The setting applies to all windows.");
-
-            var addOns = UIStyles.Buttons.CreateStandard(Loc.S("Open"));
-            addOns.Size = new Size(140, ControlHeight);
-            addOns.Anchor = AnchorStyles.Left;
-            UIStyles.Localize(addOns, b =>
-            {
-                b.Text = Loc.S("Open");
-                b.AccessibleName = Loc.S("Browser add-ons");
-            });
-            addOns.Click += (sender, args) => AddOnsRequested?.Invoke();
-            AddField("Browser add-ons", addOns, fill: true);
             UIStyles.LanguageChanged += OnLanguageChanged;
         }
 

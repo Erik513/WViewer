@@ -13,7 +13,6 @@ namespace WViewer.Localization
             ["Information"] = "Information",
             ["Confirm"] = "Bestätigen",
             ["Settings"] = "Einstellungen",
-            ["Browser add-ons"] = "Browser-Add-ons",
             ["Invalid URL"] = "Ungültige URL",
             ["WebView2 Runtime missing"] = "WebView2-Runtime fehlt",
 
@@ -105,8 +104,6 @@ namespace WViewer.Localization
             ["Loading the ad blocker..."] = "Werbeblocker wird geladen...",
             ["The ad blocker could not be downloaded."] = "Der Werbeblocker konnte nicht heruntergeladen werden.",
 
-            ["Open a website first, then the add-ons can be managed."] = "Öffne zuerst eine Website, dann lassen sich die Erweiterungen verwalten.",
-
             ["Ask to save when closing"] = "Beim Schließen nachfragen, ob gespeichert wird",
             ["Closing asks whether the changes are saved"] = "Beim Schließen wird gefragt, ob die Änderungen gespeichert werden",
             ["Closing drops the changes without asking"] = "Beim Schließen werden die Änderungen ohne Nachfrage verworfen",
@@ -191,23 +188,6 @@ namespace WViewer.Localization
 
             // ---- Website window
             ["Enter a valid HTTP or HTTPS address."] = "Bitte eine gültige HTTP- oder HTTPS-Adresse eingeben.",
-
-            // ---- Add-ons
-            ["Installed add-ons"] = "Installierte Add-ons",
-            ["Add folder"] = "Ordner hinzufügen",
-            ["Install an unpacked add-on"] = "Ein entpacktes Add-on installieren",
-            ["Enable"] = "Aktivieren",
-            ["Disable"] = "Deaktivieren",
-            ["Enable or disable the add-on"] = "Das Add-on aktivieren oder deaktivieren",
-            ["Remove"] = "Entfernen",
-            ["Remove the selected add-on"] = "Das gewählte Add-on entfernen",
-            ["disabled"] = "deaktiviert",
-            ["Select an unpacked add-on folder"] = "Ordner eines entpackten Add-ons wählen",
-            ["Install browser add-on"] = "Browser-Add-on installieren",
-            ["Install this add-on from the selected folder? It can access websites according to its permissions."] = "Dieses Add-on aus dem gewählten Ordner installieren? Es kann entsprechend seinen Berechtigungen auf Websites zugreifen.",
-            ["The selected folder must contain a manifest.json file."] = "Der gewählte Ordner muss eine manifest.json enthalten.",
-            ["The browser could not complete the add-on operation."] = "Der Browser konnte den Add-on-Vorgang nicht abschließen.",
-            ["Remove \"{0}\"?"] = "„{0}“ entfernen?",
 
             // ---- URL checks
             ["URL cannot be empty."] = "Die URL darf nicht leer sein.",

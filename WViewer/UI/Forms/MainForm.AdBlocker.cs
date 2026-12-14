@@ -58,25 +58,6 @@ namespace WViewer.UI.Forms
         private static CoreWebView2Profile ProfileOf(IEnumerable<StreamPanel> cells) =>
             cells.Select(cell => cell.StreamControl?.Profile).FirstOrDefault(item => item != null);
 
-        private async void ShowAddOns()
-        {
-            var profile = ProfileOf(AllCells());
-            if (profile == null)
-            {
-                ToastNotification.Show(Loc.S("Open a website first, then the add-ons can be managed."), this);
-                return;
-            }
-
-            try
-            {
-                await BrowserAddOnsDialog.ShowAsync(this, profile);
-            }
-            catch (Exception ex)
-            {
-                UiLog.LogError("Could not manage browser add-ons", ex);
-            }
-        }
-
         // Pages that are open keep what they have loaded: they are loaded again.
         private async Task ReloadWithAdBlockerAsync()
         {

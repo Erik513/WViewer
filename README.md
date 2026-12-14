@@ -38,7 +38,7 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Keys**: F5 reloads the view, F11 switches its fullscreen, Ctrl+L goes to its address, Escape leaves.
 - **Ad blocking** (switch in the settings, off by default): downloads the free add-on
   [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3.0) from its authors and keeps it up to date.
-  Ads that a service puts into the video stream itself (Twitch) stay. Own unpacked add-ons can be added there too.
+  Ads that a service puts into the video stream itself (Twitch) stay.
 - **Signing in**: sign-in popups of websites open as windows of their own and share the logins of the views.
 - **Player fullscreen** for YouTube, Twitch and Kick (switch in the settings): the player of the page fills its view;
   Esc or the button of the player leads back to the page.
@@ -72,7 +72,7 @@ struggles.
 | What | Where |
 |---|---|
 | Presets, quick links | `%AppData%\WViewer\` (`presets.xml`, `stream-sites.xml`) |
-| Browser profile (logins, add-ons) | `%LocalAppData%\WViewer\WebView2\` |
+| Browser profile (logins) | `%LocalAppData%\WViewer\WebView2\` |
 | Ad blocker (only if switched on) | `%LocalAppData%\WViewer\AdBlocker\` |
 | Error log | `%AppData%\WViewer\logs\wviewer.log` |
 | Theme, language | `%AppData%\ErikwnkWFUI\WViewer\` (kept by the UI library) |
