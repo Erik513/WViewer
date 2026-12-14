@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using ErikwnkWFUI;
 using WViewer.Data.Repositories;
 using WViewer.Localization;
+using WViewer.UI.Notifications;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
@@ -35,7 +36,6 @@ namespace WViewer.UI.Controls
         private FlowLayoutPanel tiles;
         private LibraryToolbar toolbar;
         private Control introduction;
-        private ConfirmBar confirm;
 
         internal event Action<string, bool> LoadRequested;
         internal event Action<string> PresetChanged;
@@ -84,7 +84,6 @@ namespace WViewer.UI.Controls
             base.Empty();
             tiles = null;
             toolbar = null;
-            confirm = null;
         }
 
         protected override void Build()
@@ -92,8 +91,6 @@ namespace WViewer.UI.Controls
             toolbar = new LibraryToolbar("Search presets", "Sort presets", Loc.S("New preset"), () => Later(CreateNewPreset),
                 () => Quietly(ApplyFilter), mode => Later(() => SetSortMode(mode)));
             Controls.Add(toolbar.Row);
-            confirm = new ConfirmBar();
-            Controls.Add(confirm);
 
             tiles = new FlowLayoutPanel
             {
@@ -179,15 +176,28 @@ namespace WViewer.UI.Controls
             Quietly(Fill);
         }
 
-        // While dragging, the card takes the place under the pointer; the order is stored when it is dropped.
+        // While dragging, the card takes the place of the card under the pointer; the order is stored when it is dropped.
+        // Below the last row, or beside the last card, it goes to the end. In the gaps between the cards nothing changes.
         private void OnDragged(PresetTile tile, Point screen)
         {
             if (toolbar.Search.Text.Trim().Length > 0)
                 return;
 
             var point = tiles.PointToClient(screen);
-            int target = Tiles.Count(other => other != tile && (other.Bottom < point.Y ||
-                (point.Y >= other.Top && other.Left + other.Width / 2 < point.X)));
+            var others = Tiles.Where(other => other != tile).ToList();
+            if (others.Count == 0)
+                return;
+
+            var over = others.FirstOrDefault(other => other.Bounds.Contains(point));
+            var last = Tiles.Last();
+            int target;
+            if (over != null)
+                target = tiles.Controls.GetChildIndex(over);
+            else if (point.Y > last.Bottom || (point.Y >= last.Top && point.X > last.Right))
+                target = tiles.Controls.Count - 1;
+            else
+                return;
+
             if (target != tiles.Controls.GetChildIndex(tile))
                 tiles.Controls.SetChildIndex(tile, target);
         }
@@ -344,20 +354,22 @@ namespace WViewer.UI.Controls
             Quietly(Fill);
         }
 
-        private void Delete(string name) =>
-            confirm.Ask(Loc.S("Delete preset \"{0}\"?", name), () =>
-            {
-                if (!presetService.DeletePreset(name))
-                {
-                    Fail(Loc.S("The preset could not be deleted."));
-                    return;
-                }
+        private void Delete(string name)
+        {
+            if (!ErrorNotification.ShowConfirmation(Loc.S("Delete preset \"{0}\"?", name), Loc.S("Delete preset"), this))
+                return;
 
-                PresetChanged?.Invoke(name);
-                Done(Loc.S("Preset deleted: {0}", name));
-                if (activePreset != null && SameName(activePreset, name))
-                    activePreset = null;
-                Quietly(Fill);
-            });
+            if (!presetService.DeletePreset(name))
+            {
+                Fail(Loc.S("The preset could not be deleted."));
+                return;
+            }
+
+            PresetChanged?.Invoke(name);
+            Done(Loc.S("Preset deleted: {0}", name));
+            if (activePreset != null && SameName(activePreset, name))
+                activePreset = null;
+            Quietly(Fill);
+        }
     }
 }

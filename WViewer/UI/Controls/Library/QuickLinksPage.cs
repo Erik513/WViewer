@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using ErikwnkWFUI;
 using WViewer.Data.Repositories;
 using WViewer.Localization;
+using WViewer.UI.Notifications;
 using WViewer.Logic.Interfaces;
 using WViewer.Logic.Models;
 using WViewer.Logic.Services;
@@ -25,7 +26,6 @@ namespace WViewer.UI.Controls
         private PresetSortMode sortMode = PresetSortMode.Manual;
         private TableLayoutPanel list;
         private LibraryToolbar toolbar;
-        private ConfirmBar confirm;
 
         internal QuickLinksPage(IStreamSiteService siteService, ViewSettingsStore settings = null)
         {
@@ -46,7 +46,6 @@ namespace WViewer.UI.Controls
             base.Empty();
             list = null;
             toolbar = null;
-            confirm = null;
         }
 
         internal void FocusSite(ScrollableControl scroller, StreamSite site, bool delete)
@@ -77,8 +76,6 @@ namespace WViewer.UI.Controls
             toolbar = new LibraryToolbar("Search quick links", "Sort quick links", Loc.S("Add quick link"), () => Later(Add),
                 () => Quietly(ApplyFilter), mode => Later(() => SetSortMode(mode)));
             Controls.Add(toolbar.Row);
-            confirm = new ConfirmBar();
-            Controls.Add(confirm);
             list = LibraryControls.CreateTable(100f);
             Controls.Add(list);
         }
@@ -231,18 +228,18 @@ namespace WViewer.UI.Controls
         private void ConfirmDeleteSite(QuickLinkRow row)
         {
             var site = row.Link;
-            confirm.Ask(Loc.S("Delete site \"{0}\"?", site.Name), () =>
-            {
-                if (!siteService.DeleteSite(site.Url))
-                {
-                    Fail(Loc.S("The selected site could not be deleted."));
-                    return;
-                }
+            if (!ErrorNotification.ShowConfirmation(Loc.S("Delete site \"{0}\"?", site.Name), Loc.S("Delete site"), this))
+                return;
 
-                LinkCard.NotifySitesChanged();
-                Done(Loc.S("Site deleted: {0}", site.Name));
-                LibraryControls.Remove(row);
-            });
+            if (!siteService.DeleteSite(site.Url))
+            {
+                Fail(Loc.S("The selected site could not be deleted."));
+                return;
+            }
+
+            LinkCard.NotifySitesChanged();
+            Done(Loc.S("Site deleted: {0}", site.Name));
+            LibraryControls.Remove(row);
         }
     }
 }

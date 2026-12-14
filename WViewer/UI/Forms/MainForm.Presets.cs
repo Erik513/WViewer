@@ -68,15 +68,23 @@ namespace WViewer.UI.Forms
                 Store(activePresetName);
         }
 
-        // A new preset is shown on its page, where it gets a name of its own.
+        // A new preset gets its name from the user, who is told when it is empty or taken.
         private void SaveWindowAsNewPreset()
         {
-            if (!Store(PresetsPage.FreeName(presetService)))
-                return;
-
-            ShowSettingsSidebar();
-            ShowLibrary(LibraryPage.Presets);
+            string name = ErikwnkWFUI.Forms.InputBox.Show(
+                Loc.S("Name of the new preset"),
+                Loc.S("Save as new preset"),
+                PresetsPage.FreeName(presetService),
+                owner: this,
+                maxLength: 60,
+                trim: true,
+                validate: text => PresetNameTaken(text) ? Loc.S("A preset with this name already exists.") : null);
+            if (name != null)
+                Store(name);
         }
+
+        private bool PresetNameTaken(string name) =>
+            presetService.LoadPresets().Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
 
         private bool Store(string name)
         {
