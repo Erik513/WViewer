@@ -88,7 +88,7 @@ namespace WViewer.UI.Controls
             });
             var buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
             buttons.Margin = Padding.Empty;
-            saveButton = LibraryControls.TextButton(Loc.S("Save"), commit, primary: true);
+            saveButton = LibraryControls.TextButton(Loc.S("Save"), commit);
             buttons.Controls.Add(saveButton);
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Cancel"), cancel));
 

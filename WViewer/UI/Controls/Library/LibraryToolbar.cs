@@ -31,7 +31,7 @@ namespace WViewer.UI.Controls
             };
 
             Row = LibraryControls.CreateRow(new Control[] { Search, sortBox }, new[] { 100f, 0f },
-                LibraryControls.TextButton("+  " + addText, add, primary: true));
+                LibraryControls.TextButton("+  " + addText, add));
             Row.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, 170);
             // The box reports less height than it takes; a row sized by that cuts it off.
             Row.MinimumSize = new Size(0, LibraryControls.ButtonSize);

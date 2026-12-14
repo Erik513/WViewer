@@ -68,7 +68,7 @@ namespace WViewer.UI.Controls
 
             var buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
             buttons.Margin = Padding.Empty;
-            saveButton = LibraryControls.TextButton(Loc.S("Save"), save, primary: true);
+            saveButton = LibraryControls.TextButton(Loc.S("Save"), save);
             buttons.Controls.Add(saveButton);
             // A new link is saved as it is; a changed one only when something differs.
             string start = name.Text.Trim() + "\n" + url.Text.Trim();

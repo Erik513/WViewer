@@ -33,6 +33,7 @@ The updater is inside the shipped exe, so 1.0.0 has to be built with these commi
 | `ToggleSwitches.CreateStandard` needs the tooltips twice (value and `Localize`) plus size 44x24 and left anchor every time; wish: an overload with `Func<string>` texts and a default size | wish | `CreateSwitch` in `UI/Forms/WorkspaceSettingsSidebar.cs` |
 | Setting a `ToggleSwitch` / `ComboBox` from code raises the changed event; wish: `SetCheckedSilently` / `SetSelectedSilently` | wish | `Silently` in `UI/Forms/WorkspaceSettingsSidebar.cs` |
 | `PropertyTable` label column is about 110 px wide; a longer label does not fit (no wrap or ellipsis) | measured | shorter label text ("View gaps") |
+| Pressed standard button: its fill is the accent (`GetStandardLook` in `UIButtonFactory.cs`: `UIColors.BackgroundLighter, UIColors.Primary`), so with the black/white accent of WViewer it turns fully black on the light theme (white on the dark one); wish: a slightly darker (light) or lighter (dark) shade of the resting fill | wish | none; the accent is fixed in `Appearance.cs` |
 
 ## Candidates for building blocks of the library
 

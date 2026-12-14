@@ -347,7 +347,7 @@ namespace WViewer.UI.Forms
 
         private Button CreateSaveButton()
         {
-            var button = saveButton = UIStyles.Buttons.CreatePrimary(Loc.S("Save as preset"));
+            var button = saveButton = UIStyles.Buttons.CreateStandard(Loc.S("Save as preset"));
             button.Size = new Size(180, ControlHeight);
             UIStyles.Localize(button, b => b.Text = Loc.S("Save as preset"));
             button.Click += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);

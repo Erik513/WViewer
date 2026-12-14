@@ -87,9 +87,9 @@ namespace WViewer.UI.Controls
             return button;
         }
 
-        internal static Button TextButton(string text, Action action, bool primary = false)
+        internal static Button TextButton(string text, Action action)
         {
-            var button = primary ? UIStyles.Buttons.CreatePrimary(text) : UIStyles.Buttons.CreateStandard(text);
+            var button = UIStyles.Buttons.CreateStandard(text);
             button.Size = new Size(Math.Max(100, TextRenderer.MeasureText(text, button.Font).Width + 32), ButtonSize);
             button.Margin = new Padding(0, 0, 8, 0);
             button.Click += (sender, args) => action();
