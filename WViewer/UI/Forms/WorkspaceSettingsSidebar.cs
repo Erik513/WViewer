@@ -19,6 +19,8 @@ namespace WViewer.UI.Forms
         private readonly IReadOnlyList<StreamLayoutOption> supportedLayouts;
         private readonly WViewer.Logic.Interfaces.IStreamSiteService sites;
         private ComboBox presetBox;
+        private IReadOnlyList<string> shownNames;
+        private string shownActive;
         private readonly LayoutPicker layoutPicker;
         private readonly ComboBox cmbFullscreen;
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbHideTitleBar;
@@ -112,12 +114,6 @@ namespace WViewer.UI.Forms
             AddSection("Views");
             AddField("Preset", CreatePresetBox());
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
-            cbGaps = CreateSwitch(true,
-                () => Loc.S("The views are set apart by a thin gap"),
-                () => Loc.S("The views touch each other and the window edge"),
-                () => Loc.S("View gaps"),
-                value => ViewGapsChanged?.Invoke(value));
-            AddToggleField("View gaps", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
             CreateAddressRows();
             AddField("Current views", CreateSaveButton(), fill: true);
 
@@ -157,6 +153,12 @@ namespace WViewer.UI.Forms
             AddToggleField("Cover taskbar", cbCoverTaskbar, "A maximized window also covers the taskbar of Windows instead of ending above it. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
             AddSection("Extras");
+            cbGaps = CreateSwitch(true,
+                () => Loc.S("The views are set apart by a thin gap"),
+                () => Loc.S("The views touch each other and the window edge"),
+                () => Loc.S("View gaps"),
+                value => ViewGapsChanged?.Invoke(value));
+            AddToggleField("View gaps", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
             cbPlayer = CreateSwitch(false,
                 () => Loc.S("Players of streams and videos fill their view (Esc leads back to the page)"),
                 () => Loc.S("Pages are shown as they are"),
@@ -283,7 +285,7 @@ namespace WViewer.UI.Forms
             }
         }
 
-        /// <summary>The preset of this window; choosing another one loads it here.</summary>
+        /// <summary>The preset of this window; choosing another one loads it here, null is the window without a preset.</summary>
         internal event Action<string> PresetChosen;
 
         private ComboBox CreatePresetBox()
@@ -292,8 +294,8 @@ namespace WViewer.UI.Forms
             UIStyles.Localize(presetBox, c => c.AccessibleName = Loc.S("Preset"));
             presetBox.SelectionChangeCommitted += (sender, args) =>
             {
-                if (presetBox.SelectedItem is string name)
-                    PresetChosen?.Invoke(name);
+                // The first entry is no preset: the window goes back to one empty view.
+                PresetChosen?.Invoke(presetBox.SelectedIndex <= 0 ? null : presetBox.SelectedItem as string);
             };
             return presetBox;
         }
@@ -304,15 +306,19 @@ namespace WViewer.UI.Forms
             if (presetBox == null)
                 return;
 
+            shownNames = names;
+            shownActive = active;
             Silently(() =>
             {
-                if (!presetBox.Items.Cast<string>().SequenceEqual(names))
+                var entries = new[] { Loc.S("No preset") }.Concat(names).ToList();
+                if (!presetBox.Items.Cast<string>().SequenceEqual(entries))
                 {
                     presetBox.Items.Clear();
-                    presetBox.Items.AddRange(names.Cast<object>().ToArray());
+                    presetBox.Items.AddRange(entries.Cast<object>().ToArray());
                 }
 
-                presetBox.SelectedIndex = active == null ? -1 : names.ToList().FindIndex(name => string.Equals(name, active, StringComparison.OrdinalIgnoreCase));
+                int place = active == null ? -1 : names.ToList().FindIndex(name => string.Equals(name, active, StringComparison.OrdinalIgnoreCase));
+                presetBox.SelectedIndex = place + 1;
             });
         }
 
@@ -351,6 +357,9 @@ namespace WViewer.UI.Forms
         private void OnLanguageChanged(object sender, EventArgs e)
         {
             cmbFullscreen.Refresh();
+            // The first entry of the preset list is text of the language.
+            if (shownNames != null)
+                SetPresets(shownNames, shownActive);
         }
 
         public void SetSelectedLayout(string layoutName)

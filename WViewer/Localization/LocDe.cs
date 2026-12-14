@@ -42,6 +42,7 @@ namespace WViewer.Localization
             ["Preset deleted: {0}"] = "Preset gelöscht: {0}",
             ["Preset loaded: {0}"] = "Preset geladen: {0}",
             ["Preset created: {0}"] = "Preset erstellt: {0}",
+            ["No preset"] = "Kein Preset",
             ["No preset selected"] = "Kein Preset gewählt",
             ["Delete preset \"{0}\"?"] = "Preset „{0}“ löschen?",
             ["A preset with this name already exists."] = "Ein Preset mit diesem Namen existiert bereits.",

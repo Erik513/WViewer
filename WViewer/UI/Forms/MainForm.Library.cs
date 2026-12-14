@@ -39,7 +39,11 @@ namespace WViewer.UI.Forms
                 settingsSidebar.EditRequested += ToggleLibrary;
                 settingsSidebar.PresetChosen += name =>
                 {
-                    LoadPresetByName(name, false);
+                    if (name != null)
+                        LoadPresetViews(name);
+                    else if (isPresetLoaded)
+                        ReturnToStartupPage();
+
                     RefreshSettingsPresets();
                 };
                 settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsNewPreset();
