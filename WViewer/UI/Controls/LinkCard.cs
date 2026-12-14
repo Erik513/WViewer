@@ -80,8 +80,8 @@ namespace WViewer.UI.Controls
             LinkValidation.Watch(address);
             PlaceholderRefit.Apply(address);
 
-            open = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Forward), "Open", () => Submit(address.Text));
-            close = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Close), "Close",
+            open = Create(UIStyles.Buttons.Presets.Settings.WithColors(null).WithSymbol(UIStyles.Symbols.Forward), "Open", () => Submit(address.Text));
+            close = Create(UIStyles.Buttons.Presets.Settings.WithColors(null).WithSymbol(UIStyles.Symbols.Close), "Close",
                 () => CloseRequested?.Invoke(this, EventArgs.Empty));
 
             tiles = UIStyles.FlowLayoutPanels.CreateTransparent();

@@ -146,7 +146,7 @@ namespace WViewer.UI.Forms
         private void CreateTitleSettingsButton()
         {
             var button = UIStyles.Buttons.CreateSymbol(
-                UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Settings), Loc.S("Settings"), new Size(42, 30));
+                UIStyles.Buttons.Presets.Settings.WithColors(null).WithSymbol(UIStyles.Symbols.Settings), Loc.S("Settings"), new Size(42, 30));
             Loc.BindButtonToolTip(button, "Settings");
             UIStyles.Localize(button, b => b.AccessibleName = Loc.S("Settings"));
             button.FlatAppearance.BorderSize = 0;

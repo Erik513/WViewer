@@ -162,7 +162,7 @@ namespace WViewer.UI.Controls
             menu.ShowImageMargin = false;
             var toggle = new MenuToggle();
             Button button = null;
-            button = Symbol(UIStyles.Buttons.Presets.Down, "Insert quick link", () =>
+            button = Symbol(UIStyles.Buttons.Presets.Down.WithColors(null), "Insert quick link", () =>
             {
                 if (!toggle.ShouldOpen())
                     return;

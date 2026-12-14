@@ -214,7 +214,7 @@ namespace WViewer.UI.Controls
 
         private Button Create(string symbol, string english, Action action)
         {
-            UIButtonPreset preset = UIStyles.Buttons.Presets.Settings.WithSymbol(symbol);
+            UIButtonPreset preset = UIStyles.Buttons.Presets.Settings.WithColors(null).WithSymbol(symbol);
             var button = UIStyles.Buttons.CreateSymbol(preset, Loc.S(english), new Size(ButtonSize, ButtonSize));
             Loc.BindButtonToolTip(button, english);
             UIStyles.Localize(button, b => b.AccessibleName = Loc.S(english));

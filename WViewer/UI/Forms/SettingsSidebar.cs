@@ -51,7 +51,7 @@ namespace WViewer.UI.Forms
             table.LocationChanged += (sender, args) => scroll.Invalidate(true);
 
             var close = UIStyles.Buttons.CreateSymbol(
-                UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Close), Loc.S("Close settings"), new Size(ControlHeight, ControlHeight));
+                UIStyles.Buttons.Presets.Settings.WithColors(null).WithSymbol(UIStyles.Symbols.Close), Loc.S("Close settings"), new Size(ControlHeight, ControlHeight));
             Loc.BindButtonToolTip(close, "Close settings");
             UIStyles.Localize(close, b => b.AccessibleName = Loc.S("Close settings"));
             close.Click += (sender, args) => CloseRequested?.Invoke(this, EventArgs.Empty);
