@@ -404,8 +404,23 @@ namespace WViewer.UI.Controls
             menu.Items.Add(Loc.S("Manage quick links"), null, (sender, args) => ManageSiteRequested?.Invoke(null, false));
             quickLinksToggle.Watch(menu, button);
             menu.Closed += (sender, args) => BeginInvoke(new Action(menu.Dispose));
-            menu.Show(button, new Point(0, button.Height));
+            ShowWithinView(menu, button);
         }
+
+        // The button is at the right edge of the view, so the menu grows to the left from it and never leaves the view
+        // (a view at the edge of the window would otherwise show it on the next monitor). A menu wider than the view is narrowed.
+        private void ShowWithinView(ContextMenuStrip menu, Control button)
+        {
+            Rectangle view = RectangleToScreen(ClientRectangle);
+            menu.MaximumSize = new Size(Math.Max(120, view.Width), 0);
+            int width = Math.Min(menu.PreferredSize.Width, menu.MaximumSize.Width);
+            Rectangle anchor = button.RectangleToScreen(button.ClientRectangle);
+            menu.Show(new Point(MenuLeft(view, anchor.Right, width), anchor.Bottom));
+        }
+
+        /// <summary>The left edge of a menu of <paramref name="width"/> that ends at <paramref name="anchorRight"/>, kept inside the view.</summary>
+        internal static int MenuLeft(Rectangle view, int anchorRight, int width) =>
+            Math.Max(view.Left, Math.Min(anchorRight - width, view.Right - width));
 
         private void WireToolbar()
         {
