@@ -153,5 +153,33 @@ namespace WViewer.UI.Controls
             path.CloseFigure();
             return path;
         }
+
+        /// <summary>A button that opens a menu of the quick links; <paramref name="pick"/> gets the address of the chosen one.</summary>
+        /// <remarks>The menu is filled when it is opened: the quick links may have changed since.</remarks>
+        internal static Button SitePicker(WViewer.Logic.Interfaces.IStreamSiteService sites, Action<string> pick)
+        {
+            var menu = UIStyles.ContextMenuStrips.CreateStandard();
+            menu.ShowImageMargin = false;
+            var toggle = new MenuToggle();
+            Button button = null;
+            button = Symbol(UIStyles.Buttons.Presets.Down, "Insert quick link", () =>
+            {
+                if (!toggle.ShouldOpen())
+                    return;
+
+                menu.Items.Clear();
+                foreach (var site in sites.LoadSites())
+                {
+                    string url = site.Url;
+                    menu.Items.Add(site.Name.Replace("&", "&&"), null, (sender, args) => pick(url));
+                }
+
+                if (menu.Items.Count > 0)
+                    menu.Show(button, new Point(0, button.Height));
+            });
+            toggle.Watch(menu, button);
+            button.Disposed += (sender, args) => menu.Dispose();
+            return button;
+        }
     }
 }

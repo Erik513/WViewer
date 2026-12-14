@@ -35,8 +35,13 @@ namespace WViewer.UI.Forms
         {
             if (settingsSidebar == null)
             {
-                settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts);
+                settingsSidebar = new WorkspaceSettingsSidebar(streamLayoutService.SupportedLayouts, streamSiteService);
                 settingsSidebar.EditRequested += ToggleLibrary;
+                settingsSidebar.PresetChosen += name =>
+                {
+                    LoadPresetByName(name, false);
+                    RefreshSettingsPresets();
+                };
                 settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsNewPreset();
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
                 settingsSidebar.AddressSubmitted += SetViewAddress;
@@ -90,7 +95,12 @@ namespace WViewer.UI.Forms
             settingsSidebar.SetSelectedLayout(currentLayoutName);
             settingsSidebar.SetTopMost(TopMost);
             RefreshSettingsAddresses();
+            RefreshSettingsPresets();
         }
+
+        // The list of presets in the settings follows the order of the start page.
+        private void RefreshSettingsPresets() =>
+            settingsSidebar?.SetPresets(PresetOrder.Names(presetService.LoadPresets(), viewSettings.LoadPresetSort()), isPresetLoaded ? activePresetName : null);
 
         // What is to be seen in the views, as their panels show it.
         private void RefreshSettingsAddresses()

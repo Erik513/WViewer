@@ -17,6 +17,8 @@ namespace WViewer.UI.Forms
     internal sealed class WorkspaceSettingsSidebar : SettingsSidebar
     {
         private readonly IReadOnlyList<StreamLayoutOption> supportedLayouts;
+        private readonly WViewer.Logic.Interfaces.IStreamSiteService sites;
+        private ComboBox presetBox;
         private readonly LayoutPicker layoutPicker;
         private readonly ComboBox cmbFullscreen;
         private readonly ErikwnkWFUI.Controls.ToggleSwitch cbHideTitleBar;
@@ -82,9 +84,10 @@ namespace WViewer.UI.Forms
             isUpdating = wasUpdating;
         }
 
-        public WorkspaceSettingsSidebar(IEnumerable<StreamLayoutOption> supportedLayouts)
+        public WorkspaceSettingsSidebar(IEnumerable<StreamLayoutOption> supportedLayouts, WViewer.Logic.Interfaces.IStreamSiteService sites = null)
             : base(null)
         {
+            this.sites = sites;
             this.supportedLayouts = (supportedLayouts ?? Enumerable.Empty<StreamLayoutOption>()).ToList();
 
             layoutPicker = new LayoutPicker(supportedLayouts) { Anchor = AnchorStyles.Left };
@@ -107,6 +110,7 @@ namespace WViewer.UI.Forms
             Loc.BindToolTip(toolTip, cbTopMost, "Keep this window above other windows");
 
             AddSection("Views");
+            AddField("Preset", CreatePresetBox());
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
             cbGaps = CreateSwitch(true,
                 () => Loc.S("The views are set apart by a thin gap"),
@@ -116,6 +120,8 @@ namespace WViewer.UI.Forms
             AddToggleField("View gaps", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
             CreateAddressRows();
             AddField("Current views", CreateSaveButton(), fill: true);
+
+            AddSection("Edit");
             AddField("Presets", CreateEditButton(LibraryPage.Presets, "Edit presets"), fill: true);
             AddField("Quick links", CreateEditButton(LibraryPage.QuickLinks, "Edit quick links"), fill: true);
 
@@ -188,9 +194,9 @@ namespace WViewer.UI.Forms
         private readonly List<ErikwnkWFUI.Controls.PropertyRow> addressRows = new List<ErikwnkWFUI.Controls.PropertyRow>();
 
         // The field with the logo of its platform in front, once there is one.
-        private static Control WithLogo(System.Windows.Forms.TextBox field)
+        private Control WithLogo(System.Windows.Forms.TextBox field, int slot)
         {
-            var line = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, Height = ControlHeight, BackColor = Color.Transparent, Margin = Padding.Empty };
+            var line = new TableLayoutPanel { ColumnCount = sites != null ? 3 : 2, RowCount = 1, Height = ControlHeight, BackColor = Color.Transparent, Margin = Padding.Empty };
             line.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             line.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             var logo = new SiteLogo(field) { Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
@@ -198,6 +204,19 @@ namespace WViewer.UI.Forms
             field.Margin = Padding.Empty;
             line.Controls.Add(logo, 0, 0);
             line.Controls.Add(field, 1, 0);
+            if (sites != null)
+            {
+                line.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                var picker = LibraryControls.SitePicker(sites, url =>
+                {
+                    AddressSubmitted?.Invoke(slot, url);
+                    sites.MarkUsed(url);
+                });
+                picker.Anchor = AnchorStyles.Right;
+                picker.Margin = new Padding(6, 0, 0, 0);
+                line.Controls.Add(picker, 2, 0);
+            }
+
             return line;
         }
 
@@ -235,7 +254,7 @@ namespace WViewer.UI.Forms
                 };
 
                 AddressHighlight.Apply(field);
-                var row = Table.AddRow(() => Loc.S("Website {0}", slot + 1), WithLogo(field));
+                var row = Table.AddRow(() => Loc.S("Website {0}", slot + 1), WithLogo(field, slot));
                 row.Visible = false;
                 addressFields.Add(field);
                 addressRows.Add(row);
@@ -262,6 +281,39 @@ namespace WViewer.UI.Forms
                 if (!addressFields[index].ContainsFocus && addressFields[index].Text != address)
                     addressFields[index].Text = address;
             }
+        }
+
+        /// <summary>The preset of this window; choosing another one loads it here.</summary>
+        internal event Action<string> PresetChosen;
+
+        private ComboBox CreatePresetBox()
+        {
+            presetBox = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
+            UIStyles.Localize(presetBox, c => c.AccessibleName = Loc.S("Preset"));
+            presetBox.SelectionChangeCommitted += (sender, args) =>
+            {
+                if (presetBox.SelectedItem is string name)
+                    PresetChosen?.Invoke(name);
+            };
+            return presetBox;
+        }
+
+        /// <summary>The saved presets in the order of the start page, and the one this window shows (null: none).</summary>
+        internal void SetPresets(IReadOnlyList<string> names, string active)
+        {
+            if (presetBox == null)
+                return;
+
+            Silently(() =>
+            {
+                if (!presetBox.Items.Cast<string>().SequenceEqual(names))
+                {
+                    presetBox.Items.Clear();
+                    presetBox.Items.AddRange(names.Cast<object>().ToArray());
+                }
+
+                presetBox.SelectedIndex = active == null ? -1 : names.ToList().FindIndex(name => string.Equals(name, active, StringComparison.OrdinalIgnoreCase));
+            });
         }
 
         private Button saveButton;

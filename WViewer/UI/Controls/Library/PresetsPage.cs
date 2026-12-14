@@ -280,7 +280,7 @@ namespace WViewer.UI.Controls
 
                 CloseEditor();
                 Done(Loc.S("Preset created: {0}", edited.Name));
-            }, CloseEditor), "New preset");
+            }, CloseEditor, isNew: true), "New preset");
         }
 
         private void Edit(string name)

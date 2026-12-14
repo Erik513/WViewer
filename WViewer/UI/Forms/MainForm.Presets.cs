@@ -200,6 +200,7 @@ namespace WViewer.UI.Forms
                 : new List<StreamLayoutOption>();
             foreach (var cell in cells)
                 cell.SetStartPage(names, layouts);
+            RefreshSettingsPresets();
             UpdateSaveState();
         }
 

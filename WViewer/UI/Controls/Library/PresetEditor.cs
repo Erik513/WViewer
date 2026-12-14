@@ -30,11 +30,15 @@ namespace WViewer.UI.Controls
         private readonly LayoutPicker picker;
         private readonly ErikwnkWFUI.Controls.ToggleSwitch askToSave;
         private readonly Label problem;
+        private readonly bool isNew;
+        private readonly string startState;
+        private Button saveButton;
         private string layoutName;
 
         internal PresetEditor(StreamPreset preset, IReadOnlyList<StreamLayoutOption> layouts, IStreamSiteService sites,
-            Func<string, bool> nameTaken, Action<StreamPreset> save, Action cancel)
+            Func<string, bool> nameTaken, Action<StreamPreset> save, Action cancel, bool isNew = false)
         {
+            this.isNew = isNew;
             this.preset = preset;
             this.layouts = layouts;
             this.sites = sites;
@@ -76,9 +80,14 @@ namespace WViewer.UI.Controls
                 if (result != null)
                     save(result);
             };
-            LibraryControls.OnEnter(nameBox, commit);
+            LibraryControls.OnEnter(nameBox, () =>
+            {
+                if (saveButton.Enabled)
+                    commit();
+            });
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
-            buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Save"), commit, primary: true));
+            saveButton = LibraryControls.TextButton(Loc.S("Save"), commit, primary: true);
+            buttons.Controls.Add(saveButton);
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Cancel"), cancel));
 
             Controls.Add(LibraryControls.CreateHeading("Name"));
@@ -91,6 +100,21 @@ namespace WViewer.UI.Controls
             Controls.Add(problem);
             Controls.Add(buttons);
             RebuildViews();
+            startState = State();
+            nameBox.TextChanged += (sender, args) => UpdateSaveState();
+            askToSave.CheckedChanged += (sender, args) => UpdateSaveState();
+            UpdateSaveState();
+        }
+
+        // What the user can change, as one text: the editor has something to save when it differs from the start.
+        private string State() => string.Join("\n", new[] { nameBox.Text.Trim(), layoutName, askToSave.Checked.ToString() }
+            .Concat(fields.Select(field => field.Text.Trim())));
+
+        // A new preset is saved as it is; a changed one only when something differs from what was stored.
+        private void UpdateSaveState()
+        {
+            if (saveButton != null && startState != null)
+                saveButton.Enabled = isNew || State() != startState;
         }
 
         private void RebuildViews()
@@ -116,9 +140,10 @@ namespace WViewer.UI.Controls
                     other.Text = kept;
                 });
                 fields.Add(field);
+                field.TextChanged += (sender, args) => UpdateSaveState();
 
                 var icon = new ViewSlotIcon(field, layout, slot);
-                var picks = sites != null ? new Control[] { CreateSitePicker(field) } : new Control[0];
+                var picks = sites != null ? new Control[] { LibraryControls.SitePicker(sites, url => field.Text = url) } : new Control[0];
                 var row = new TableLayoutPanel();
                 LibraryControls.Setup(row);
                 row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84));
@@ -143,33 +168,7 @@ namespace WViewer.UI.Controls
             }
 
             views.ResumeLayout(true);
-        }
-
-        // The menu is filled when it is opened: the quick links may have changed since.
-        private Button CreateSitePicker(TextBox field)
-        {
-            var menu = UIStyles.ContextMenuStrips.CreateStandard();
-            menu.ShowImageMargin = false;
-            var toggle = new MenuToggle();
-            Button button = null;
-            button = LibraryControls.Symbol(UIStyles.Buttons.Presets.Down, "Insert quick link", () =>
-            {
-                if (!toggle.ShouldOpen())
-                    return;
-
-                menu.Items.Clear();
-                foreach (var site in sites.LoadSites())
-                {
-                    string url = site.Url;
-                    menu.Items.Add(site.Name.Replace("&", "&&"), null, (sender, args) => field.Text = url);
-                }
-
-                if (menu.Items.Count > 0)
-                    menu.Show(button, new Point(0, button.Height));
-            });
-            toggle.Watch(menu, button);
-            button.Disposed += (sender, args) => menu.Dispose();
-            return button;
+            UpdateSaveState();
         }
 
         private StreamPreset TryBuild(Func<string, bool> nameTaken)

@@ -4,6 +4,7 @@ using System.Windows.Forms;
 using ErikwnkWFUI;
 using WViewer.Localization;
 using WViewer.Logic.Models;
+using Button = System.Windows.Forms.Button;
 using Label = System.Windows.Forms.Label;
 using TextBox = System.Windows.Forms.TextBox;
 
@@ -56,11 +57,24 @@ namespace WViewer.UI.Controls
 
                 saved();
             };
-            LibraryControls.OnEnter(name, save);
-            LibraryControls.OnEnter(url, save);
+            Button saveButton = null;
+            Action saveIfChanged = () =>
+            {
+                if (saveButton.Enabled)
+                    save();
+            };
+            LibraryControls.OnEnter(name, saveIfChanged);
+            LibraryControls.OnEnter(url, saveIfChanged);
 
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
-            buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Save"), save, primary: true));
+            saveButton = LibraryControls.TextButton(Loc.S("Save"), save, primary: true);
+            buttons.Controls.Add(saveButton);
+            // A new link is saved as it is; a changed one only when something differs.
+            string start = name.Text.Trim() + "\n" + url.Text.Trim();
+            Action update = () => saveButton.Enabled = isNew || name.Text.Trim() + "\n" + url.Text.Trim() != start;
+            name.TextChanged += (sender, args) => update();
+            url.TextChanged += (sender, args) => update();
+            update();
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Cancel"), cancel));
 
             Controls.Add(LibraryControls.CreateHeading("Name"));

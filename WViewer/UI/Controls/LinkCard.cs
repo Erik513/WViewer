@@ -19,9 +19,6 @@ namespace WViewer.UI.Controls
     internal sealed class LinkCard : System.Windows.Forms.Panel
     {
         private const int MaximumWidth = 480;
-        private const int MaximumHeight = 260;
-        private const int MaximumHeightOnStartPage = 360;
-        private const int MaximumHeightWithPresets = 460;
         private const int Inset = 12;
         private const int ActionSize = 32;
 
@@ -29,7 +26,6 @@ namespace WViewer.UI.Controls
 
         private readonly IUrlValidator urlValidator;
         private readonly IStreamSiteService siteService;
-        private readonly SiteIconProvider icons = new SiteIconProvider();
         private readonly TextBox address;
         private readonly Button open, close;
         private readonly FlowLayoutPanel tiles;
@@ -89,7 +85,8 @@ namespace WViewer.UI.Controls
             tiles = UIStyles.FlowLayoutPanels.CreateTransparent();
             tiles.AutoSize = false;
             tiles.AutoScroll = true;
-            tiles.WrapContents = true;
+            tiles.FlowDirection = FlowDirection.TopDown;
+            tiles.WrapContents = false;
 
             Controls.Add(address);
             Controls.Add(open);
@@ -99,6 +96,7 @@ namespace WViewer.UI.Controls
             _ = address.Handle;
 
             SitesChanged += OnSitesChanged;
+            UIStyles.LanguageChanged += OnLanguageChanged;
         }
 
         /// <summary>Keeps the card below the panel of the cell; with its address field up there, the card needs none.</summary>
@@ -162,7 +160,9 @@ namespace WViewer.UI.Controls
                 return;
 
             int width = Math.Max(0, Math.Min(MaximumWidth, Parent.ClientSize.Width - 16));
-            int height = Math.Max(0, Math.Min(presets.Count > 0 ? MaximumHeightWithPresets : layouts.Count > 0 ? MaximumHeightOnStartPage : MaximumHeight, Parent.ClientSize.Height - topInset - 16));
+            int topOfTiles = addressShown ? Inset + ActionSize + 8 : Inset;
+            int wanted = topOfTiles + ContentHeight() + 8;
+            int height = Math.Max(0, Math.Min(wanted, Parent.ClientSize.Height - topInset - 16));
             SetBounds((Parent.ClientSize.Width - width) / 2, topInset + (Parent.ClientSize.Height - topInset - height) / 2, width, height);
 
             int right = width - Inset;
@@ -176,8 +176,8 @@ namespace WViewer.UI.Controls
             right -= ActionSize + 4;
             address.SetBounds(Inset, Inset + (ActionSize - address.Height) / 2, Math.Max(0, right - Inset), address.Height);
 
-            int top = addressShown ? Inset + ActionSize + 8 : Inset;
-            tiles.SetBounds(Inset, top, Math.Max(0, width - 2 * Inset), Math.Max(0, height - top - 8));
+            tiles.SetBounds(Inset, topOfTiles, Math.Max(0, width - 2 * Inset), Math.Max(0, height - topOfTiles - 8));
+            FitContent();
         }
 
         private void Submit(string input)
@@ -215,116 +215,86 @@ namespace WViewer.UI.Controls
             }
         }
 
-        // Tiles stay as long as what they stand for does; only new ones are made and vanished ones removed.
+        // The card is built anew: it is small, and the lists are filled when it is shown.
         private void ReloadTiles()
         {
             tilesStale = false;
             var sites = LoadSites();
-            ApplyTiles(WantedTiles(sites));
-            icons.BeginLoad(tiles, sites);
-        }
-
-        // What the card shows, in order: the key that identifies a tile, how to make it, and whether a line ends after it.
-        private List<(string Key, Func<Control> Create, bool Break)> WantedTiles(IReadOnlyList<StreamSite> sites)
-        {
-            var wanted = new List<(string Key, Func<Control> Create, bool Break)>();
-
-            if (!string.IsNullOrWhiteSpace(closedPage))
+            var old = tiles.Controls.Cast<Control>().ToList();
+            tiles.SuspendLayout();
+            foreach (var control in old)
             {
-                string url = closedPage;
-                wanted.Add((Loc.S("Undo close: {0}", url), () => CreateReopen(url), true));
+                tiles.Controls.Remove(control);
+                control.Dispose();
             }
 
+            if (!string.IsNullOrWhiteSpace(closedPage))
+                tiles.Controls.Add(CreateReopen(closedPage));
+
             if (layouts.Count > 0)
-                wanted.Add(Heading("Paste a link into the address bar or choose a site."));
+                tiles.Controls.Add(CreateHeading("Paste a link into the address bar or choose a site."));
 
             if (presets.Count > 0)
             {
-                wanted.Add(Heading("Presets"));
-                for (int index = 0; index < presets.Count; index++)
-                {
-                    string name = presets[index];
-                    wanted.Add(("preset " + name, () => CreatePresetTile(name), index == presets.Count - 1));
-                }
-
-                wanted.Add(Heading("Quick links"));
+                var names = presets;
+                tiles.Controls.Add(CreateChooser("Choose a preset...", names.Select(name => (name, (Action)(() => PresetChosen?.Invoke(name)))).ToList()));
             }
 
-            foreach (var site in sites)
+            var entries = sites.Select(site => (site.Name, (Action)(() =>
             {
-                var item = site;
-                // With the language: the menu of the tile is in it.
-                wanted.Add(("site " + item.Url + " " + item.Name + " " + Loc.S("Edit selected site"), () => CreateTile(item), false));
-            }
-
+                Submit(site.Url);
+                siteService?.MarkUsed(site.Url);
+            }))).ToList();
             if (siteService != null)
-                wanted.Add(("add", CreateAddTile, false));
+                entries.Add((Loc.S("Manage quick links..."), () => RequestManage(null, false)));
+            if (entries.Count > 0)
+                tiles.Controls.Add(CreateChooser("Choose a quick link...", entries));
 
             if (layouts.Count > 0)
             {
-                if (wanted.Count > 0)
-                {
-                    var last = wanted[wanted.Count - 1];
-                    wanted[wanted.Count - 1] = (last.Key, last.Create, true);
-                }
-
-                wanted.Add(Heading("Or show several websites side by side:"));
+                tiles.Controls.Add(CreateHeading("Or show several websites side by side:"));
                 var offered = layouts;
-                wanted.Add(("layouts " + string.Join(" ", offered.Select(layout => layout.DisplayName)), () => CreateLayouts(offered), false));
+                tiles.Controls.Add(CreateLayouts(offered));
             }
 
-            return wanted;
+            tiles.ResumeLayout(true);
+            Arrange();
         }
 
-        private void ApplyTiles(IReadOnlyList<(string Key, Func<Control> Create, bool Break)> wanted)
+        // A list that shows what it is for until something is chosen; the choice is carried out at once and the list is reset.
+        private Control CreateChooser(string prompt, IReadOnlyList<(string Text, Action Choose)> entries)
         {
-            QuietChange.Run(tiles, () =>
+            var box = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
+            box.Margin = new Padding(0, 0, 0, 8);
+            box.AccessibleName = Loc.S(prompt);
+            box.Items.Add(Loc.S(prompt));
+            foreach (var entry in entries)
+                box.Items.Add(entry.Text);
+            box.SelectedIndex = 0;
+            box.SelectionChangeCommitted += (sender, args) =>
             {
-                var old = tiles.Controls.Cast<Control>().ToList();
-                for (int index = 0; index < wanted.Count; index++)
-                {
-                    var tile = old.FirstOrDefault(control => control.Name == wanted[index].Key);
-                    if (tile != null)
-                        old.Remove(tile);
-                    else
-                    {
-                        tile = wanted[index].Create();
-                        tile.Name = wanted[index].Key;
-                        tiles.Controls.Add(tile);
-                    }
-
-                    tiles.Controls.SetChildIndex(tile, index);
-                    tiles.SetFlowBreak(tile, wanted[index].Break);
-                }
-
-                foreach (var control in old)
-                {
-                    tiles.Controls.Remove(control);
-                    control.ContextMenuStrip?.Dispose();
-                    control.Dispose();
-                }
-            });
+                int chosen = box.SelectedIndex - 1;
+                box.SelectedIndex = 0;
+                // Choosing changes the cells and the card: finish the click first.
+                if (chosen >= 0 && chosen < entries.Count)
+                    BeginInvoke(entries[chosen].Choose);
+            };
+            return box;
         }
 
-        private (string, Func<Control>, bool) Heading(string english) => ("heading " + english, () => CreateHeading(english), true);
-
-        private Control CreatePresetTile(string name)
+        // The controls are as wide as the card; a scrollbar only comes when the cell is too small for them.
+        private void FitContent()
         {
-            var tile = UIStyles.Buttons.CreatePrimary(name);
-            tile.Size = new Size(132, ActionSize);
-            tile.Margin = new Padding(0, 0, 6, 6);
-            tile.AutoEllipsis = true;
-            // Loading changes these tiles: finish the click first.
-            tile.Click += (sender, args) => BeginInvoke(new Action(() => PresetChosen?.Invoke(name)));
-            return tile;
+            int needed = tiles.Controls.Cast<Control>().Sum(control => control.Height + control.Margin.Vertical);
+            int width = tiles.Width - (needed > tiles.Height ? SystemInformation.VerticalScrollBarWidth : 0);
+            foreach (Control control in tiles.Controls)
+            {
+                if (control is System.Windows.Forms.ComboBox || control is Button)
+                    control.Width = Math.Max(60, Math.Min(width, MaximumWidth));
+            }
         }
 
-        private Control CreateAddTile()
-        {
-            var add = Create(UIStyles.Buttons.Presets.Settings.WithSymbol(UIStyles.Symbols.Add), "Add site", () => RequestManage(null, false));
-            add.Margin = new Padding(0, 0, 6, 6);
-            return add;
-        }
+        private int ContentHeight() => tiles.Controls.Cast<Control>().Sum(control => control.Height + control.Margin.Vertical);
 
         private Control CreateReopen(string url)
         {
@@ -352,35 +322,19 @@ namespace WViewer.UI.Controls
             return heading;
         }
 
-        private Button CreateTile(StreamSite site)
-        {
-            var tile = UIStyles.Buttons.CreateStandard(site.Name, site.Url, new Size(132, ActionSize));
-            tile.Margin = new Padding(0, 0, 6, 6);
-            tile.TextAlign = ContentAlignment.MiddleLeft;
-            tile.Padding = new Padding(30, 0, 4, 0);
-            tile.AutoEllipsis = true;
-            tile.Paint += (sender, args) => icons.Draw(args.Graphics, new Rectangle(8, (tile.Height - 18) / 2, 18, 18), site);
-            tile.Click += (sender, args) =>
-            {
-                Submit(site.Url);
-                siteService?.MarkUsed(site.Url);
-            };
-
-            if (siteService != null)
-            {
-                var menu = UIStyles.ContextMenuStrips.CreateStandard();
-                menu.ShowImageMargin = false;
-                menu.Items.Add(Loc.S("Edit selected site"), null, (sender, args) => RequestManage(site, false));
-                menu.Items.Add(Loc.S("Delete selected site"), null, (sender, args) => RequestManage(site, true));
-                tile.ContextMenuStrip = menu;
-            }
-
-            return tile;
-        }
-
         // Opening the settings reloads these tiles: finish the click first.
         private void RequestManage(StreamSite site, bool delete) =>
             BeginInvoke(new Action(() => ManageSiteRequested?.Invoke(site, delete)));
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            tilesStale = true;
+            if (Visible && !IsDisposed)
+            {
+                ReloadTiles();
+                Arrange();
+            }
+        }
 
         private void OnSitesChanged(object sender, EventArgs e)
         {
@@ -398,9 +352,7 @@ namespace WViewer.UI.Controls
             if (disposing)
             {
                 SitesChanged -= OnSitesChanged;
-                foreach (Control tile in tiles.Controls)
-                    tile.ContextMenuStrip?.Dispose();
-                icons.DisposeAll();
+                UIStyles.LanguageChanged -= OnLanguageChanged;
             }
 
             base.Dispose(disposing);
