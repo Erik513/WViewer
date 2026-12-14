@@ -132,26 +132,26 @@ namespace WViewer.UI.Controls
             SafeDispose.Run(control);
         }
 
-        /// <summary>Asks in the place of <paramref name="row"/>; cancelling brings the row back.</summary>
-        internal static Control ConfirmDelete(Control row, string question, Action<Control> delete, Action<Action> later)
+        /// <summary>A small heading above a field.</summary>
+        internal static Label CreateHeading(string english)
         {
-            var label = UIStyles.Labels.CreateStandard(question);
-            label.AutoSize = false;
-            label.Height = ButtonSize;
-            label.TextAlign = ContentAlignment.MiddleLeft;
-            TableLayoutPanel confirm = null;
-            var yes = TextButton(Loc.S("Delete"), () => delete(confirm), primary: true);
-            var no = TextButton(Loc.S("Cancel"), () => later(() =>
-            {
-                Remove(confirm);
-                row.Visible = true;
-            }));
+            var text = CreateText(Loc.S(english));
+            text.Margin = new Padding(0, 0, 0, 4);
+            UIStyles.Colors.Follow(text, () => text.ForeColor = UIStyles.Colors.TextSecondary);
+            return text;
+        }
 
-            confirm = CreateRow(new Control[] { label }, new[] { 100f }, yes, no);
-            confirm.Margin = row.Margin;
-            Replace(row, confirm);
-            no.Focus();
-            return confirm;
+        /// <summary>The outline of a rectangle with rounded corners.</summary>
+        internal static System.Drawing.Drawing2D.GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
+        {
+            var path = new System.Drawing.Drawing2D.GraphicsPath();
+            int d = radius * 2;
+            path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
+            path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
+            path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+            path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
         }
     }
 }

@@ -85,7 +85,7 @@ namespace WViewer.Tests.Logic
                         view.Reload(null, "1x1", new[] { "" });
                         Assert.Equal(before + 1, rows().Count);
                         Assert.Same(kept, rows().First());
-                        Assert.Equal("Two", rows().Last().Site.Name);
+                        Assert.Equal("Two", rows().Last().Link.Name);
 
                         sites.DeleteSite("https://two.example/");
                         view.Reload(null, "1x1", new[] { "" });

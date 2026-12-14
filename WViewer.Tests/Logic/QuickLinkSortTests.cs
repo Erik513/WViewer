@@ -29,10 +29,10 @@ namespace WViewer.Tests.Logic
                         view.ShowPage(LibraryPage.QuickLinks);
                         view.Reload(null, "1x1", new[] { "" });
 
-                        view.Sites.Move(view.Sites.Rows[1], 0);
+                        view.Sites.MoveRow(view.Sites.Rows[1], 0);
 
                         Assert.Equal(new[] { "YouTube", "Twitch" }, sites.LoadSites().Select(site => site.Name));
-                        Assert.Equal(new[] { "YouTube", "Twitch" }, view.Sites.Rows.Select(row => row.Site.Name));
+                        Assert.Equal(new[] { "YouTube", "Twitch" }, view.Sites.Rows.Select(row => row.Link.Name));
                     }
                 }
                 catch (Exception ex) { failure = ex; }

@@ -63,21 +63,14 @@ namespace WViewer.UI.Controls
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Save"), save, primary: true));
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Cancel"), cancel));
 
-            Controls.Add(Heading("Name"));
+            Controls.Add(LibraryControls.CreateHeading("Name"));
             Controls.Add(name);
-            Controls.Add(Heading("Address"));
+            Controls.Add(LibraryControls.CreateHeading("Address"));
             Controls.Add(url);
             Controls.Add(problem);
             Controls.Add(buttons);
             HandleCreated += (sender, args) => BeginInvoke(new Action(() => (isNew ? url : name).Focus()));
         }
 
-        private static Label Heading(string english)
-        {
-            var text = LibraryControls.CreateText(Loc.S(english));
-            text.Margin = new Padding(0, 0, 0, 4);
-            UIStyles.Colors.Follow(text, () => text.ForeColor = UIStyles.Colors.TextSecondary);
-            return text;
-        }
     }
 }

@@ -54,7 +54,7 @@ namespace WViewer.UI.Controls
 
         internal void FocusSite(ScrollableControl scroller, StreamSite site, bool delete)
         {
-            var row = Rows.FirstOrDefault(item => string.Equals(item.Site.Url, site?.Url, StringComparison.OrdinalIgnoreCase));
+            var row = Rows.FirstOrDefault(item => string.Equals(item.Link.Url, site?.Url, StringComparison.OrdinalIgnoreCase));
             if (row == null)
             {
                 Later(Add);
@@ -113,7 +113,7 @@ namespace WViewer.UI.Controls
             var sites = Ordered();
             for (int index = 0; index < sites.Count; index++)
             {
-                var row = kept.FirstOrDefault(item => item.Site.Url == sites[index].Url && item.Site.Name == sites[index].Name);
+                var row = kept.FirstOrDefault(item => item.Link.Url == sites[index].Url && item.Link.Name == sites[index].Name);
                 if (row != null)
                     kept.Remove(row);
                 else
@@ -135,8 +135,8 @@ namespace WViewer.UI.Controls
             string wanted = search?.Text.Trim() ?? string.Empty;
             foreach (var row in Rows)
                 row.Visible = wanted.Length == 0 ||
-                    row.Site.Name.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
-                    row.Site.Url.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0;
+                    row.Link.Name.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
+                    row.Link.Url.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0;
         }
 
         private void SetSortMode(PresetSortMode mode)
@@ -155,7 +155,7 @@ namespace WViewer.UI.Controls
             var row = new QuickLinkRow(site);
             row.EditRequested += () => Later(() => Edit(row));
             row.DeleteRequested += () => Later(() => ConfirmDeleteSite(row));
-            row.MoveRequested += offset => Move(row, list.Controls.GetChildIndex(row) + offset);
+            row.MoveRequested += offset => MoveRow(row, list.Controls.GetChildIndex(row) + offset);
             row.Dragged += OnDragged;
             row.Dropped += dropped => Store();
             return row;
@@ -180,7 +180,7 @@ namespace WViewer.UI.Controls
 
         private void Edit(QuickLinkRow row)
         {
-            var site = row.Site;
+            var site = row.Link;
             StreamSite changed = null;
             OpenEditor(new QuickLinkEditor(site, false, edited =>
             {
@@ -214,7 +214,7 @@ namespace WViewer.UI.Controls
         }
 
         /// <summary>Moves the link to the given place of the list and stores that.</summary>
-        internal void Move(QuickLinkRow row, int target)
+        internal void MoveRow(QuickLinkRow row, int target)
         {
             target = Math.Max(0, Math.Min(target, Rows.Count - 1));
             list.Controls.SetChildIndex(row, target);
@@ -225,7 +225,7 @@ namespace WViewer.UI.Controls
         // What is shown is the order from now on, whichever way it was sorted.
         private void Store()
         {
-            var wanted = Rows.Select(row => row.Site.Url).ToList();
+            var wanted = Rows.Select(row => row.Link.Url).ToList();
             for (int target = 0; target < wanted.Count; target++)
             {
                 int current = siteService.LoadSites().Select(site => site.Url).ToList()
@@ -252,7 +252,7 @@ namespace WViewer.UI.Controls
 
         private void ConfirmDeleteSite(QuickLinkRow row)
         {
-            var site = row.Site;
+            var site = row.Link;
             confirm.Ask(Loc.S("Delete site \"{0}\"?", site.Name), () =>
             {
                 if (!siteService.DeleteSite(site.Url))

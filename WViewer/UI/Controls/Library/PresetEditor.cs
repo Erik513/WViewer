@@ -81,11 +81,11 @@ namespace WViewer.UI.Controls
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Save"), commit, primary: true));
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Cancel"), cancel));
 
-            Controls.Add(Heading("Name"));
+            Controls.Add(LibraryControls.CreateHeading("Name"));
             Controls.Add(nameBox);
-            Controls.Add(Heading("Layout"));
+            Controls.Add(LibraryControls.CreateHeading("Layout"));
             Controls.Add(picker);
-            Controls.Add(Heading("Websites"));
+            Controls.Add(LibraryControls.CreateHeading("Websites"));
             Controls.Add(views);
             Controls.Add(askRow);
             Controls.Add(problem);
@@ -97,14 +97,6 @@ namespace WViewer.UI.Controls
 
         /// <summary>The fields of the views, in the order of their places.</summary>
         internal IReadOnlyList<TextBox> ViewFields => fields;
-
-        private static Label Heading(string english)
-        {
-            var text = LibraryControls.CreateText(Loc.S(english));
-            text.Margin = new Padding(0, 0, 0, 4);
-            UIStyles.Colors.Follow(text, () => text.ForeColor = UIStyles.Colors.TextSecondary);
-            return text;
-        }
 
         private void RebuildViews()
         {

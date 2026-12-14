@@ -78,18 +78,6 @@ namespace WViewer.UI.Controls
                 Invalidate();
         }
 
-        private static GraphicsPath Round(Rectangle bounds, int radius)
-        {
-            var path = new GraphicsPath();
-            int d = radius * 2;
-            path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
-            path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
-            path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
-            path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -100,7 +88,7 @@ namespace WViewer.UI.Controls
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var bounds = new Rectangle(1, 1, Width - 3, Height - 3);
             bool lit = hovered || Focused;
-            using (var path = Round(bounds, 8))
+            using (var path = LibraryControls.RoundedRectangle(bounds, 8))
             {
                 using (var fill = new SolidBrush(lit ? UIStyles.Colors.BackgroundMediumElevated : UIStyles.Colors.BackgroundDarkElevated))
                     g.FillPath(fill, path);
@@ -139,7 +127,7 @@ namespace WViewer.UI.Controls
             {
                 var menu = MenuBounds;
                 if (overMenu)
-                    using (var path = Round(menu, 5))
+                    using (var path = LibraryControls.RoundedRectangle(menu, 5))
                     using (var back = new SolidBrush(UIStyles.Colors.BackgroundLight))
                     {
                         g.SmoothingMode = SmoothingMode.AntiAlias;

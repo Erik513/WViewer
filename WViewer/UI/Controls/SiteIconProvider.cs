@@ -140,53 +140,47 @@ namespace WViewer.UI.Controls
             return icons;
         }
 
-        private static string TryDownloadText(Uri uri)
+        private static readonly System.Net.Http.HttpClient Client = CreateClient();
+
+        private static System.Net.Http.HttpClient CreateClient()
+        {
+            var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMilliseconds(1800) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WViewer");
+            return client;
+        }
+
+        // The body of a successful answer, or null; the callers run off the UI thread.
+        private static byte[] TryDownload(Uri uri)
         {
             try
             {
-                var request = (HttpWebRequest)WebRequest.Create(uri);
-                request.Method = "GET";
-                request.Timeout = 1800;
-                request.ReadWriteTimeout = 1800;
-                request.UserAgent = "WViewer";
-
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var responseStream = response.GetResponseStream())
-                using (var reader = new StreamReader(responseStream ?? Stream.Null))
-                {
+                using (var response = Client.GetAsync(uri).GetAwaiter().GetResult())
                     return response.StatusCode == HttpStatusCode.OK
-                        ? reader.ReadToEnd()
-                        : string.Empty;
-                }
+                        ? response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
+                        : null;
             }
             catch
             {
-                return string.Empty;
+                return null;
             }
+        }
+
+        private static string TryDownloadText(Uri uri)
+        {
+            var bytes = TryDownload(uri);
+            return bytes == null ? string.Empty : System.Text.Encoding.UTF8.GetString(bytes);
         }
 
         private static Image TryDownloadIcon(Uri uri)
         {
+            var bytes = TryDownload(uri);
+            if (bytes == null || bytes.Length == 0)
+                return null;
+
             try
             {
-                var request = (HttpWebRequest)WebRequest.Create(uri);
-                request.Method = "GET";
-                request.Timeout = 1800;
-                request.ReadWriteTimeout = 1800;
-                request.UserAgent = "WViewer";
-
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var responseStream = response.GetResponseStream())
-                using (var memory = new MemoryStream())
+                using (var memory = new MemoryStream(bytes))
                 {
-                    if (response.StatusCode != HttpStatusCode.OK || responseStream == null)
-                        return null;
-
-                    responseStream.CopyTo(memory);
-                    if (memory.Length == 0)
-                        return null;
-
-                    memory.Position = 0;
                     try
                     {
                         using (var icon = new Icon(memory, new Size(32, 32)))

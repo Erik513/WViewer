@@ -33,7 +33,7 @@ namespace WViewer.UI.Controls
 
         internal QuickLinkRow(StreamSite site)
         {
-            Site = site;
+            Link = site;
             Height = RowHeight;
             Anchor = AnchorStyles.Left | AnchorStyles.Right;
             Margin = new Padding(0, 0, 0, 6);
@@ -57,7 +57,7 @@ namespace WViewer.UI.Controls
             UIStyles.Colors.Follow(this, UpdateHighlight);
         }
 
-        internal StreamSite Site { get; }
+        internal StreamSite Link { get; }
 
         private void OnLogosLoaded()
         {
@@ -96,7 +96,7 @@ namespace WViewer.UI.Controls
             var g = e.Graphics;
             g.Clear(UIStyles.Colors.BackgroundDark);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var path = RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 8))
+            using (var path = LibraryControls.RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 8))
             {
                 using (var fill = new SolidBrush(active ? UIStyles.Colors.BackgroundMediumElevated : UIStyles.Colors.BackgroundDarkElevated))
                     g.FillPath(fill, path);
@@ -111,7 +111,7 @@ namespace WViewer.UI.Controls
                         g.FillEllipse(dots, 10 + column * 6, Height / 2 - 10 + row * 7, 3, 3);
 
             var avatar = new Rectangle(GripWidth + 4, (Height - AvatarSize) / 2, AvatarSize, AvatarSize);
-            var logo = SiteLogos.Find(Site.Url, this);
+            var logo = SiteLogos.Find(Link.Url, this);
             if (logo != null)
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -119,31 +119,20 @@ namespace WViewer.UI.Controls
             }
             else
             {
-                using (var path = RoundedRectangle(avatar, 8))
+                using (var path = LibraryControls.RoundedRectangle(avatar, 8))
                 using (var fill = new SolidBrush(UIStyles.Colors.PrimaryDark))
                     g.FillPath(fill, path);
-                string letter = string.IsNullOrEmpty(Site.Name) ? "?" : Site.Name.Substring(0, 1).ToUpperInvariant();
-                TextRenderer.DrawText(g, letter, Font, avatar, UIStyles.Colors.TextPrimary,
+                string letter = string.IsNullOrEmpty(Link.Name) ? "?" : Link.Name.Substring(0, 1).ToUpperInvariant();
+                // White on the dark blue square, in either theme.
+                TextRenderer.DrawText(g, letter, Font, avatar, Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
 
             const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.Left;
             int left = avatar.Right + 12, width = Math.Max(0, edit.Left - left - 8);
             using (var bold = new Font(Font, FontStyle.Bold))
-                TextRenderer.DrawText(g, Site.Name, bold, new Rectangle(left, 6, width, 20), UIStyles.Colors.TextPrimary, flags);
-            TextRenderer.DrawText(g, Domain(Site.Url), Font, new Rectangle(left, 26, width, 20), UIStyles.Colors.TextSecondary, flags);
-        }
-
-        private static GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
-        {
-            var path = new GraphicsPath();
-            int d = radius * 2;
-            path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
-            path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
-            path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
-            path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
+                TextRenderer.DrawText(g, Link.Name, bold, new Rectangle(left, 6, width, 20), UIStyles.Colors.TextPrimary, flags);
+            TextRenderer.DrawText(g, Domain(Link.Url), Font, new Rectangle(left, 26, width, 20), UIStyles.Colors.TextSecondary, flags);
         }
 
         protected override void OnMouseEnter(EventArgs e)
