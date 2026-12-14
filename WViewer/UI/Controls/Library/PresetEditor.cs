@@ -66,7 +66,8 @@ namespace WViewer.UI.Controls
             askToSave.Size = new Size(44, 24);
             askToSave.Margin = new Padding(0, 0, 8, 0);
             var askLabel = LibraryControls.CreateText(Loc.S("Ask to save when closing"));
-            var askRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 12) };
+            var askRow = UIStyles.FlowLayoutPanels.CreateTransparent();
+            askRow.Margin = new Padding(0, 0, 0, 12);
             askRow.Controls.Add(askToSave);
             askRow.Controls.Add(askLabel);
 
@@ -85,7 +86,8 @@ namespace WViewer.UI.Controls
                 if (saveButton.Enabled)
                     commit();
             });
-            var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
+            var buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
+            buttons.Margin = Padding.Empty;
             saveButton = LibraryControls.TextButton(Loc.S("Save"), commit, primary: true);
             buttons.Controls.Add(saveButton);
             buttons.Controls.Add(LibraryControls.TextButton(Loc.S("Cancel"), cancel));
@@ -144,8 +146,7 @@ namespace WViewer.UI.Controls
 
                 var icon = new ViewSlotIcon(field, layout, slot);
                 var picks = sites != null ? new Control[] { LibraryControls.SitePicker(sites, url => field.Text = url) } : new Control[0];
-                var row = new TableLayoutPanel();
-                LibraryControls.Setup(row);
+                var row = LibraryControls.CreateTable();
                 row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84));
                 row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
                 foreach (var _ in picks)

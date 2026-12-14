@@ -66,7 +66,8 @@ namespace WViewer.UI.Controls
             LibraryControls.OnEnter(name, saveIfChanged);
             LibraryControls.OnEnter(url, saveIfChanged);
 
-            var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
+            var buttons = UIStyles.FlowLayoutPanels.CreateTransparent();
+            buttons.Margin = Padding.Empty;
             saveButton = LibraryControls.TextButton(Loc.S("Save"), save, primary: true);
             buttons.Controls.Add(saveButton);
             // A new link is saved as it is; a changed one only when something differs.

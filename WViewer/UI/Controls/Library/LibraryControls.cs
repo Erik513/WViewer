@@ -29,7 +29,8 @@ namespace WViewer.UI.Controls
 
         internal static TableLayoutPanel CreateTable(params float[] percentColumns)
         {
-            var table = new TableLayoutPanel();
+            var table = UIStyles.TableLayoutPanels.CreateTransparent(Math.Max(1, percentColumns.Length), 1);
+            table.ColumnStyles.Clear();
             Setup(table, percentColumns);
             return table;
         }

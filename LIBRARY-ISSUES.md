@@ -42,6 +42,12 @@ Not bugs: things WViewer built itself that other apps may need too (from `UI/Con
 - `ConfirmBar`: a question with Delete / Cancel inside the page, instead of a window.
 - `QuickLinkRow`: a list row with a grip to drag it, Ctrl+Up/Down and a fitting mouse cursor.
 - `PresetTile`: an owner-drawn card with an "active" highlight, a menu and drag to sort.
+- `LayoutPicker` (`UI/Controls/LayoutPicker.cs`): a grid of small layout pictures to choose from.
+- `ViewSlotIcon`: a picture of a grid with one place marked, draggable to swap places.
+- `SiteLogo`: the logo of a site in front of a text box, drawn from the address in it.
+- `InfoIcon`: the info symbol with a popup (the library already has `Labels.CreateInfoSymbol` as a wish).
+- `AddressHighlight` / `DropCover`: a frame that shows a text box or an area as the target while a link is dragged over it.
+- `CellHandle`: a small handle at the edge of an area that slides a panel in.
 
 ## Reporting further issues
 

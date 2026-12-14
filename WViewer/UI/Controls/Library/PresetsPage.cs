@@ -92,14 +92,13 @@ namespace WViewer.UI.Controls
                 () => Quietly(ApplyFilter), mode => Later(() => SetSortMode(mode)));
             Controls.Add(toolbar.Row);
 
-            tiles = new FlowLayoutPanel
-            {
-                WrapContents = true,
-                FlowDirection = FlowDirection.LeftToRight,
-                Dock = DockStyle.Top,
-                BackColor = Color.Transparent,
-                Margin = Padding.Empty
-            };
+            tiles = UIStyles.FlowLayoutPanels.CreateTransparent();
+            // FitTiles gives it the height of its rows: sized by its content it would count one column.
+            tiles.AutoSize = false;
+            tiles.WrapContents = true;
+            tiles.FlowDirection = FlowDirection.LeftToRight;
+            tiles.Dock = DockStyle.Top;
+            tiles.Margin = Padding.Empty;
             tiles.SizeChanged += (sender, args) => FitTiles();
             Controls.Add(tiles);
 

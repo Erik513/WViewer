@@ -198,7 +198,10 @@ namespace WViewer.UI.Forms
         // The field with the logo of its platform in front, once there is one.
         private Control WithLogo(System.Windows.Forms.TextBox field, int slot)
         {
-            var line = new TableLayoutPanel { ColumnCount = sites != null ? 3 : 2, RowCount = 1, Height = ControlHeight, BackColor = Color.Transparent, Margin = Padding.Empty };
+            var line = UIStyles.TableLayoutPanels.CreateTransparent(sites != null ? 3 : 2, 1);
+            line.AutoSize = false;
+            line.Height = ControlHeight;
+            line.Margin = Padding.Empty;
             line.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             line.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             var logo = new SiteLogo(field) { Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
