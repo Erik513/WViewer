@@ -172,9 +172,11 @@ namespace WViewer.UI.Controls
             x = Place(back, items.Back, x);
             x = Place(forward, items.Forward, x);
             x = Place(reload, items.Reload, x);
+            // Closing the page sits left of the logo of the site, away from the buttons at the right edge.
+            x = Place(clear, items.Clear, x);
 
-            // The right group ends at the edge of the cell, with fullscreen always the last button.
-            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Clear ? 1 : 0) + (items.Fullscreen ? 1 : 0))
+            // The right group ends at the edge of the cell, with fullscreen always the last button (under the handle that opens the bar).
+            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Fullscreen ? 1 : 0))
                 * CellToolbarItems.ButtonSlot;
             int right = Math.Max(x, cellWidth - Inset - trailing + (CellToolbarItems.ButtonSlot - ButtonSize));
             address.Visible = items.Address;
@@ -189,7 +191,6 @@ namespace WViewer.UI.Controls
 
             right = Place(quickLinks, items.QuickLinks, right);
             right = Place(link, items.Link, right);
-            right = Place(clear, items.Clear, right);
             Place(fullscreen, items.Fullscreen, right);
 
             back.Enabled = canGoBack;

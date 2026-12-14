@@ -34,6 +34,14 @@ namespace WViewer.UI.Forms
             return activeStreamPanel?.Parent == streamLayoutPanel ? activeStreamPanel : null;
         }
 
+        // The view that has the keyboard focus is the active one again once a bar has closed.
+        private void ActivateFocusedPanel()
+        {
+            var focused = streamLayoutPanel?.Controls.OfType<StreamPanel>().FirstOrDefault(panel => panel.ContainsFocus);
+            if (focused != null)
+                activeStreamPanel = focused;
+        }
+
         private void CreateStreamLayoutArea()
         {
             streamLayoutPanel = UIStyles.TableLayoutPanels.CreateDark(columns, rows);
@@ -84,9 +92,17 @@ namespace WViewer.UI.Forms
                 if (!isUpdatingStreamLayout && streamPanel.Parent == streamLayoutPanel)
                     activeStreamPanel = streamPanel;
             };
+            // The view whose bar is open counts as the active one, so that F11 and the other keys act on it
+            // (the keyboard focus may still be in the page of another view).
+            streamPanel.OverlayOpened += (sender, args) =>
+            {
+                if (!isUpdatingStreamLayout && streamPanel.Parent == streamLayoutPanel)
+                    activeStreamPanel = streamPanel;
+            };
+            streamPanel.OverlayClosed += (sender, args) => ActivateFocusedPanel();
             streamPanel.BrowserKeyDown += (sender, args) =>
             {
-                if (streamPanel.Parent == streamLayoutPanel && HandleBrowserShortcut(args.KeyData, streamPanel))
+                if (streamPanel.Parent == streamLayoutPanel && HandleBrowserShortcut(args.KeyData, GetActivePanel() ?? streamPanel))
                 {
                     args.Handled = true;
                     args.SuppressKeyPress = true;

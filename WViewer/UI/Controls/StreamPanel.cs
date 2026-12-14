@@ -18,12 +18,15 @@ namespace WViewer.UI.Controls
     {
         private const int HandleZoneHeight = 18;
         private const int HandleZoneWidth = 120;
+        // The handle sits at the right edge, over the buttons that matter most when the bar opens (fullscreen, quick links).
+        private const int HandleInset = 4;
 
         private readonly IUrlValidator urlValidator;
         private readonly IYouTubeUrlService youTubeUrlService;
         private readonly IPlayerUrlResolver playerUrlResolver;
         private readonly CellOverlayState overlayState = new CellOverlayState();
         private readonly CellHandle handle = new CellHandle();
+        private bool overlayOpened;
         // The bar and the card are built when first needed: a view with a page starts with its browser alone.
         private CellToolbar toolbarInstance;
         private readonly DropCover cover = new DropCover();
@@ -39,6 +42,8 @@ namespace WViewer.UI.Controls
         private string closedUrl;
 
         internal event EventHandler BrowserFocused;
+        /// <summary>The bar of this view opened over its page or went away again.</summary>
+        internal event EventHandler OverlayOpened, OverlayClosed;
         internal event KeyEventHandler BrowserKeyDown;
         internal event EventHandler BrowserStateChanged;
         internal event Action<StreamSite, bool> ManageSiteRequested;
@@ -277,6 +282,8 @@ namespace WViewer.UI.Controls
         /// <summary>The pointer is on the bar or the bar is busy.</summary>
         internal bool IsToolbarInUse { get; private set; }
 
+        private int HandleLeft => ClientSize.Width - handle.Width - HandleInset;
+
         internal void UpdateOverlay(Point screen, bool pointerOver, bool moved, bool menuOpen = false)
         {
             Point point = PointToClient(screen);
@@ -290,7 +297,7 @@ namespace WViewer.UI.Controls
             var pointer = new CellPointer
             {
                 InCell = pointerOver,
-                InHandleZone = pointerOver && point.Y < HandleZoneHeight && Math.Abs(point.X - Width / 2) <= HandleZoneWidth / 2,
+                InHandleZone = pointerOver && point.Y < HandleZoneHeight && Math.Abs(point.X - (HandleLeft + handle.Width / 2)) <= HandleZoneWidth / 2,
                 InBar = onBar,
                 Moved = moved,
                 Locked = IsToolbarBusy
@@ -332,6 +339,13 @@ namespace WViewer.UI.Controls
         {
             // The panel of an empty cell stays; over a page it comes and goes.
             var mode = IsEmpty ? CellOverlayMode.Bar : overlayState.Mode;
+            bool opened = !IsEmpty && mode == CellOverlayMode.Bar;
+            if (opened != overlayOpened)
+            {
+                overlayOpened = opened;
+                (opened ? OverlayOpened : OverlayClosed)?.Invoke(this, EventArgs.Empty);
+            }
+
             if (mode == CellOverlayMode.Bar)
             {
                 toolbar.Arrange(
@@ -350,7 +364,7 @@ namespace WViewer.UI.Controls
                 linkCard.FitBelow(toolbar.Height, toolbar.ShowsAddress);
 
             if (mode == CellOverlayMode.Handle)
-                handle.Location = new Point((ClientSize.Width - handle.Width) / 2, 0);
+                handle.Location = new Point(HandleLeft, 0);
             SetShown(handle, mode == CellOverlayMode.Handle);
         }
 
