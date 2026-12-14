@@ -47,8 +47,6 @@ namespace WViewer.UI.Controls
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         }
 
-        internal string Caption => caption;
-
         /// <summary>The logo of the platform under the cover; owned by <see cref="SiteLogos"/>.</summary>
         internal Image Logo { get; set; }
 

@@ -128,46 +128,8 @@ namespace WViewer.UI.Forms
                 // Only the views that are too many leave; the others stay in place, so that their pages play on.
                 foreach (var panel in panelsToPreserve.Skip(totalCells))
                     streamLayoutPanel.Controls.Remove(panel);
-                streamLayoutPanel.RowStyles.Clear();
-                streamLayoutPanel.ColumnStyles.Clear();
-
-                streamLayoutPanel.RowCount = rows;
-                streamLayoutPanel.ColumnCount = columns;
-
-                for (int r = 0; r < rows; r++)
-                    streamLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
-
-                for (int c = 0; c < columns; c++)
-                    streamLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
-
-                int panelIndex = 0;
-                for (int r = 0; r < rows; r++)
-                {
-                    for (int c = 0; c < columns; c++)
-                    {
-                        string url = panelIndex < layoutUrls.Count ? layoutUrls[panelIndex] : "";
-
-                        StreamPanel streamPanel;
-
-                        if (panelIndex < panelsToPreserve.Count)
-                        {
-                            streamPanel = panelsToPreserve[panelIndex];
-                            reusedPanels.Add(streamPanel);
-                            streamPanel.StreamUrl = url;
-                        }
-                        else
-                        {
-                            streamPanel = CreateStreamPanel(url, panelIndex);
-                        }
-
-                        streamPanel.Tag = panelIndex;
-                        if (streamPanel.Parent == streamLayoutPanel)
-                            streamLayoutPanel.SetCellPosition(streamPanel, new TableLayoutPanelCellPosition(c, r));
-                        else
-                            streamLayoutPanel.Controls.Add(streamPanel, c, r);
-                        panelIndex++;
-                    }
-                }
+                ShapeGrid();
+                PlacePanels(layoutUrls, panelsToPreserve, reusedPanels);
 
                 panelsToDispose = panelsToPreserve
                     .Where(panel => !reusedPanels.Contains(panel))
@@ -189,6 +151,53 @@ namespace WViewer.UI.Forms
                 activeStreamPanel = null;
             UpdateStartPage();
             UpdateMinimumSize();
+        }
+
+        // The rows and columns of the grid; every one has the same share.
+        private void ShapeGrid()
+        {
+            streamLayoutPanel.RowStyles.Clear();
+            streamLayoutPanel.ColumnStyles.Clear();
+            streamLayoutPanel.RowCount = rows;
+            streamLayoutPanel.ColumnCount = columns;
+
+            for (int r = 0; r < rows; r++)
+                streamLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+
+            for (int c = 0; c < columns; c++)
+                streamLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
+        }
+
+        // The views that were there keep their place in the order and take over the address of it; missing ones are made.
+        private void PlacePanels(IReadOnlyList<string> layoutUrls, IReadOnlyList<StreamPanel> existing, ISet<StreamPanel> reused)
+        {
+            int panelIndex = 0;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < columns; c++)
+                {
+                    string url = panelIndex < layoutUrls.Count ? layoutUrls[panelIndex] : "";
+                    StreamPanel streamPanel;
+
+                    if (panelIndex < existing.Count)
+                    {
+                        streamPanel = existing[panelIndex];
+                        reused.Add(streamPanel);
+                        streamPanel.StreamUrl = url;
+                    }
+                    else
+                    {
+                        streamPanel = CreateStreamPanel(url, panelIndex);
+                    }
+
+                    streamPanel.Tag = panelIndex;
+                    if (streamPanel.Parent == streamLayoutPanel)
+                        streamLayoutPanel.SetCellPosition(streamPanel, new TableLayoutPanelCellPosition(c, r));
+                    else
+                        streamLayoutPanel.Controls.Add(streamPanel, c, r);
+                    panelIndex++;
+                }
+            }
         }
 
         // One view may be smaller than the whole window of a 2x2 layout; the window never gets smaller than its views need.

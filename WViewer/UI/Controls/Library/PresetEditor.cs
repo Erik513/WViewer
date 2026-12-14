@@ -93,11 +93,6 @@ namespace WViewer.UI.Controls
             RebuildViews();
         }
 
-        internal TextBox NameBox => nameBox;
-
-        /// <summary>The fields of the views, in the order of their places.</summary>
-        internal IReadOnlyList<TextBox> ViewFields => fields;
-
         private void RebuildViews()
         {
             for (int slot = 0; slot < fields.Count; slot++)

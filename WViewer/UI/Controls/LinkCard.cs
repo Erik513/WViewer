@@ -101,8 +101,6 @@ namespace WViewer.UI.Controls
             SitesChanged += OnSitesChanged;
         }
 
-        internal bool ContainsAddressFocus => address.ContainsFocus;
-
         /// <summary>Keeps the card below the panel of the cell; with its address field up there, the card needs none.</summary>
         internal void FitBelow(int panelHeight, bool panelHasAddress)
         {
@@ -221,6 +219,14 @@ namespace WViewer.UI.Controls
         private void ReloadTiles()
         {
             tilesStale = false;
+            var sites = LoadSites();
+            ApplyTiles(WantedTiles(sites));
+            icons.BeginLoad(tiles, sites);
+        }
+
+        // What the card shows, in order: the key that identifies a tile, how to make it, and whether a line ends after it.
+        private List<(string Key, Func<Control> Create, bool Break)> WantedTiles(IReadOnlyList<StreamSite> sites)
+        {
             var wanted = new List<(string Key, Func<Control> Create, bool Break)>();
 
             if (!string.IsNullOrWhiteSpace(closedPage))
@@ -244,7 +250,6 @@ namespace WViewer.UI.Controls
                 wanted.Add(Heading("Quick links"));
             }
 
-            var sites = LoadSites();
             foreach (var site in sites)
             {
                 var item = site;
@@ -268,6 +273,11 @@ namespace WViewer.UI.Controls
                 wanted.Add(("layouts " + string.Join(" ", offered.Select(layout => layout.DisplayName)), () => CreateLayouts(offered), false));
             }
 
+            return wanted;
+        }
+
+        private void ApplyTiles(IReadOnlyList<(string Key, Func<Control> Create, bool Break)> wanted)
+        {
             QuietChange.Run(tiles, () =>
             {
                 var old = tiles.Controls.Cast<Control>().ToList();
@@ -294,8 +304,6 @@ namespace WViewer.UI.Controls
                     control.Dispose();
                 }
             });
-
-            icons.BeginLoad(tiles, sites);
         }
 
         private (string, Func<Control>, bool) Heading(string english) => ("heading " + english, () => CreateHeading(english), true);

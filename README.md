@@ -16,16 +16,22 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 
 - **Multiview**: 1x1, 1x2, 2x2, 3x3, 4x4 and the other grids up to 4x4; every cell has its own address. The layout is
   picked from small grid pictures.
-- **Presets**: a layout together with all its addresses. A preset changes only when you press the save button
-  that a view panel shows once its link has changed (the window title shows `*` for a changed preset). The app starts with the preset that was open last and asks to save its changes on closing (switch that off per preset on the preset page for a window that should always start the same); without one it
-  starts empty and offers the saved presets next to the
-  quick links; the preset page shows each preset arranged like its views and loads it here or in a new window.
-  A preset also keeps the size of its window, "always on top", the hiding title bar and covering the
-  taskbar - without asking. An open preset cannot be loaded a second time.
-- **Quick links**: your own list of sites (with favicons) for fast filling of a cell; drag to sort them
-  (keyboard: Ctrl+Up/Down).
+- **Presets**: a layout together with all its addresses, shown as cards with a small picture of the layout and the logos
+  of their sites. A click loads a preset; the menu of a card loads it in a new window, edits, duplicates or deletes it.
+  Search them, and sort them by your own order (drag the cards), by name or by last use - the start page lists them the
+  same way. A preset changes only when you press the save button that a view panel shows once its link has changed (the
+  window title shows `*` for a changed preset); nothing is offered to save when nothing changed. The app starts with the
+  preset that was open last and asks to save its changes on closing (switch that off per preset in its editor for a window
+  that should always start the same); without one it starts empty and offers the saved presets next to the quick links. A
+  preset also keeps the size of its window, "always on top", the hiding title bar, the gaps between the views and covering
+  the taskbar - without asking. An open preset cannot be loaded a second time.
+- **Quick links**: your own list of sites (with logos) for fast filling of a view, with the same search and sorting as the
+  presets; drag to sort them (keyboard: Ctrl+Up/Down).
 - **Editing**: two buttons in the settings open a page over the view area, one for the presets and one for the quick
-  links. Everything is edited in place; the window takes the changes over when the page is closed.
+  links. A preset or a link is edited on that page, in the place of the list - no extra windows. In the preset editor
+  every view shows its place in the layout; drag a view onto another one to swap them.
+- **Dragging links**: a click into an address field selects the whole link, which can be dragged at once - onto the field
+  of another view to swap the two, or into another program. A link dragged in from outside replaces the one of the field.
 - **View panel**: every view has a panel at its top edge (navigation, address, quick links,
   fullscreen, close; the settings are in the title bar). It stays on an empty view; over a page it slides in from a small handle. Click its swap button and then another view, or drag it there, to swap them; drag a link from your browser onto
   a view to open it there (the view is highlighted while you drag).
@@ -40,6 +46,7 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
   views stay loaded behind it.
 - **Appearance**: dark (default) or light theme and language (English default, German), and the
   position and size of the main window are remembered.
+- **Gaps**: a switch in the settings sets the views apart by a thin gap or lets them fill the window.
 - **Title bar**: can hide itself, so that the window is nothing but the views; it returns at the top edge.
 - **Maximize**: the maximized app window ends at the taskbar or covers it (choose in the settings).
 - **One instance**: starting WViewer a second time brings the running window to the front.

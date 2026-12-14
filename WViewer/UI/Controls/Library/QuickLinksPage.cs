@@ -24,10 +24,8 @@ namespace WViewer.UI.Controls
         private readonly ViewSettingsStore settings;
         private PresetSortMode sortMode = PresetSortMode.Manual;
         private TableLayoutPanel list;
-        private TextBox search;
-        private ComboBox sortBox;
+        private LibraryToolbar toolbar;
         private ConfirmBar confirm;
-        private bool isFilling;
 
         internal QuickLinksPage(IStreamSiteService siteService, ViewSettingsStore settings = null)
         {
@@ -47,8 +45,7 @@ namespace WViewer.UI.Controls
         {
             base.Empty();
             list = null;
-            search = null;
-            sortBox = null;
+            toolbar = null;
             confirm = null;
         }
 
@@ -77,24 +74,9 @@ namespace WViewer.UI.Controls
             if (siteService == null)
                 return;
 
-            search = LibraryControls.CreateField("", "Search quick links");
-            search.TextChanged += (sender, args) => Quietly(ApplyFilter);
-            sortBox = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            sortBox.Items.AddRange(new object[] { Loc.S("Own order"), Loc.S("Name (A–Z)"), Loc.S("Last used") });
-            sortBox.AccessibleName = Loc.S("Sort quick links");
-            sortBox.SelectionChangeCommitted += (sender, args) =>
-            {
-                var mode = (PresetSortMode)sortBox.SelectedIndex;
-                Later(() => SetSortMode(mode));
-            };
-
-            var add = LibraryControls.TextButton("+  " + Loc.S("Add quick link"), () => Later(Add), primary: true);
-            var toolbar = LibraryControls.CreateRow(new Control[] { search, sortBox }, new[] { 100f, 0f }, add);
-            toolbar.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, 170);
-            toolbar.MinimumSize = new Size(0, LibraryControls.ButtonSize);
-            toolbar.Margin = new Padding(0, 0, 0, 16);
-            Controls.Add(toolbar);
-
+            toolbar = new LibraryToolbar("Search quick links", "Sort quick links", Loc.S("Add quick link"), () => Later(Add),
+                () => Quietly(ApplyFilter), mode => Later(() => SetSortMode(mode)));
+            Controls.Add(toolbar.Row);
             confirm = new ConfirmBar();
             Controls.Add(confirm);
             list = LibraryControls.CreateTable(100f);
@@ -124,15 +106,13 @@ namespace WViewer.UI.Controls
             foreach (var gone in kept)
                 LibraryControls.Remove(gone);
 
-            isFilling = true;
-            sortBox.SelectedIndex = (int)sortMode;
-            isFilling = false;
+            toolbar.Select(sortMode);
             ApplyFilter();
         }
 
         private void ApplyFilter()
         {
-            string wanted = search?.Text.Trim() ?? string.Empty;
+            string wanted = toolbar?.Search.Text.Trim() ?? string.Empty;
             foreach (var row in Rows)
                 row.Visible = wanted.Length == 0 ||
                     row.Link.Name.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
@@ -141,7 +121,7 @@ namespace WViewer.UI.Controls
 
         private void SetSortMode(PresetSortMode mode)
         {
-            if (isFilling || mode == sortMode)
+            if (mode == sortMode)
                 return;
 
             sortMode = mode;
@@ -204,7 +184,7 @@ namespace WViewer.UI.Controls
         // While dragging, the row takes the place under the pointer; the order is stored when it is dropped.
         private void OnDragged(QuickLinkRow row, Point screen)
         {
-            if (search.Text.Trim().Length > 0)
+            if (toolbar.Search.Text.Trim().Length > 0)
                 return;
 
             int y = list.PointToClient(screen).Y;
@@ -242,9 +222,7 @@ namespace WViewer.UI.Controls
             {
                 sortMode = PresetSortMode.Manual;
                 settings?.SaveSiteSort(sortMode);
-                isFilling = true;
-                sortBox.SelectedIndex = (int)sortMode;
-                isFilling = false;
+                toolbar.Select(sortMode);
             }
 
             LinkCard.NotifySitesChanged();

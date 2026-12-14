@@ -130,11 +130,13 @@ namespace WViewer.UI.Controls
                     }
                     catch
                     {
+                        // A link that is no address is skipped on purpose; the other icons are still tried.
                     }
                 }
             }
             catch
             {
+                // On purpose: a page that cannot be read has no icon list, and the default places are tried instead.
             }
 
             return icons;
@@ -161,6 +163,7 @@ namespace WViewer.UI.Controls
             }
             catch
             {
+                // On purpose: an icon that cannot be loaded is no error, the tile shows a letter instead.
                 return null;
             }
         }
@@ -188,6 +191,7 @@ namespace WViewer.UI.Controls
                     }
                     catch
                     {
+                        // Not an icon file: a plain image such as PNG.
                         memory.Position = 0;
                         using (var image = Image.FromStream(memory))
                             return new Bitmap(image);
@@ -196,6 +200,7 @@ namespace WViewer.UI.Controls
             }
             catch
             {
+                // On purpose: an icon that cannot be loaded is no error, the tile shows a letter instead.
                 return null;
             }
         }

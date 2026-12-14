@@ -33,12 +33,9 @@ namespace WViewer.UI.Controls
 
         // Built once, then filled.
         private FlowLayoutPanel tiles;
-        private TextBox search;
-        private ComboBox sortBox;
+        private LibraryToolbar toolbar;
         private Control introduction;
         private ConfirmBar confirm;
-        private bool isFilling;
-        private readonly ToolTip toolTip = UIStyles.ToolTips.CreateToolTip();
 
         internal event Action<string, bool> LoadRequested;
         internal event Action<string> PresetChanged;
@@ -86,31 +83,15 @@ namespace WViewer.UI.Controls
         {
             base.Empty();
             tiles = null;
-            search = null;
-            sortBox = null;
+            toolbar = null;
             confirm = null;
         }
 
         protected override void Build()
         {
-            search = LibraryControls.CreateField("", "Search presets");
-            sortBox = UIStyles.ComboBoxes.CreateStandard(ComboBoxStyle.DropDownList);
-            sortBox.Items.AddRange(new object[] { Loc.S("Own order"), Loc.S("Name (A–Z)"), Loc.S("Last used") });
-            sortBox.AccessibleName = Loc.S("Sort presets");
-            toolTip.SetToolTip(sortBox, Loc.S("Sort presets"));
-            sortBox.SelectionChangeCommitted += (sender, args) =>
-            {
-                var mode = (PresetSortMode)sortBox.SelectedIndex;
-                Later(() => SetSortMode(mode));
-            };
-            search.TextChanged += (sender, args) => Quietly(ApplyFilter);
-
-            var add = LibraryControls.TextButton("+  " + Loc.S("New preset"), () => Later(CreateNewPreset), primary: true);
-            var toolbar = LibraryControls.CreateRow(new Control[] { search, sortBox }, new[] { 100f, 0f }, add);
-            toolbar.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, 170);
-            toolbar.MinimumSize = new Size(0, LibraryControls.ButtonSize);
-            toolbar.Margin = new Padding(0, 0, 0, 16);
-            Controls.Add(toolbar);
+            toolbar = new LibraryToolbar("Search presets", "Sort presets", Loc.S("New preset"), () => Later(CreateNewPreset),
+                () => Quietly(ApplyFilter), mode => Later(() => SetSortMode(mode)));
+            Controls.Add(toolbar.Row);
             confirm = new ConfirmBar();
             Controls.Add(confirm);
 
@@ -148,9 +129,7 @@ namespace WViewer.UI.Controls
                 tiles.Controls.SetChildIndex(tile, index);
             }
 
-            isFilling = true;
-            sortBox.SelectedIndex = (int)sortMode;
-            isFilling = false;
+            toolbar.Select(sortMode);
             introduction.Visible = all.Count == 0;
             ApplyFilter();
         }
@@ -172,7 +151,7 @@ namespace WViewer.UI.Controls
 
         private void ApplyFilter()
         {
-            string wanted = search?.Text.Trim() ?? string.Empty;
+            string wanted = toolbar?.Search.Text.Trim() ?? string.Empty;
             foreach (var tile in Tiles)
                 tile.Visible = wanted.Length == 0 || tile.PresetName.IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0;
             FitTiles();
@@ -192,7 +171,7 @@ namespace WViewer.UI.Controls
 
         private void SetSortMode(PresetSortMode mode)
         {
-            if (isFilling || mode == sortMode)
+            if (mode == sortMode)
                 return;
 
             sortMode = mode;
@@ -203,7 +182,7 @@ namespace WViewer.UI.Controls
         // While dragging, the card takes the place under the pointer; the order is stored when it is dropped.
         private void OnDragged(PresetTile tile, Point screen)
         {
-            if (search.Text.Trim().Length > 0)
+            if (toolbar.Search.Text.Trim().Length > 0)
                 return;
 
             var point = tiles.PointToClient(screen);
@@ -237,9 +216,7 @@ namespace WViewer.UI.Controls
             {
                 sortMode = PresetSortMode.Manual;
                 settings?.SavePresetSort(sortMode);
-                isFilling = true;
-                sortBox.SelectedIndex = (int)sortMode;
-                isFilling = false;
+                toolbar.Select(sortMode);
             }
         }
 
@@ -382,12 +359,5 @@ namespace WViewer.UI.Controls
                     activePreset = null;
                 Quietly(Fill);
             });
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-                toolTip.Dispose();
-            base.Dispose(disposing);
-        }
     }
 }

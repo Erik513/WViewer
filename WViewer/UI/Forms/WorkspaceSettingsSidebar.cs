@@ -41,51 +41,44 @@ namespace WViewer.UI.Forms
         /// <summary>Off while the ad blocker is being loaded.</summary>
         internal void SetAdBlockerBusy(bool busy) => cbAds.Enabled = !busy;
 
-        internal void SetAdBlocker(bool block)
+        internal void SetAdBlocker(bool block) => Silently(() => cbAds.Checked = block);
+
+        internal void SetPlayerFullscreen(bool show) => Silently(() => cbPlayer.Checked = show);
+
+        internal void SetCoverTaskbar(bool covers) => Silently(() => cbCoverTaskbar.Checked = covers);
+
+        internal void SetViewGaps(bool gaps) => Silently(() => cbGaps.Checked = gaps);
+
+        internal void SetHideTitleBar(bool hide) => Silently(() => cbHideTitleBar.Checked = hide);
+
+        internal void SetFullscreenTarget(FullscreenTarget target) => Silently(() => cmbFullscreen.SelectedItem = cmbFullscreen.Items.OfType<FullscreenItem>().First(item => item.Target == target));
+
+        private ToggleSwitch CreateSwitch(bool initial, Func<string> checkedTip, Func<string> uncheckedTip, Func<string> accessibleName,
+            Action<bool> changed)
         {
-            bool wasUpdating = isUpdating;
-            isUpdating = true;
-            cbAds.Checked = block;
-            isUpdating = wasUpdating;
+            var toggle = UIStyles.ToggleSwitches.CreateStandard(initial, checkedTip(), uncheckedTip());
+            UIStyles.Localize(toggle, t =>
+            {
+                t.ToolTipTextChecked = checkedTip();
+                t.ToolTipTextUnchecked = uncheckedTip();
+                t.AccessibleName = accessibleName();
+            });
+            toggle.Size = new Size(44, 24);
+            toggle.Anchor = AnchorStyles.Left;
+            toggle.CheckedChanged += (sender, args) =>
+            {
+                if (!isUpdating)
+                    changed(toggle.Checked);
+            };
+            return toggle;
         }
 
-        internal void SetPlayerFullscreen(bool show)
+        // A value that is set from outside is no change made by the user.
+        private void Silently(Action set)
         {
             bool wasUpdating = isUpdating;
             isUpdating = true;
-            cbPlayer.Checked = show;
-            isUpdating = wasUpdating;
-        }
-
-        internal void SetCoverTaskbar(bool covers)
-        {
-            bool wasUpdating = isUpdating;
-            isUpdating = true;
-            cbCoverTaskbar.Checked = covers;
-            isUpdating = wasUpdating;
-        }
-
-        internal void SetViewGaps(bool gaps)
-        {
-            bool wasUpdating = isUpdating;
-            isUpdating = true;
-            cbGaps.Checked = gaps;
-            isUpdating = wasUpdating;
-        }
-
-        internal void SetHideTitleBar(bool hide)
-        {
-            bool wasUpdating = isUpdating;
-            isUpdating = true;
-            cbHideTitleBar.Checked = hide;
-            isUpdating = wasUpdating;
-        }
-
-        internal void SetFullscreenTarget(FullscreenTarget target)
-        {
-            bool wasUpdating = isUpdating;
-            isUpdating = true;
-            cmbFullscreen.SelectedItem = cmbFullscreen.Items.OfType<FullscreenItem>().First(item => item.Target == target);
+            set();
             isUpdating = wasUpdating;
         }
 
@@ -115,23 +108,11 @@ namespace WViewer.UI.Forms
 
             AddSection("Views");
             AddField("Multiview layout", layoutPicker, layoutPicker.Height + 8);
-            cbGaps = UIStyles.ToggleSwitches.CreateStandard(
-                true,
-                Loc.S("The views are set apart by a thin gap"),
-                Loc.S("The views touch each other and the window edge"));
-            UIStyles.Localize(cbGaps, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("The views are set apart by a thin gap");
-                t.ToolTipTextUnchecked = Loc.S("The views touch each other and the window edge");
-                t.AccessibleName = Loc.S("View gaps");
-            });
-            cbGaps.Size = new Size(44, 24);
-            cbGaps.Anchor = AnchorStyles.Left;
-            cbGaps.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    ViewGapsChanged?.Invoke(cbGaps.Checked);
-            };
+            cbGaps = CreateSwitch(true,
+                () => Loc.S("The views are set apart by a thin gap"),
+                () => Loc.S("The views touch each other and the window edge"),
+                () => Loc.S("View gaps"),
+                value => ViewGapsChanged?.Invoke(value));
             AddToggleField("View gaps", cbGaps, "A thin gap of 2 pixels separates the views from each other and from the window edge. Without it the views fill the whole window. With a preset the setting is kept with that preset; without one it applies to all windows.");
             CreateAddressRows();
             AddField("Current views", CreateSaveButton(), fill: true);
@@ -155,81 +136,33 @@ namespace WViewer.UI.Forms
             };
             AddField("Fullscreen", cmbFullscreen);
 
-            cbHideTitleBar = UIStyles.ToggleSwitches.CreateStandard(
-                false,
-                Loc.S("The title bar appears at the top edge of the window"),
-                Loc.S("The title bar is always visible"));
-            UIStyles.Localize(cbHideTitleBar, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("The title bar appears at the top edge of the window");
-                t.ToolTipTextUnchecked = Loc.S("The title bar is always visible");
-                t.AccessibleName = Loc.S("Hide title bar");
-            });
-            cbHideTitleBar.Size = new Size(44, 24);
-            cbHideTitleBar.Anchor = AnchorStyles.Left;
-            cbHideTitleBar.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    HideTitleBarChanged?.Invoke(cbHideTitleBar.Checked);
-            };
+            cbHideTitleBar = CreateSwitch(false,
+                () => Loc.S("The title bar appears at the top edge of the window"),
+                () => Loc.S("The title bar is always visible"),
+                () => Loc.S("Hide title bar"),
+                value => HideTitleBarChanged?.Invoke(value));
             AddToggleField("Hide title bar", cbHideTitleBar, "The title bar hides itself and comes back when the mouse rests at the top edge of the window, so the views get more room. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
-            cbCoverTaskbar = UIStyles.ToggleSwitches.CreateStandard(
-                false,
-                Loc.S("The maximized window covers the taskbar"),
-                Loc.S("The maximized window ends at the taskbar"));
-            UIStyles.Localize(cbCoverTaskbar, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("The maximized window covers the taskbar");
-                t.ToolTipTextUnchecked = Loc.S("The maximized window ends at the taskbar");
-                t.AccessibleName = Loc.S("Cover taskbar");
-            });
-            cbCoverTaskbar.Size = new Size(44, 24);
-            cbCoverTaskbar.Anchor = AnchorStyles.Left;
-            cbCoverTaskbar.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    CoverTaskbarChanged?.Invoke(cbCoverTaskbar.Checked);
-            };
+            cbCoverTaskbar = CreateSwitch(false,
+                () => Loc.S("The maximized window covers the taskbar"),
+                () => Loc.S("The maximized window ends at the taskbar"),
+                () => Loc.S("Cover taskbar"),
+                value => CoverTaskbarChanged?.Invoke(value));
             AddToggleField("Cover taskbar", cbCoverTaskbar, "A maximized window also covers the taskbar of Windows instead of ending above it. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
             AddSection("Extras");
-            cbPlayer = UIStyles.ToggleSwitches.CreateStandard(
-                false,
-                Loc.S("Players of streams and videos fill their view (Esc leads back to the page)"),
-                Loc.S("Pages are shown as they are"));
-            UIStyles.Localize(cbPlayer, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("Players of streams and videos fill their view (Esc leads back to the page)");
-                t.ToolTipTextUnchecked = Loc.S("Pages are shown as they are");
-                t.AccessibleName = Loc.S("Player fullscreen");
-            });
-            cbPlayer.Size = new Size(44, 24);
-            cbPlayer.Anchor = AnchorStyles.Left;
-            cbPlayer.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    PlayerFullscreenChanged?.Invoke(cbPlayer.Checked);
-            };
+            cbPlayer = CreateSwitch(false,
+                () => Loc.S("Players of streams and videos fill their view (Esc leads back to the page)"),
+                () => Loc.S("Pages are shown as they are"),
+                () => Loc.S("Player fullscreen"),
+                value => PlayerFullscreenChanged?.Invoke(value));
             AddToggleField("Player fullscreen", cbPlayer, "On pages of YouTube, Twitch and Kick the player fills its view. Esc or the button of the player leads back to the page. With a preset the setting is kept with that preset; without one it applies to all windows.");
 
-            cbAds = UIStyles.ToggleSwitches.CreateStandard(
-                false,
-                Loc.S("Ads and their popups are blocked (uBlock Origin Lite)"),
-                Loc.S("Ads are not blocked"));
-            UIStyles.Localize(cbAds, t =>
-            {
-                t.ToolTipTextChecked = Loc.S("Ads and their popups are blocked (uBlock Origin Lite)");
-                t.ToolTipTextUnchecked = Loc.S("Ads are not blocked");
-                t.AccessibleName = Loc.S("Block ads");
-            });
-            cbAds.Size = new Size(44, 24);
-            cbAds.Anchor = AnchorStyles.Left;
-            cbAds.CheckedChanged += (sender, args) =>
-            {
-                if (!isUpdating)
-                    AdBlockerChanged?.Invoke(cbAds.Checked);
-            };
+            cbAds = CreateSwitch(false,
+                () => Loc.S("Ads and their popups are blocked (uBlock Origin Lite)"),
+                () => Loc.S("Ads are not blocked"),
+                () => Loc.S("Block ads"),
+                value => AdBlockerChanged?.Invoke(value));
             AddToggleField("Block ads", cbAds, "Blocks ads and their popups with the free add-on uBlock Origin Lite. It is downloaded once and kept up to date. Ads that are part of the video stream itself stay. The setting applies to all windows.");
 
             var addOns = UIStyles.Buttons.CreateStandard(Loc.S("Open"));

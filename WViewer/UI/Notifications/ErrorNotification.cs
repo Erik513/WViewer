@@ -33,15 +33,6 @@ namespace WViewer.UI.Notifications
             WViewer.Diagnostics.UiLog.WriteLine($"WARNING: {title} - {message}");
         }
 
-        // Info anzeigen
-        public static void ShowInfo(string message, string title = null, Control parent = null)
-        {
-            title = title ?? Loc.S("Information");
-            ShowCustomMessage(message, title, MessageBoxIcon.Info, parent);
-
-            WViewer.Diagnostics.UiLog.WriteLine($"INFO: {title} - {message}");
-        }
-
         /// <summary>True to save and close, false to close without saving, null to stay.</summary>
         public static bool? AskToSave(string message, Control parent)
         {

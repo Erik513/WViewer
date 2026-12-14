@@ -104,6 +104,7 @@ namespace WViewer.Logic.Services
             }
             catch
             {
+                // On purpose: text that cannot be parsed is simply not valid.
                 return false;
             }
         }
@@ -313,6 +314,7 @@ namespace WViewer.Logic.Services
             }
             catch
             {
+                // On purpose: text that cannot be parsed is simply not valid.
                 return false;
             }
         }

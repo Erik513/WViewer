@@ -27,7 +27,7 @@ The updater is inside the shipped exe, so 1.0.0 has to be built with these commi
 | Dialogs and toasts behind an owner with `TopMost = true` | not verified | `UI/Forms/MainForm.TopMost.cs`, `UI/Notifications/ToastNotification.cs` |
 | `InvalidOperationException` on disposing a `TextField` with the debugger attached | not verified, maybe WinForms | `UI/Controls/SafeDispose.cs` |
 | Dark box at the right edge of a `TextField` in a scrolling panel | not verified | `UI/Forms/SettingsSidebar.cs` |
-| `ComboBox.PreferredSize` smaller than its height | measured, cause unknown | minimum row height in `UI/Controls/Library/PresetsPage.cs` |
+| `ComboBox.PreferredSize` smaller than its height | measured, cause unknown | minimum row height in `UI/Controls/Library/LibraryToolbar.cs` |
 | A failed update swap is silent (e.g. folder not writable) | read in the code | none; do not install WViewer into a folder without write access |
 
 ## Reporting further issues

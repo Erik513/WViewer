@@ -90,9 +90,6 @@ namespace WViewer.UI.Controls
 
         private string Title => editor != null ? editorTitle : Loc.S(Page == LibraryPage.Presets ? "Presets" : "Quick links");
 
-        /// <summary>True while a preset or a quick link is edited in the place of the list.</summary>
-        internal bool IsEditing => editor != null;
-
         // The editor takes the place of the page; closing it brings the page back, filled anew.
         private void ShowEditor(Control control, string title)
         {
