@@ -19,16 +19,29 @@ The updater is inside the shipped exe, so 1.0.0 has to be built with these commi
 2. **Nothing to change for the swap:** the helper script of ErikwnkCore now tries the move again for 10 s while the exe is still locked.
 3. Build and test, and check once that the hook runs (choose "Update now" with a changed preset, answer "cancel": the program stays open).
 
-## Still open in the library (keep the workarounds)
+## State of the issues (2026-12-14, library commits not pushed yet)
 
 | Issue | State | Workaround to keep |
 | --- | --- | --- |
-| `TextField` placeholder cut off after the box grows | verified | `UI/Controls/PlaceholderRefit.cs` |
-| Dialogs and toasts behind an owner with `TopMost = true` | not verified | `UI/Forms/MainForm.TopMost.cs`, `UI/Notifications/ToastNotification.cs` |
-| `InvalidOperationException` on disposing a `TextField` with the debugger attached | not verified, maybe WinForms | `UI/Controls/SafeDispose.cs` |
-| Dark box at the right edge of a `TextField` in a scrolling panel | not verified | `UI/Forms/SettingsSidebar.cs` |
-| `ComboBox.PreferredSize` smaller than its height | measured, cause unknown | minimum row height in `UI/Controls/Library/LibraryToolbar.cs` |
-| A failed update swap is silent (e.g. folder not writable) | read in the code | none; do not install WViewer into a folder without write access |
+| `TextField` placeholder cut off after the box grows | hardened 2026-12-14 (not reproduced in tests: margins now set before the hint is measured, fitted again after a size change) | keep `UI/Controls/PlaceholderRefit.cs` until you checked on screen without it |
+| Dialogs and toasts behind an owner with `TopMost = true` | **fixed 2026-12-14**: `AppForm` and popups/toasts become `TopMost` with their owner | try without `UI/Forms/MainForm.TopMost.cs` and the `RaiseToasts` part of `UI/Notifications/ToastNotification.cs`; keep them if it is still wrong |
+| `InvalidOperationException` on disposing a `TextField` with the debugger attached | not reproduced, probably WinForms; nothing changed | keep `UI/Controls/SafeDispose.cs` |
+| Dark box at the right edge of a `TextField` in a scrolling panel | not reproduced in a test; nothing changed | keep `UI/Forms/SettingsSidebar.cs` |
+| `ComboBox.PreferredSize` smaller than its height | not a library fault: a plain WinForms `ComboBox` reports the same | keep the minimum row height in `UI/Controls/Library/LibraryToolbar.cs` |
+| A failed update swap is silent (e.g. folder not writable) | **fixed 2026-12-14** (ErikwnkCore): nothing is downloaded for a folder that cannot be written to; the progress window says so and the release page opens | none |
+| No drag out of a text box: a click selects and the caret loses the selection (the native box moves its caret in `WM_LBUTTONDOWN`, before `MouseDown`); no swap between two boxes | wish, not built (a design decision for the library; noted in `MIGRATION-FEEDBACK.md`) | `UI/Controls/LinkDrag.cs` (app-wide `IMessageFilter` takes the press first; `EnableSource`/`EnableTarget`) |
+| `ToggleSwitches.CreateStandard` needs the tooltips twice (value and `Localize`) plus size 44x24 and left anchor every time; wish: an overload with `Func<string>` texts and a default size | wish | `CreateSwitch` in `UI/Forms/WorkspaceSettingsSidebar.cs` |
+| Setting a `ToggleSwitch` / `ComboBox` from code raises the changed event; wish: `SetCheckedSilently` / `SetSelectedSilently` | wish | `Silently` in `UI/Forms/WorkspaceSettingsSidebar.cs` |
+| `PropertyTable` label column is about 110 px wide; a longer label does not fit (no wrap or ellipsis) | measured | shorter label text ("View gaps") |
+
+## Candidates for building blocks of the library
+
+Not bugs: things WViewer built itself that other apps may need too (from `UI/Controls/Library/`).
+
+- `LibraryToolbar`: the row above a list with search box, sort `ComboBox` and an add button.
+- `ConfirmBar`: a question with Delete / Cancel inside the page, instead of a window.
+- `QuickLinkRow`: a list row with a grip to drag it, Ctrl+Up/Down and a fitting mouse cursor.
+- `PresetTile`: an owner-drawn card with an "active" highlight, a menu and drag to sort.
 
 ## Reporting further issues
 
