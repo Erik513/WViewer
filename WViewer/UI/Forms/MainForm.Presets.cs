@@ -222,7 +222,9 @@ namespace WViewer.UI.Forms
                 viewSettings.SaveLastPreset(isPresetLoaded ? activePresetName : string.Empty);
         }
 
-        // From the preset list of the settings: only the views and the layout, the settings stay open and the window as it is.
+        // From the preset list of the settings: the views and the layout, and the switches of the preset (they have to be taken over: the
+        // preset is written back with the switches of the window on closing, which would overwrite its own). The settings stay open and the
+        // size of the window stays as it is.
         private void LoadPresetViews(string name)
         {
             if (ShowWindowOf(name))
@@ -234,6 +236,7 @@ namespace WViewer.UI.Forms
 
             presetService.MarkUsed(name);
             LoadPresetIntoWindow(preset);
+            ApplyWindowSwitches(preset.Window);
             ReturnToPresetPages();
         }
 

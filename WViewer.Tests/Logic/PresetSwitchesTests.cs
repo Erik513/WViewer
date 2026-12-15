@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+using WViewer.Logic.Models;
+using WViewer.Logic.Services;
+using WViewer.Tests.Fakes;
+using Xunit;
+
+namespace WViewer.Tests.Logic
+{
+    public sealed class PresetSwitchesTests
+    {
+        private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        // Closing writes the switches of the window into its preset, so a preset loaded from the list of the settings has to bring
+        // its own switches along - otherwise the window would overwrite them with the ones it had before.
+        [Fact]
+        public void LoadingFromTheListOfTheSettingsTakesOverTheSwitchesOfThePreset()
+        {
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var layouts = new StreamLayoutService();
+                    var presets = new PresetService(new InMemoryPresetRepository(), layouts);
+                    presets.SavePreset(new StreamPreset
+                    {
+                        Name = "Loose", LayoutName = "2x2", StreamUrls = new List<string> { "", "", "", "" },
+                        Window = new PresetWindow { Width = 900, Height = 600, ViewGaps = false, TopMost = true }
+                    }, out _);
+                    var type = typeof(StreamLayoutService).Assembly.GetType("WViewer.UI.Forms.MainForm", true);
+                    using (var form = (Form)Activator.CreateInstance(type, layouts, presets, null,
+                        new UrlValidator(), new YouTubeUrlService(), null, null))
+                    {
+                        form.Opacity = 0;
+                        form.ShowInTaskbar = false;
+                        form.Show();
+                        Application.DoEvents();
+
+                        type.GetMethod("LoadPresetViews", Hidden).Invoke(form, new object[] { "Loose" });
+
+                        Assert.False((bool)type.GetField("viewGaps", Hidden).GetValue(form));
+                        Assert.True(form.TopMost);
+                    }
+                }
+                catch (Exception ex) { failure = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.True(failure == null, failure?.ToString());
+        }
+    }
+}
