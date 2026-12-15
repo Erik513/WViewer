@@ -33,8 +33,8 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
   (switch that off per preset in its editor for a window that should always start the same). Without a preset the window
   starts with one empty view, whose card offers the saved presets and the quick links in two lists, the most useful layouts
   and entries to manage presets and quick links. "Save as preset" asks for a name and refuses one that is taken. A
-  preset also keeps the size of its window, "always on top", the hiding title bar, the gaps between the views and covering
-  the taskbar - without asking. An open preset cannot be loaded a second time.
+  preset also keeps the size of its window, "always on top", the hiding title bar, the gaps between the views, covering
+  the taskbar and whether fullscreen fills the screen or the window - without asking. An open preset cannot be loaded a second time.
 - **Quick links**: your own list of sites (with logos) for fast filling of a view, with the same search and sorting as the
   presets; drag to sort them (keyboard: Ctrl+Up/Down).
 - **Settings**: next to the layout, the settings list the presets ("Load preset": only the views and the layout change, the

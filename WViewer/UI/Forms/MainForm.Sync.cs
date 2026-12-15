@@ -120,16 +120,16 @@ namespace WViewer.UI.Forms
             settingsSidebar?.SetAdBlocker(viewSettings.LoadAdBlocker());
             UpdateStartPage();
 
+            // A window with a preset keeps the switches of that preset.
+            if (isPresetLoaded)
+                return;
+
             var target = viewSettings.LoadFullscreenTarget();
             if (target != fullscreenTarget)
             {
                 SetFullscreenTarget(target);
                 settingsSidebar?.SetFullscreenTarget(target);
             }
-
-            // A window with a preset keeps the switches of that preset.
-            if (isPresetLoaded)
-                return;
 
             bool hide = viewSettings.LoadHideTitleBar();
             if (hide != hideTitleBar)

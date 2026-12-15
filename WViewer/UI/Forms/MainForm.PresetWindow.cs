@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using WViewer.Data.Repositories;
 using WViewer.Logic.Models;
 
 namespace WViewer.UI.Forms
@@ -66,6 +67,13 @@ namespace WViewer.UI.Forms
             settingsSidebar?.SetCoverTaskbar(stored.CoverTaskbar);
             ApplyPlayerFullscreen(stored.PlayerFullscreen);
             settingsSidebar?.SetPlayerFullscreen(stored.PlayerFullscreen);
+            if (stored.FullscreenInWindow is bool inWindow)
+            {
+                var target = inWindow ? FullscreenTarget.Window : FullscreenTarget.Screen;
+                SetFullscreenTarget(target);
+                settingsSidebar?.SetFullscreenTarget(target);
+            }
+
             ApplyViewGaps(stored.ViewGaps);
             settingsSidebar?.SetViewGaps(stored.ViewGaps);
         }
@@ -116,7 +124,8 @@ namespace WViewer.UI.Forms
                 HideTitleBar = hideTitleBar,
                 CoverTaskbar = maximizeCoversTaskbar,
                 PlayerFullscreen = PlayerFullscreen,
-                ViewGaps = viewGaps
+                ViewGaps = viewGaps,
+                FullscreenInWindow = fullscreenTarget == FullscreenTarget.Window
             };
         }
 

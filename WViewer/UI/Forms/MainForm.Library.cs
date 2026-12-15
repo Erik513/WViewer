@@ -70,7 +70,11 @@ namespace WViewer.UI.Forms
                 settingsSidebar.FullscreenTargetChanged += target =>
                 {
                     SetFullscreenTarget(target);
-                    viewSettings.SaveFullscreenTarget(target);
+                    // With a preset it belongs to that preset, else it is the setting of all other windows.
+                    if (isPresetLoaded)
+                        RememberWindow();
+                    else
+                        viewSettings.SaveFullscreenTarget(target);
                 };
                 workspace.Controls.Add(settingsSidebar);
                 CreateLibrary();

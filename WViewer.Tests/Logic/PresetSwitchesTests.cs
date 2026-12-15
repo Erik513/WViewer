@@ -30,7 +30,7 @@ namespace WViewer.Tests.Logic
                     presets.SavePreset(new StreamPreset
                     {
                         Name = "Loose", LayoutName = "2x2", StreamUrls = new List<string> { "", "", "", "" },
-                        Window = new PresetWindow { Width = 900, Height = 600, ViewGaps = false, TopMost = true }
+                        Window = new PresetWindow { Width = 900, Height = 600, ViewGaps = false, TopMost = true, FullscreenInWindow = true }
                     }, out _);
                     var type = typeof(StreamLayoutService).Assembly.GetType("WViewer.UI.Forms.MainForm", true);
                     using (var form = (Form)Activator.CreateInstance(type, layouts, presets, null,
@@ -45,6 +45,7 @@ namespace WViewer.Tests.Logic
 
                         Assert.False((bool)type.GetField("viewGaps", Hidden).GetValue(form));
                         Assert.True(form.TopMost);
+                        Assert.Equal("Window", type.GetField("fullscreenTarget", Hidden).GetValue(form).ToString());
                     }
                 }
                 catch (Exception ex) { failure = ex; }
@@ -53,6 +54,29 @@ namespace WViewer.Tests.Logic
             thread.Start();
             thread.Join();
             Assert.True(failure == null, failure?.ToString());
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        [InlineData(null)]
+        public void TheFullscreenKindIsKeptInTheFile(bool? inWindow)
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "fs-" + Guid.NewGuid().ToString("N") + ".xml");
+            try
+            {
+                var repository = new WViewer.Data.Repositories.XmlPresetRepository(path);
+                repository.SavePresets(new List<StreamPreset>
+                {
+                    new StreamPreset { Name = "P", Window = new PresetWindow { Width = 800, Height = 600, FullscreenInWindow = inWindow } }
+                });
+
+                Assert.Equal(inWindow, new WViewer.Data.Repositories.XmlPresetRepository(path).LoadPresets().Single().Window.FullscreenInWindow);
+            }
+            finally
+            {
+                System.IO.File.Delete(path);
+            }
         }
     }
 }

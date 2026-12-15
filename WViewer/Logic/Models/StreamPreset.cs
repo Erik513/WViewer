@@ -16,6 +16,8 @@ namespace WViewer.Logic.Models
         public bool PlayerFullscreen { get; set; } = true;
         /// <summary>A thin gap between the views and around them (on), or none (off).</summary>
         public bool ViewGaps { get; set; } = true;
+        /// <summary>Fullscreen of a view fills only the window (true) or the whole screen (false); not set keeps what the window has.</summary>
+        public bool? FullscreenInWindow { get; set; }
     }
 
     [Serializable]
