@@ -50,7 +50,6 @@ namespace WViewer.UI.Controls
         internal event Action<string> PresetChosen;
         internal event Action ManagePresetsRequested;
 
-        internal event EventHandler SaveRequested;
         internal event EventHandler SwapClicked;
         internal event EventHandler CoverClicked;
 
@@ -357,8 +356,7 @@ namespace WViewer.UI.Controls
                     CanMove,
                     StreamControl?.CanGoBack == true,
                     StreamControl?.CanGoForward == true,
-                    ShownAddress,
-                    CanSave);
+                    ShownAddress);
             }
 
             if (mode == CellOverlayMode.Bar || toolbarInstance != null)
@@ -426,7 +424,6 @@ namespace WViewer.UI.Controls
         {
             toolbar.QuickLinksClicked += ShowQuickLinks;
             toolbar.MoveClicked += (sender, args) => SwapClicked?.Invoke(this, EventArgs.Empty);
-            toolbar.SaveClicked += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             toolbar.BackClicked += (sender, args) => StreamControl?.GoBack();
             toolbar.ForwardClicked += (sender, args) => StreamControl?.GoForward();
             toolbar.ReloadClicked += (sender, args) => StreamControl?.RefreshStream();

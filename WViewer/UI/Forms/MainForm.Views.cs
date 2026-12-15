@@ -82,7 +82,6 @@ namespace WViewer.UI.Forms
             streamPanel.PresetChosen += name => LoadPresetByName(name, false);
             streamPanel.ManagePresetsRequested += ManagePresets;
             streamPanel.LayoutChosen += ApplyLayoutSelection;
-            streamPanel.SaveRequested += (sender, args) => OnSaveRequested(streamPanel);
             streamPanel.SwapClicked += (sender, args) => PickSwapPartner(streamPanel);
             streamPanel.CoverClicked += (sender, args) => OnCoverClicked(streamPanel);
             streamPanel.MoveDragged += OnCellMoveDragged;

@@ -40,25 +40,6 @@ namespace WViewer.UI.Forms
             streamLayoutService.EnsureCapacity(streamUrls, rows * columns);
         }
 
-        // The save button of a view panel. With a loaded preset there are two ways to save.
-        private void OnSaveRequested(StreamPanel source)
-        {
-            if (!isPresetLoaded)
-            {
-                SaveWindowAsNewPreset();
-                return;
-            }
-
-            var menu = UIStyles.ContextMenuStrips.CreateStandard();
-            menu.ShowImageMargin = false;
-            var save = menu.Items.Add(Loc.S("Save changes to \"{0}\"", activePresetName), null, (sender, args) => SaveWindowAsPreset());
-            // Nothing changed: nothing to save.
-            save.Enabled = HasUnsavedChanges();
-            menu.Items.Add(Loc.S("Save as new preset"), null, (sender, args) => SaveWindowAsNewPreset());
-            menu.Closed += (sender, args) => BeginInvoke(new Action(menu.Dispose));
-            menu.Show(Cursor.Position);
-        }
-
         // The window never changes a preset on its own; saving is always asked for.
         private void SaveWindowAsPreset()
         {
@@ -154,6 +135,7 @@ namespace WViewer.UI.Forms
             }
             RefreshSettingsAddresses();
             // A loaded preset that is as it was stored, or views with nothing in them, give nothing to save.
+            settingsSidebar?.SetSaveMode(isPresetLoaded);
             settingsSidebar?.SetCanSave(isPresetLoaded ? isPresetModified || Cells().Any(cell => cell.CanSave) : Cells().Any(cell => !cell.IsEmpty));
             UpdateWindowTitle();
         }

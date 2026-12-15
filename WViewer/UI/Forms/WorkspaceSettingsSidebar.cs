@@ -333,11 +333,23 @@ namespace WViewer.UI.Forms
                 saveButton.Enabled = canSave;
         }
 
+        private bool savesChanges;
+
+        // With a preset loaded the button saves its changes; without one it saves the views as a new preset.
+        private string SaveText() => savesChanges ? Loc.S("Save changes") : Loc.S("Save as preset");
+
+        internal void SetSaveMode(bool presetLoaded)
+        {
+            savesChanges = presetLoaded;
+            if (saveButton != null)
+                saveButton.Text = SaveText();
+        }
+
         private Button CreateSaveButton()
         {
             var button = saveButton = UIStyles.Buttons.CreateStandard(Loc.S("Save as preset"));
             button.Size = new Size(180, ControlHeight);
-            UIStyles.Localize(button, b => b.Text = Loc.S("Save as preset"));
+            UIStyles.Localize(button, b => b.Text = SaveText());
             button.Click += (sender, args) => SaveRequested?.Invoke(this, EventArgs.Empty);
             return button;
         }

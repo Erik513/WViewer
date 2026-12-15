@@ -27,12 +27,13 @@ The exe is not code-signed, so on first launch Windows SmartScreen may say "Wind
 - **Presets**: a layout together with all its addresses, shown as cards with a small picture of the layout and the logos
   of their sites. A click loads a preset; the menu of a card loads it in a new window, edits, duplicates or deletes it.
   Search them, and sort them by your own order (drag the cards), by name or by last use - the start page lists them the
-  same way. A preset changes only when you press the save button that a view panel shows once its link has changed (the
-  window title shows `*` for a changed preset); nothing is offered to save when nothing changed. The app starts with the
+  same way. A preset changes only when you save it: the button in the row "Current views" of the settings saves the
+  changes of the loaded preset (the window title shows `*` for a changed preset) or, without a preset, the views as a new one;
+  it is grey when there is nothing to save. The app starts with the
   preset that was open last and asks to save its changes on closing, on switching to another preset and before an update
   (switch that off per preset in its editor for a window that should always start the same). Without a preset the window
   starts with one empty view, whose card offers the saved presets and the quick links in two lists, the most useful layouts
-  and entries to manage presets and quick links. "Save as preset" asks for a name and refuses one that is taken. A
+  and entries to manage presets and quick links. Saving as a new preset asks for a name and refuses one that is taken. A
   preset also keeps the size of its window, "always on top", the hiding title bar, the gaps between the views, covering
   the taskbar and whether fullscreen fills the screen or the window - without asking. An open preset cannot be loaded a second time.
 - **Quick links**: your own list of sites (with logos) for fast filling of a view, with the same search and sorting as the

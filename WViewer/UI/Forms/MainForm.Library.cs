@@ -46,7 +46,7 @@ namespace WViewer.UI.Forms
 
                     RefreshSettingsPresets();
                 };
-                settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsNewPreset();
+                settingsSidebar.SaveRequested += (sender, args) => SaveWindowAsPreset();
                 settingsSidebar.LayoutSelected += SettingsForm_LayoutSelected;
                 settingsSidebar.AddressSubmitted += SetViewAddress;
                 settingsSidebar.TopMostChanged += topMost =>
@@ -55,6 +55,8 @@ namespace WViewer.UI.Forms
                     RememberWindow();
                 };
                 settingsSidebar.SetTopMost(TopMost);
+                // The button of the views is grey until something differs from the stored preset (the sidebar is made late).
+                UpdateSaveState();
                 settingsSidebar.CloseRequested += (sender, args) => HideSettingsSidebar();
                 settingsSidebar.SetFullscreenTarget(fullscreenTarget);
                 settingsSidebar.SetHideTitleBar(hideTitleBar);

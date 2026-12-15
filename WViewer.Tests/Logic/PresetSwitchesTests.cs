@@ -78,5 +78,47 @@ namespace WViewer.Tests.Logic
                 System.IO.File.Delete(path);
             }
         }
+
+        [Fact]
+        public void SavingChangesIsOnlyPossibleWhenTheViewsDifferFromThePreset()
+        {
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var layouts = new StreamLayoutService();
+                    var presets = new PresetService(new InMemoryPresetRepository(), layouts);
+                    var preset = new StreamPreset { Name = "Same", LayoutName = "2x2", StreamUrls = new List<string> { "", "", "", "" } };
+                    presets.SavePreset(preset, out _);
+                    var type = typeof(StreamLayoutService).Assembly.GetType("WViewer.UI.Forms.MainForm", true);
+                    using (var form = (Form)Activator.CreateInstance(type, layouts, presets, presets.LoadPresets().Single(),
+                        new UrlValidator(), new YouTubeUrlService(), null, null))
+                    {
+                        form.Opacity = 0;
+                        form.ShowInTaskbar = false;
+                        form.Show();
+                        type.GetMethod("ShowSettingsSidebar", Hidden).Invoke(form, null);
+                        Application.DoEvents();
+                        var sidebar = type.GetField("settingsSidebar", Hidden).GetValue(form);
+                        var button = (Button)sidebar.GetType().GetField("saveButton", Hidden).GetValue(sidebar);
+
+                        Assert.Equal("Save changes", button.Text);
+                        Assert.False(button.Enabled);
+
+                        type.GetMethod("ApplyLayoutSelection", Hidden | BindingFlags.Public).Invoke(form,
+                            new object[] { layouts.SupportedLayouts.First(item => item.DisplayName == "1x2") });
+                        Application.DoEvents();
+
+                        Assert.True(button.Enabled);
+                    }
+                }
+                catch (Exception ex) { failure = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.True(failure == null, failure?.ToString());
+        }
     }
 }

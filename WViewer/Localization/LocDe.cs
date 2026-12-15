@@ -59,6 +59,7 @@ namespace WViewer.Localization
             ["A preset keeps a layout together with its websites. Create one with \"New preset\"."] = "Ein Preset merkt sich ein Layout mit seinen Websites. Lege mit „Neues Preset“ eines an.",
 
             ["Save as preset"] = "Als Preset speichern",
+            ["Save changes"] = "Änderungen speichern",
             ["Paste a link into the address bar or choose a site."] = "Link in die Adresszeile einfügen oder eine Seite wählen.",
             ["Or show several websites side by side:"] = "Oder mehrere Websites nebeneinander zeigen:",
 
@@ -70,7 +71,6 @@ namespace WViewer.Localization
             ["Click to cancel"] = "Zum Abbrechen klicken",
             ["Undo close: {0}"] = "Schließen rückgängig: {0}",
             ["Current views"] = "Aktuelle Ansichten",
-            ["Save changes to \"{0}\""] = "Änderungen in „{0}“ speichern",
             ["Name of the new preset"] = "Name des neuen Presets",
             ["Choose a preset..."] = "Preset wählen...",
             ["Choose a quick link..."] = "Schnellzugriff wählen...",

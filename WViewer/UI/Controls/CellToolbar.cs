@@ -18,7 +18,7 @@ namespace WViewer.UI.Controls
         private const int Inset = 4;
         private const int SlideStep = 10;
 
-        private readonly Button quickLinks, save, back, forward, reload, link, fullscreen, clear;
+        private readonly Button quickLinks, back, forward, reload, link, fullscreen, clear;
         private readonly TextBox address;
         private readonly SiteLogo logo;
         private bool dragging;
@@ -32,7 +32,7 @@ namespace WViewer.UI.Controls
         internal bool Hold { get; set; }
 
         internal event Action<Control> QuickLinksClicked;
-        internal event EventHandler SaveClicked, BackClicked, ForwardClicked, ReloadClicked, LinkClicked, FullscreenClicked, ClearClicked;
+        internal event EventHandler BackClicked, ForwardClicked, ReloadClicked, LinkClicked, FullscreenClicked, ClearClicked;
         internal event Action<string> AddressSubmitted;
         internal event EventHandler MoveClicked;
         internal event Action<Point> MoveDragged;
@@ -47,7 +47,6 @@ namespace WViewer.UI.Controls
             slide.Tick += (sender, args) => SlideOn();
 
             quickLinks = Create(UIStyles.Symbols.ChevronDown, "Quick links", () => QuickLinksClicked?.Invoke(quickLinks));
-            save = Create(UIStyles.Symbols.Save, "Save as preset", () => SaveClicked?.Invoke(this, EventArgs.Empty));
             MoveGrip = Create(
 "\u21C4", "Swap with another view: click or drag", null);
             MoveGrip.Cursor = Cursors.SizeAll;
@@ -164,14 +163,12 @@ namespace WViewer.UI.Controls
 
         /// <summary>Sets what the panel shows and fits it to the width of the cell.</summary>
         internal void Arrange(int cellWidth, bool hasStream, bool canMove,
-            bool canGoBack, bool canGoForward, string currentAddress, bool canSave = false)
+            bool canGoBack, bool canGoForward, string currentAddress)
         {
             // What a click of the user changes (page or none, size of the cell) is shown at once, the rest later.
             var shape = (cellWidth, hasStream, canMove);
             if (Hold && Visible && arranged == shape)
             {
-                // Nothing left to save: the button only goes grey, so that no other one moves under the pointer.
-                save.Enabled = canSave;
                 // The address follows the page, above all while "Back" and "Forward" are being clicked.
                 ShowAddress(currentAddress);
                 // A logo that was not there before has no room until the bar is laid out again.
@@ -182,15 +179,12 @@ namespace WViewer.UI.Controls
             }
 
             arranged = shape;
-            save.Enabled = true;
-            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, canMove, canSave);
+            var items = CellToolbarItems.For(Math.Max(0, cellWidth - 2 * Inset), hasStream, canMove);
             ShowsAddress = items.Address;
             Left = 0;
             Width = cellWidth;
 
             int x = Inset;
-            x = Place(save, items.Save, x);
-            x = Place(MoveGrip, items.Move, x);
             x = Place(back, items.Back, x);
             x = Place(forward, items.Forward, x);
             x = Place(reload, items.Reload, x);
@@ -198,7 +192,7 @@ namespace WViewer.UI.Controls
             x = Place(clear, items.Clear, x);
 
             // The right group ends at the edge of the cell, with fullscreen always the last button (under the handle that opens the bar).
-            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Fullscreen ? 1 : 0))
+            int trailing = ((items.QuickLinks ? 1 : 0) + (items.Link ? 1 : 0) + (items.Move ? 1 : 0) + (items.Fullscreen ? 1 : 0))
                 * CellToolbarItems.ButtonSlot;
             int right = Math.Max(x, cellWidth - Inset - trailing + (CellToolbarItems.ButtonSlot - ButtonSize));
             address.Visible = items.Address;
@@ -213,6 +207,7 @@ namespace WViewer.UI.Controls
 
             right = Place(quickLinks, items.QuickLinks, right);
             right = Place(link, items.Link, right);
+            right = Place(MoveGrip, items.Move, right);
             Place(fullscreen, items.Fullscreen, right);
 
             back.Enabled = canGoBack;
