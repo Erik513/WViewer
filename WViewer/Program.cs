@@ -39,6 +39,7 @@ namespace WViewer
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                WViewer.UI.Controls.WheelGuard.Install();
                 Application.Run(CompositionRoot.CreateApplicationContext());
             }
             finally
